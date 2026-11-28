@@ -2,7 +2,7 @@ import type { catalogue, core } from 'data-platform'
 import type { CategoryRecord } from './categories.ts'
 import type { ItemRecord } from './items.ts'
 import { groupPendingItemsByShop } from './pendingItemsByShop.ts'
-import { itemIdsNeededBy, recipeRowsOf, wantedRecipesByItem, type RecipeRecord, type RecipeRow } from './recipes.ts'
+import { itemIdsNeededBy, recipeRowsOf, type RecipeRecord, type RecipeRow } from './recipes.ts'
 import { UNKNOWN_SHOP_NAME, type ShopRecord } from './shops.ts'
 import type { SortingStores } from './aisleSort.ts'
 
@@ -70,9 +70,9 @@ export function narrowedToRecipe(
 export function recipesOnList(
   groups: readonly ShoppingListGroup[],
   recipes: readonly RecipeRecord[],
+  byItem: ReadonlyMap<core.ItemId, readonly RecipeRecord[]>,
   selectedId: RecipeRecord['id'] | undefined,
 ): RecipeRecord[] {
-  const byItem = wantedRecipesByItem(recipes)
   const onList = new Set<RecipeRecord['id']>()
   for (const group of groups) {
     for (const row of group.recipeRows) onList.add(row.recipe.id)

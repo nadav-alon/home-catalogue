@@ -1375,6 +1375,18 @@ describe('ShoppingList filter by Recipe', () => {
       expect(chips()).toEqual(['Party'])
     })
 
+    it('keeps the selected Recipe chip, pressed, when its last Item is ticked', () => {
+      window.location.hash = '#/list?recipe=wash'
+      recipes = fakeRecipes([party, washOnlySoap])
+      renderWith([candles, soap], [cleaning], [grocery, pharmacy])
+
+      const push = watchItems.mock.calls[0]![1] as (items: ItemRecord[]) => void
+      act(() => push([candles, { ...soap, state: 'enough' }]))
+
+      expect(within(screen.getByRole('group', { name: 'Filter by Recipe' })).getByRole('button', { name: 'Wash' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByText('Nothing on the list is for Wash.')).toBeInTheDocument()
+    })
+
     it('keeps a Recipe chosen in the hash with nothing on the list, pressed', () => {
       window.location.hash = '#/list?recipe=wash'
       recipes = fakeRecipes([party, washOnlySoap])

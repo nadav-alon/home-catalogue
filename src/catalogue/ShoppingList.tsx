@@ -210,7 +210,7 @@ export function ShoppingList({ db, watchRecipes = watchLiveRecipes }: ShoppingLi
         Sort by aisle
       </label>
       <ScanEntry onScan={handleScan} />
-      <RecipeFilter recipes={recipesOnList(allGroups, recipes ?? [], selectedRecipe?.id)} selectedId={selectedRecipe?.id} onChange={setRecipeFilter} />
+      <RecipeFilter recipes={recipesOnList(allGroups, recipes ?? [], recipesByItem, selectedRecipe?.id)} selectedId={selectedRecipe?.id} onChange={setRecipeFilter} />
       <AlertBanner items={items ?? []} />
       {/* Export ignores the Recipe filter. */}
       <CalendarExport groups={allGroups} recipesByItem={recipesByItem} />
