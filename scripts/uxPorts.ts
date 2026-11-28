@@ -1,52 +1,68 @@
 import { createServer } from 'node:net'
-
-/** The emulator ports one `npm run ux` run uses, named as the kit's environment variables. */
-export interface UxPorts {
-  DATA_PLATFORM_AUTH_PORT: string
-  DATA_PLATFORM_FIRESTORE_PORT: string
-  DATA_PLATFORM_HUB_PORT: string
-}
+import { isPort, port, type Port } from './port.ts'
 
 const PORT_VARIABLES = ['DATA_PLATFORM_AUTH_PORT', 'DATA_PLATFORM_FIRESTORE_PORT', 'DATA_PLATFORM_HUB_PORT'] as const
 
-/** The kit's own defaults, which a run takes when they are free so it behaves as it always did. */
-const PREFERRED: Record<(typeof PORT_VARIABLES)[number], number | undefined> = {
-  DATA_PLATFORM_AUTH_PORT: 9099,
-  DATA_PLATFORM_FIRESTORE_PORT: 8090,
-  DATA_PLATFORM_HUB_PORT: undefined,
+type PortVariable = (typeof PORT_VARIABLES)[number]
+
+/** The emulator ports one `npm run ux` run uses, named as the kit's environment variables. */
+export type UxPorts = Record<PortVariable, Port>
+
+/** The kit's own defaults, which a run takes when they are free so an uncontended run keeps the well-known ports. */
+const PREFERRED: UxPorts = {
+  DATA_PLATFORM_AUTH_PORT: port(9099),
+  DATA_PLATFORM_FIRESTORE_PORT: port(8090),
+  DATA_PLATFORM_HUB_PORT: port(4400),
 }
 
-/** Listens on `port` (0 for any) on the loopback host and resolves the port held, or `null` when it is taken. */
-function listen(port: number): Promise<number | null> {
+/**
+ * Listens on `wanted` (0 for any) on the loopback host and resolves the port held, or `null` when it is taken.
+ * The port is released again before this resolves, so it is a probe, not a reservation.
+ */
+function listen(wanted: number): Promise<Port | null> {
   return new Promise((resolve) => {
     const server = createServer()
     server.once('error', () => resolve(null))
-    server.listen(port, '127.0.0.1', () => {
+    server.listen(wanted, '127.0.0.1', () => {
       const address = server.address()
-      server.close(() => resolve(typeof address === 'object' && address ? address.port : null))
+      const held = typeof address === 'object' && address ? address.port : null
+      server.close(() => resolve(held !== null && isPort(held) ? held : null))
     })
   })
+}
+
+/** The port `env` gives for `name`, `undefined` when unset, or a throw naming the variable when it is not a port. */
+function given(env: NodeJS.ProcessEnv, name: PortVariable): Port | undefined {
+  const raw = env[name]
+  if (raw === undefined || raw === '') return undefined
+  const value = Number(raw)
+  if (!isPort(value)) throw new Error(`${name} must be an integer port from 1 to 65535, got ${JSON.stringify(raw)}`)
+  return value
 }
 
 /**
  * The Auth, Firestore and hub ports for a run. A variable already set in `env` is kept; each other
  * takes the kit's default when that port is free, else a free port the OS picks, so a run beside
  * another app's ux session gets its own emulators.
+ *
+ * Ports are probed, not reserved: another process can take one before the emulator binds it, so two
+ * runs started at the same moment can still choose the same port.
  */
 export async function pickUxPorts(env: NodeJS.ProcessEnv = process.env): Promise<UxPorts> {
-  const taken = new Set<string>()
-  const picked: Partial<UxPorts> = {}
-  for (const name of PORT_VARIABLES) {
-    const given = env[name]
-    if (given !== undefined && given !== '') {
-      picked[name] = given
-      taken.add(given)
-      continue
-    }
-    let port = PREFERRED[name] === undefined ? null : await listen(PREFERRED[name])
-    while (port === null || taken.has(String(port))) port = await listen(0)
-    picked[name] = String(port)
-    taken.add(String(port))
+  const givens = PORT_VARIABLES.map((name) => given(env, name))
+  const taken = new Set<Port>(givens.filter((value) => value !== undefined))
+
+  async function free(name: PortVariable, kept: Port | undefined): Promise<Port> {
+    if (kept !== undefined) return kept
+    let candidate = taken.has(PREFERRED[name]) ? null : await listen(PREFERRED[name])
+    while (candidate === null || taken.has(candidate)) candidate = await listen(0)
+    taken.add(candidate)
+    return candidate
   }
-  return picked as UxPorts
+
+  return {
+    DATA_PLATFORM_AUTH_PORT: await free('DATA_PLATFORM_AUTH_PORT', givens[0]),
+    DATA_PLATFORM_FIRESTORE_PORT: await free('DATA_PLATFORM_FIRESTORE_PORT', givens[1]),
+    DATA_PLATFORM_HUB_PORT: await free('DATA_PLATFORM_HUB_PORT', givens[2]),
+  }
 }
