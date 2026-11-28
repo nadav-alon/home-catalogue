@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { announceNewBuild, registerSW } from '../testing/pwa.ts'
-import { tokenUsage } from '../testing/css.ts'
+import { declaration, tokenUsage } from '../testing/css.ts'
 import { UpdateNotice } from './UpdateNotice.tsx'
 import { resetUpdateWatch, startUpdateWatch } from './updates.ts'
 
@@ -86,6 +86,15 @@ describe('UpdateNotice', () => {
     act(() => announceNewBuild())
 
     expect(screen.getByRole('status')).toBeInTheDocument()
+  })
+
+  describe('stylesheet', () => {
+    const sheet = 'src/pwa/UpdateNotice.css'
+
+    it('is its own block: clear of what follows, with the medium corner', () => {
+      expect(declaration(sheet, '.update-notice', 'margin-block-end')).toBe('var(--md-sys-spacing-3)')
+      expect(declaration(sheet, '.update-notice', 'border-radius')).toBe('var(--md-sys-shape-corner-medium)')
+    })
   })
 
   it('is styled only from defined tokens', () => {
