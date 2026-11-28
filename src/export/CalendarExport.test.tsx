@@ -492,4 +492,13 @@ describe('CalendarExport', () => {
     expect(declaration(file, rule, 'color')).toBe('var(--md-sys-color-on-error-container)')
     expect(tokenUsage(file).undefinedTokens).toEqual([])
   })
+
+  it('says what the export creates, before the Date field, whenever the dialog opens', () => {
+    renderWith([outBandages], [medicine], [pharmacy])
+    fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
+
+    const line = screen.getByText('Creates one Calendar event per Shop on this date, listing what to buy there.')
+    const date = screen.getByLabelText('Date')
+    expect(line.compareDocumentPosition(date) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })

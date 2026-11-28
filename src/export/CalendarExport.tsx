@@ -135,6 +135,10 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
         onClose={() => setDialogOpen(false)}
         closable
       >
+        <p>
+          Creates one Calendar event per Shop on this date, listing what to buy
+          there.
+        </p>
         {status.phase === "error" && (
           <p role="alert" class="calendar-export__error">
             {status.message}
