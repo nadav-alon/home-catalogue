@@ -1,5 +1,5 @@
 import type { LocalKit } from 'data-platform/client'
-import { localKit, LOCAL_PROJECT_ID } from 'data-platform/local'
+import { connectLocal, localKit, LOCAL_PROJECT_ID } from 'data-platform/local'
 import { firebaseWebConfig, type FirebaseWebConfig } from 'data-platform/client'
 
 export interface UxWiring {
@@ -25,6 +25,10 @@ export function uxWiring(): UxWiring | null {
       messagingSenderId: '0',
       appId: '1:0:web:local',
     }),
-    local: localKit,
+    local: {
+      ...localKit,
+      // A browser has no `process`, so the run's emulator ports reach the kit through Vite's env.
+      connectLocal: (app) => connectLocal(app, { env: import.meta.env }),
+    },
   }
 }
