@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
@@ -1354,5 +1355,16 @@ describe('ShoppingList filter by Recipe', () => {
     renderFiltered('#/list?recipe=gone')
 
     expect(rowNames()).toEqual(['Candles', 'Sriracha', 'Rags', 'Soap'])
+  })
+})
+
+describe('ShoppingList "for <Recipe>" chip style', () => {
+  const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
+
+  it('uses the quiet secondary roles with an 8dp gap, never tertiary, and stacks under the name on the phone', () => {
+    expect(css).not.toMatch(/tertiary/)
+    expect(css).toMatch(/\.shopping-list__recipe-chip\s*{[^}]*background: var\(--md-sys-color-secondary-container\)[^}]*color: var\(--md-sys-color-on-secondary-container\)/)
+    expect(css).toMatch(/\.shopping-list__recipe-chips\s*{[^}]*gap: var\(--md-sys-spacing-2\)/)
+    expect(css).toMatch(/@media \(max-width: 599\.98px\)[\s\S]*grid-column: 1 \/ -1/)
   })
 })

@@ -1,9 +1,42 @@
-/* Set apart from the State flag: a filled tag in the tertiary role, where the flag is plain muted text. */
+/* Set apart from the State flag: a quiet tonal button in the secondary role. */
+.shopping-list__recipe-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-sys-spacing-2);
+}
+
 .shopping-list__recipe-chip {
   display: inline-block;
   padding: var(--md-sys-spacing-1) var(--md-sys-spacing-3);
+  border: 0;
   border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-tertiary-container);
-  color: var(--md-sys-color-on-tertiary-container);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font: inherit;
   font-size: var(--md-sys-typescale-label-size);
+  cursor: pointer;
+}
+
+/* On the phone the chips sit on their own line under the Item name, so a long name keeps the row's width. */
+@media (max-width: 599.98px) {
+  .ui-list-row__label:has(.shopping-list__recipe-chips) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: var(--md-sys-spacing-4);
+  }
+
+  .ui-list-row__label:has(.shopping-list__recipe-chips) > .ui-list-row__text {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .ui-list-row__label:has(.shopping-list__recipe-chips) > .ui-list-row__trailing:has(.shopping-list__recipe-chips) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .ui-list-row__label:has(.shopping-list__recipe-chips) > .ui-list-row__trailing:last-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
 }

@@ -339,12 +339,12 @@ function ShoppingListRecipeRow({ row, onTick }: { row: RecipeRow; onTick: () => 
 /** The "for <Recipe>" chips of a row: the one place a chip's markup and class live. */
 function RecipeChips({ recipes }: { recipes: readonly RecipeRecord[] }) {
   return (
-    <>
+    <div class="shopping-list__recipe-chips">
       {recipeChipLabels(recipes).map(({ key, label }) => (
         <span key={key} class="shopping-list__recipe-chip">
           {label}
         </span>
       ))}
-    </>
+    </div>
   )
 }
