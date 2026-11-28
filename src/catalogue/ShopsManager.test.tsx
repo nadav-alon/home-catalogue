@@ -632,6 +632,12 @@ describe('ShopsManager aisle order', () => {
     expect(dialog.getByRole('listitem', { name: 'Bakery, not yet placed' })).toBeInTheDocument()
   })
 
+  it('says under the title that changes save as you go', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id] }, [dairy])
+
+    expect(dialog.getByText('Changes save as you go.')).toBeInTheDocument()
+  })
+
   it('saves the whole order when a row is dragged onto another', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [bakery, dairy, produce])
 

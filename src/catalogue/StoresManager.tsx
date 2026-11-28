@@ -165,6 +165,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
   return (
     <Dialog open title={`${store.name} aisle order`} onClose={onClose} closable>
       <div ref={listRef}>
+        <p>Changes save as you go.</p>
         <ul class="aisle-order-list">{rows.slice(0, arranged.placed.length).map((aisle, index) => orderRow(aisle, index))}</ul>
         {arranged.placed.length < rows.length && (
           <div
