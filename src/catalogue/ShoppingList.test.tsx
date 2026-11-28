@@ -1372,16 +1372,19 @@ describe('ShoppingList "for <Recipe>" chip style', () => {
 describe('ShoppingList "for <Recipe>" chip button', () => {
   afterEach(() => resetSnackbar())
 
-  it('narrows the list to its Recipe by writing recipe=<id> to the hash, on an Item row and on a Recipe row, and Back undoes it', async () => {
-    const bread: RecipeRecord = { id: recipesApi.recipeId('bread'), title: 'Banana bread', ingredients: [{ name: 'Flour' }, { name: 'Sriracha' }], prepSteps: [], steps: [], wanted: true }
+  it('narrows the list to its Recipe by writing recipe=<id> to the hash, from an Item row and from a Recipe row, and Back undoes it', async () => {
+    const flour: ItemRecord = { ...bandages, id: core.itemId('flour'), name: 'Flour', state: 'out', categoryId: cleaning.id }
+    const bread: RecipeRecord = { id: recipesApi.recipeId('bread'), title: 'Banana bread', ingredients: [{ name: 'Flour', itemId: flour.id }, { name: 'Sriracha' }], prepSteps: [], steps: [], wanted: true }
     recipes = fakeRecipes([bread])
-    resetHash('#/list')
-    renderWith([], [], [])
+    renderWith([flour], [cleaning], [grocery])
+    const chipIn = (name: string) => within(screen.getByText(name).closest('li')!).getByRole('button', { name: 'Show only Items for Banana bread' })
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Show only Items for Banana bread' })[0]!)
-    await waitFor(() => expect(window.location.hash).toBe('#/list?recipe=bread'))
-
-    window.history.back()
-    await waitFor(() => expect(window.location.hash).toBe('#/list'))
+    for (const name of ['Flour', 'Sriracha']) {
+      await resetHash()
+      fireEvent.click(chipIn(name))
+      await waitFor(() => expect(window.location.hash).toBe('#/list?recipe=bread'))
+      window.history.back()
+      await waitFor(() => expect(window.location.hash).toBe('#/list'))
+    }
   })
 })
