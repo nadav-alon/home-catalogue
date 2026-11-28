@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue } from 'data-platform'
@@ -10,12 +10,14 @@ import { resetHash } from '../testing/hash.ts'
 import { stubModalDialog } from '../testing/dialog.ts'
 
 const watchTags = vi.fn()
+const createTag = vi.fn()
 const renameTag = vi.fn()
 const deleteTag = vi.fn()
 const restoreTag = vi.fn()
 
 vi.mock('./tags.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./tags.ts')>()),
+  createTag: (db: unknown, name: string) => createTag(db, name),
   renameTag: (db: unknown, tag: unknown, name: string, tags: unknown) => renameTag(db, tag, name, tags),
   deleteTag: (db: unknown, tag: unknown) => deleteTag(db, tag),
   restoreTag: (db: unknown, tag: unknown, tags: unknown) => restoreTag(db, tag, tags),
@@ -41,6 +43,7 @@ afterEach(() => {
 beforeEach(() => {
   confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
   stubModalDialog()
+  createTag.mockReset().mockResolvedValue('new-id')
   renameTag.mockReset().mockResolvedValue(undefined)
   deleteTag.mockReset().mockResolvedValue(undefined)
   restoreTag.mockReset().mockResolvedValue(undefined)
@@ -49,8 +52,11 @@ beforeEach(() => {
   tagsUnsubscribe.mockClear()
 })
 
+let deliver: (tags: TagRecord[]) => void = () => {}
+
 function renderWith(tags: TagRecord[]) {
   watchTags.mockImplementation((_db: unknown, cb: (tags: TagRecord[]) => void) => {
+    deliver = cb
     cb(tags)
     return tagsUnsubscribe
   })
@@ -63,6 +69,70 @@ function renderWith(tags: TagRecord[]) {
 }
 
 describe('TagsManager', () => {
+  it('says where to make a Tag when there are none', () => {
+    renderWith([])
+
+    expect(screen.getByText('No Tags yet. Add one here, or from an Item’s Tags field.')).toBeInTheDocument()
+  })
+
+  it('does not show the empty message while Tags exist', () => {
+    renderWith([sweet])
+
+    expect(screen.queryByText(/No Tags yet/)).toBeNull()
+  })
+
+  describe('Add Tag', () => {
+    it('creates the Tag from the Add Tag dialog and closes it', async () => {
+      renderWith([sweet])
+      fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
+      expect(screen.getByRole('dialog', { name: 'Add Tag' })).toBeInTheDocument()
+      fireEvent.input(screen.getByLabelText('New Tag name'), { target: { value: 'Organic' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+      expect(createTag).toHaveBeenCalledOnce()
+      expect(createTag).toHaveBeenCalledWith(fakeDb, 'Organic')
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      const organic: TagRecord = { id: catalogue.tagId('organic-id'), name: 'Organic' }
+      act(() => deliver([sweet, organic]))
+      expect(screen.getByText('Organic')).toBeInTheDocument()
+    })
+
+    it('refuses a duplicate name in any case or spacing, writing nothing', () => {
+      renderWith([sweet])
+      fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
+      fireEvent.input(screen.getByLabelText('New Tag name'), { target: { value: ' sWEET ' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+      expect(screen.getByText(TAG_NAME_TAKEN_MESSAGE)).toBeInTheDocument()
+      expect(createTag).not.toHaveBeenCalled()
+    })
+
+    it('refuses an empty name, writing nothing', () => {
+      renderWith([sweet])
+      fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
+      fireEvent.input(screen.getByLabelText('New Tag name'), { target: { value: '  ' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+      expect(screen.getByText(BLANK_TAG_NAME_MESSAGE)).toBeInTheDocument()
+      expect(createTag).not.toHaveBeenCalled()
+    })
+
+    it('asks before closing over a typed name, and closes without asking when blank', () => {
+      confirmSpy.mockReturnValue(false)
+      renderWith([sweet])
+      fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      expect(confirmSpy).not.toHaveBeenCalled()
+      expect(screen.queryByRole('dialog')).toBeNull()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
+      fireEvent.input(screen.getByLabelText('New Tag name'), { target: { value: 'Organic' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      expect(confirmSpy).toHaveBeenCalledOnce()
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
+  })
+
   it('has a back arrow in the top app bar’s leading slot that returns to Settings', () => {
     watchTags.mockReturnValue(tagsUnsubscribe)
     window.location.hash = '#/settings/tags'
