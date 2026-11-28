@@ -2,7 +2,7 @@ import type { catalogue, core } from 'data-platform'
 import type { CategoryRecord } from './categories.ts'
 import type { ItemRecord } from './items.ts'
 import { groupPendingItemsByShop } from './pendingItemsByShop.ts'
-import { itemIdsNeededBy, recipeRowsOf, type RecipeRecord, type RecipeRow } from './recipes.ts'
+import { itemIdsNeededBy, recipeRowsOf, wantedRecipesByItem, type RecipeRecord, type RecipeRow } from './recipes.ts'
 import { UNKNOWN_SHOP_NAME, type ShopRecord } from './shops.ts'
 import type { SortingStores } from './aisleSort.ts'
 
@@ -61,4 +61,22 @@ export function narrowedToRecipe(
     const recipeRows = group.recipeRows.filter((row) => row.recipe.id === recipeId)
     return items.length === 0 && recipeRows.length === 0 ? [] : [{ ...group, items, recipeRows }]
   })
+}
+
+/**
+ * The Recipes the Recipe filter offers, in `recipes` order: those with a Recipe row in `groups`, or that a listed Item is needed by
+ * as a Wanted Recipe. `selectedId` stays offered while it names a Recipe, so the filter never hides the active choice.
+ */
+export function recipesOnList(
+  groups: readonly ShoppingListGroup[],
+  recipes: readonly RecipeRecord[],
+  selectedId: RecipeRecord['id'] | undefined,
+): RecipeRecord[] {
+  const byItem = wantedRecipesByItem(recipes)
+  const onList = new Set<RecipeRecord['id']>()
+  for (const group of groups) {
+    for (const row of group.recipeRows) onList.add(row.recipe.id)
+    for (const item of group.items) for (const recipe of byItem.get(item.id) ?? []) onList.add(recipe.id)
+  }
+  return recipes.filter((recipe) => recipe.id === selectedId || onList.has(recipe.id))
 }

@@ -1342,13 +1342,56 @@ describe('ShoppingList filter by Recipe', () => {
 
   it('says nothing on the list is for the Recipe when the filter matches nothing listed, not that every Item is enough', async () => {
     recipes = fakeRecipes([party, { ...wash, ingredients: [{ name: 'Soap', itemId: soap.id }] }])
-    window.location.hash = '#/list'
+    window.location.hash = '#/list?recipe=wash'
     renderWith([candles, { ...soap, state: 'enough' }], [cleaning], [grocery, pharmacy])
-
-    await chooseRecipe('Wash')
 
     expect(screen.getByText('Nothing on the list is for Wash.')).toBeInTheDocument()
     expect(screen.queryByText(/every Item is enough/)).toBeNull()
+  })
+
+  describe('offers only Recipes with something on the list', () => {
+    const chips = () => within(screen.getByRole('group', { name: 'Filter by Recipe' })).getAllByRole('button').map((chip) => chip.textContent)
+    const dinner: RecipeRecord = { ...wash, id: recipesApi.recipeId('dinner'), title: 'Dinner', ingredients: [{ name: 'Pasta', assumed: true }] }
+    const idle: RecipeRecord = { id: recipesApi.recipeId('idle'), title: 'Idle', ingredients: wash.ingredients, prepSteps: [], steps: [] }
+    const washOnlySoap: RecipeRecord = { ...wash, ingredients: [{ name: 'Soap', itemId: soap.id }] }
+
+    it('renders a chip for each Recipe with a row or a needed listed Item, and none for the rest', () => {
+      window.location.hash = '#/list'
+      recipes = fakeRecipes([party, wash, dinner, idle])
+      renderWith([candles, soap], [cleaning], [grocery, pharmacy])
+
+      expect(chips()).toEqual(['Party', 'Wash'])
+    })
+
+    it('drops a chip once the last Item for its Recipe is ticked', () => {
+      window.location.hash = '#/list'
+      recipes = fakeRecipes([party, washOnlySoap])
+      renderWith([candles, soap], [cleaning], [grocery, pharmacy])
+      expect(chips()).toEqual(['Party', 'Wash'])
+
+      const push = watchItems.mock.calls[0]![1] as (items: ItemRecord[]) => void
+      act(() => push([candles, { ...soap, state: 'enough' }]))
+
+      expect(chips()).toEqual(['Party'])
+    })
+
+    it('keeps a Recipe chosen in the hash with nothing on the list, pressed', () => {
+      window.location.hash = '#/list?recipe=wash'
+      recipes = fakeRecipes([party, washOnlySoap])
+      renderWith([candles, { ...soap, state: 'enough' }], [cleaning], [grocery, pharmacy])
+
+      expect(chips()).toEqual(['Party', 'Wash'])
+      expect(within(screen.getByRole('group', { name: 'Filter by Recipe' })).getByRole('button', { name: 'Wash' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByText('Nothing on the list is for Wash.')).toBeInTheDocument()
+    })
+
+    it('renders no Recipe filter row with no Wanted Recipes', () => {
+      window.location.hash = '#/list'
+      recipes = fakeRecipes([idle])
+      renderWith([candles], [cleaning], [grocery])
+
+      expect(screen.queryByRole('group', { name: 'Filter by Recipe' })).toBeNull()
+    })
   })
 
   it('does not filter by a recipe id that names no live Recipe', () => {

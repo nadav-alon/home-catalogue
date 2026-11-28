@@ -11,8 +11,9 @@ export interface RecipeFilterProps {
   onChange: (recipeId: RecipeRecord['id'] | undefined) => void
 }
 
-/** The one-at-a-time "Filter by Recipe" chips of the Shopping list; the Items list collapses them into a `RecipePicker`. */
+/** The one-at-a-time "Filter by Recipe" chips of the Shopping list; the Items list collapses them into a `RecipePicker`. Renders nothing when no Recipe is offered. */
 export function RecipeFilter({ recipes, selectedId, onChange }: RecipeFilterProps) {
+  if (recipes.length === 0) return null
   return (
     <div role="group" aria-label="Filter by Recipe" class="recipe-filter">
       {recipes.map((recipe) => (
