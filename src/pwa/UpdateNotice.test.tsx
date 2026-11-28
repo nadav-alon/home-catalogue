@@ -100,7 +100,11 @@ describe('UpdateNotice', () => {
       const action = '.update-notice .ui-button--text'
 
       expect(declaration(sheet, action, 'color')).toBe('var(--md-sys-color-on-secondary-container)')
-      expect(mediaBlock(sheet, '(hover: hover)')).toContain('color-mix(in srgb, var(--md-sys-color-on-secondary-container) 8%, transparent)')
+      const selector = `${action}:hover:not(:disabled)`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const rule = new RegExp(`${selector}\\s*\\{[^}]*?\\bbackground:\\s*([^;}]+)`)
+      expect(mediaBlock(sheet, '(hover: hover)').match(rule)?.[1]).toBe(
+        'color-mix(in srgb, var(--md-sys-color-on-secondary-container) 8%, transparent)',
+      )
     })
   })
 
