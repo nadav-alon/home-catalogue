@@ -1,11 +1,23 @@
 import { build, type Rollup } from 'vite'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { localKit } from 'data-platform/local'
+import { initializeApp } from 'firebase/app'
+import { connectLocal } from 'data-platform/local'
 import { uxWiring } from './uxMode.ts'
+
+vi.mock('data-platform/local', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('data-platform/local')>()),
+  connectLocal: vi.fn(),
+}))
 
 afterEach(() => vi.unstubAllEnvs())
 
 describe('uxWiring', () => {
+  it('hands back the same local kit on every call in ux mode', () => {
+    vi.stubEnv('MODE', 'ux')
+
+    expect(uxWiring()!.local).toBe(uxWiring()!.local)
+  })
+
   it('is null outside ux mode', () => {
     expect(uxWiring()).toBeNull()
   })
@@ -16,10 +28,15 @@ describe('uxWiring', () => {
     expect(uxWiring()?.config.projectId).toBe('demo-data-platform-local')
   })
 
-  it('hands initFirebase the local kit, so Firestore and Auth run against the emulators', () => {
+  it('hands initFirebase a local kit that connects with the env the run was given', () => {
     vi.stubEnv('MODE', 'ux')
+    vi.stubEnv('DATA_PLATFORM_AUTH_PORT', '9199')
+    vi.stubEnv('DATA_PLATFORM_FIRESTORE_PORT', '8190')
+    const app = initializeApp({ projectId: 'demo-data-platform-local', apiKey: 'local' }, 'ux-ports')
 
-    expect(uxWiring()?.local).toBe(localKit)
+    uxWiring()!.local.connectLocal(app)
+
+    expect(connectLocal).toHaveBeenCalledWith(app, { env: expect.objectContaining({ DATA_PLATFORM_AUTH_PORT: '9199', DATA_PLATFORM_FIRESTORE_PORT: '8190' }) })
   })
 })
 

@@ -45,6 +45,8 @@ function versionFavicon(): Plugin {
 
 export default defineConfig({
   base: '/home-catalogue/',
+  /** `DATA_PLATFORM_` carries a ux run's emulator ports to the served app. */
+  envPrefix: ['VITE_', 'DATA_PLATFORM_'],
   plugins: [
     preact(),
     Icons({ compiler: 'jsx', jsx: 'preact', scale: 1 }),
