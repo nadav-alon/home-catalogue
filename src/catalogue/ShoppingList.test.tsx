@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
@@ -1354,5 +1355,63 @@ describe('ShoppingList filter by Recipe', () => {
     renderFiltered('#/list?recipe=gone')
 
     expect(rowNames()).toEqual(['Candles', 'Sriracha', 'Rags', 'Soap'])
+  })
+})
+
+describe('ShoppingList "for <Recipe>" chip style', () => {
+  const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
+
+  it('uses the quiet secondary roles with an 8dp gap, never tertiary, ', () => {
+    expect(css).not.toMatch(/var\(--md-sys-color-(on-)?tertiary/)
+    expect(css).toMatch(/\.shopping-list__recipe-chip\s*{[^}]*background: var\(--md-sys-color-secondary-container\)[^}]*color: var\(--md-sys-color-on-secondary-container\)/)
+    expect(css).toMatch(/\.shopping-list__recipe-chips\s*{[^}]*gap: var\(--md-sys-spacing-2\)/)
+  })
+})
+
+describe('ShoppingList "for <Recipe>" chip button', () => {
+  afterEach(() => resetSnackbar())
+
+  const flour: ItemRecord = { ...bandages, id: core.itemId('flour'), name: 'Flour', state: 'out', categoryId: cleaning.id }
+  const bread: RecipeRecord = { id: recipesApi.recipeId('bread'), title: 'Banana bread', ingredients: [{ name: 'Flour', itemId: flour.id }, { name: 'Sriracha' }], prepSteps: [], steps: [], wanted: true }
+  const listed = () => screen.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'))
+
+  it('narrows the list to its Recipe by writing recipe=<id> to the hash, from an Item row and from a Recipe row, and Back undoes it', async () => {
+    const soapItem: ItemRecord = { ...flour, id: core.itemId('soap-bar'), name: 'Soap bar' }
+    recipes = fakeRecipes([bread])
+    renderWith([flour, soapItem], [cleaning], [grocery])
+    const chipIn = (name: string) => within(screen.getByText(name).closest('li')!).getByRole('button', { name: 'Show only Items for Banana bread' })
+
+    for (const name of ['Flour', 'Sriracha']) {
+      await resetHash()
+      expect(listed()).toContain('Soap bar')
+      fireEvent.click(chipIn(name))
+      await waitFor(() => expect(window.location.hash).toBe('#/list?recipe=bread'))
+      await waitFor(() => expect(listed()).not.toContain('Soap bar'))
+      expect(listed()).toContain('Sriracha')
+      window.history.back()
+      await waitFor(() => expect(window.location.hash).toBe('#/list'))
+      await waitFor(() => expect(listed()).toContain('Soap bar'))
+    }
+  })
+
+  it('ticks the row from its name, not the chip, and the checkbox keeps its Item name', async () => {
+    recipes = fakeRecipes([bread])
+    renderWith([flour], [cleaning], [grocery])
+    await resetHash()
+
+    expect(screen.getByText('Flour').closest('li')).toHaveClass('ui-list-row--stack-trailing')
+    fireEvent.click(screen.getByText('Flour'))
+
+    expect(window.location.hash).toBe('#/list')
+    expect(screen.getByRole('checkbox', { name: 'Flour' })).toBeInTheDocument()
+    expect(setItemState).toHaveBeenCalledWith(fakeDb, flour, 'enough')
+  })
+
+  it('names the collapsed chip for what it does: it leaves the other Recipes out', () => {
+    const extra = (id: string): RecipeRecord => ({ ...bread, id: recipesApi.recipeId(id), title: id })
+    recipes = fakeRecipes([bread, extra('a'), extra('b')])
+    renderWith([flour], [cleaning], [grocery])
+
+    expect(screen.getByRole('button', { name: 'Show only Items for Banana bread, leaving out 2 other Recipes' })).toBeInTheDocument()
   })
 })

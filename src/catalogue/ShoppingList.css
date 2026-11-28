@@ -1,9 +1,26 @@
-/* Set apart from the State flag: a filled tag in the tertiary role, where the flag is plain muted text. */
+/* Set apart from the State flag: a quiet tonal button in the secondary role. */
+.shopping-list__recipe-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-sys-spacing-2);
+}
+
 .shopping-list__recipe-chip {
   display: inline-block;
   padding: var(--md-sys-spacing-1) var(--md-sys-spacing-3);
+  border: 0;
   border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-tertiary-container);
-  color: var(--md-sys-color-on-tertiary-container);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font: inherit;
   font-size: var(--md-sys-typescale-label-size);
+  cursor: pointer;
+}
+
+/* The chips, then the tick checkbox; the row's `stackTrailing` drops them under the name on the phone. */
+.shopping-list__row-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-4);
 }
