@@ -17,26 +17,10 @@
   cursor: pointer;
 }
 
-/* On the phone the chips sit on their own line under the Item name, so a long name keeps the row's width. */
-@media (max-width: 599.98px) {
-  .ui-list-row__label:has(.shopping-list__recipe-chips) {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    column-gap: var(--md-sys-spacing-4);
-  }
-
-  .ui-list-row__label:has(.shopping-list__recipe-chips) > .ui-list-row__text {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .ui-list-row__label:has(.shopping-list__recipe-chips) > .ui-list-row__trailing:has(.shopping-list__recipe-chips) {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .ui-list-row__label:has(.shopping-list__recipe-chips) > .ui-list-row__trailing:last-child {
-    grid-column: 2;
-    grid-row: 1;
-  }
+/* The chips, then the tick checkbox; the row's `stackTrailing` drops them under the name on the phone. */
+.shopping-list__row-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-4);
 }

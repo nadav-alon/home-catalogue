@@ -313,36 +313,39 @@ interface ShoppingListRowProps {
 
 function ShoppingListRow({ item, neededBy, onTick }: ShoppingListRowProps) {
   const runningLow = item.state === 'running low'
-  const chipLabels = recipeChipLabels(neededBy)
   return (
     <ListRow
       headline={item.name}
       supporting={runningLow ? 'running low' : undefined}
       muted={runningLow}
-      trailing={chipLabels.length === 0 ? undefined : <RecipeChips recipes={neededBy} />}
-      control={<input type="checkbox" checked={false} onChange={onTick} />}
+      stackTrailing
+      onActivate={onTick}
+      trailing={<RowEnd recipes={neededBy} name={item.name} onTick={onTick} />}
     />
   )
 }
 
 /** A Recipe row: the Ingredient's name and its Recipe's chip, with no State flag. */
 function ShoppingListRecipeRow({ row, onTick }: { row: RecipeRow; onTick: () => void }) {
+  return <ListRow headline={row.name} stackTrailing onActivate={onTick} trailing={<RowEnd recipes={[row.recipe]} name={row.name} onTick={onTick} />} />
+}
+
+/** The end of a row: its "for <Recipe>" chips and the tick checkbox. The chips are buttons, so they sit beside the checkbox rather than inside a label that would hand them its tap. */
+function RowEnd({ recipes, name, onTick }: { recipes: readonly RecipeRecord[]; name: string; onTick: () => void }) {
   return (
-    <ListRow
-      headline={row.name}
-      trailing={<RecipeChips recipes={[row.recipe]} />}
-      control={<input type="checkbox" checked={false} onChange={onTick} />}
-    />
+    <div class="shopping-list__row-end">
+      <RecipeChips recipes={recipes} />
+      <input type="checkbox" checked={false} aria-label={name} onChange={onTick} />
+    </div>
   )
 }
 
 /** The "for <Recipe>" chips of a row: the one place a chip's markup and class live. */
 function RecipeChips({ recipes }: { recipes: readonly RecipeRecord[] }) {
-  const titles = new Map(recipes.map((recipe) => [recipe.id, recipe.title]))
   return (
     <div class="shopping-list__recipe-chips">
-      {recipeChipLabels(recipes).map(({ key, label }) => (
-        <button key={key} type="button" class="shopping-list__recipe-chip" aria-label={`Show only Items for ${titles.get(key)}`} onClick={() => setRecipeFilter(key)}>
+      {recipeChipLabels(recipes).map(({ key, label, filterName }) => (
+        <button key={key} type="button" class="shopping-list__recipe-chip" aria-label={filterName} onClick={() => setRecipeFilter(key)}>
           {label}
         </button>
       ))}
