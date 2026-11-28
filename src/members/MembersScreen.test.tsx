@@ -538,4 +538,9 @@ describe('MembersScreen stylesheet', () => {
     expect(declaration(css, '.members-invite-form', 'flex-direction')).toBe('column')
     expect(declaration(css, '.members-invite-form', 'gap')).toBe('var(--md-sys-spacing-4)')
   })
+
+  it('keeps the Invite button at its own width and spaces the form from Pending invites', () => {
+    expect(declaration(css, '.members-invite-form', 'align-items')).toBe('flex-start')
+    expect(declaration(css, '.members-invite-form', 'margin-block-end')).toBe('var(--md-sys-spacing-6)')
+  })
 })

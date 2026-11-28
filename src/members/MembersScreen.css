@@ -12,7 +12,9 @@
 .members-invite-form {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--md-sys-spacing-4);
+  margin-block-end: var(--md-sys-spacing-6);
 }
 
 /* A long address breaks anywhere rather than running under the row's trailing buttons. */
