@@ -1,22 +1,71 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Firestore } from 'firebase/firestore'
 import type { JSX } from 'preact'
-import { deleteTag, renameTag, restoreTag, TagNameTakenError, watchTags, type TagRecord } from './tags.ts'
+import { createTag, deleteTag, findTagByName, renameTag, restoreTag, TAG_NAME_TAKEN_MESSAGE, TagNameTakenError, watchTags, type TagRecord } from './tags.ts'
 import { TopAppBarNavigation } from 'household-ui/shell/TopAppBar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { DIALOG_FORM_CLASS, DialogActions } from 'household-ui/ui/DialogActions.tsx'
+import { Fab } from 'household-ui/ui/Fab.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { route } from '../ui/route.ts'
 import { TextField } from 'household-ui/ui/TextField.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { navigate } from '../ui/useRoute.ts'
+import AddIcon from '~icons/material-symbols/add'
 import ArrowBackIcon from '~icons/material-symbols/arrow-back'
 
 const SETTINGS = route('/settings')
 
 export const BLANK_TAG_NAME_MESSAGE = 'A Tag needs a name.'
+
+interface AddTagDialogProps {
+  db: Firestore
+  tags: readonly TagRecord[]
+  onClose: () => void
+}
+
+/** Owns its draft name and error, so each opening starts blank; mount it only while open. */
+function AddTagDialog({ db, tags, onClose }: AddTagDialogProps) {
+  const [name, setName] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  /** createTag resolves once queued, so the dialog closes at once even offline. */
+  async function handleSubmit(event: JSX.TargetedEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (name.trim().length === 0) return setError(BLANK_TAG_NAME_MESSAGE)
+    if (findTagByName(tags, name) !== undefined) return setError(TAG_NAME_TAKEN_MESSAGE)
+    try {
+      await createTag(db, name)
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not add Tag')
+    }
+  }
+
+  return (
+    <Dialog open title="Add Tag" onClose={onClose} hasUnsavedEdits={name !== ''} closable>
+      <form class={DIALOG_FORM_CLASS} onSubmit={(event) => void handleSubmit(event)}>
+        <TextField
+          label="Tag name"
+          value={name}
+          error={error ?? undefined}
+          onInput={(event) => {
+            setName(event.currentTarget.value)
+            setError(null)
+          }}
+        />
+        <DialogActions>
+          <Button variant="text" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit">Save</Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  )
+}
 
 export interface TagsManagerProps {
   db: Firestore
@@ -28,6 +77,7 @@ export function TagsManager({ db }: TagsManagerProps) {
   // Undo outlives the render that deleted the Tag, so it reads the Tags as they are when it is pressed.
   const tagsRef = useRef(tags)
   tagsRef.current = tags
+  const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<TagRecord | null>(null)
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -113,6 +163,8 @@ export function TagsManager({ db }: TagsManagerProps) {
           </form>
         )}
       </Dialog>
+      <Fab symbol={AddIcon} label="Add Tag" onClick={() => setAdding(true)} />
+      {adding && <AddTagDialog db={db} tags={tags} onClose={() => setAdding(false)} />}
     </section>
   )
 }
