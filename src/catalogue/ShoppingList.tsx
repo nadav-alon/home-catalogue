@@ -17,6 +17,7 @@ import { UnknownBarcodeChooser } from '../scan/UnknownBarcodeChooser.tsx'
 import { ScanEntry } from '../scan/ScanEntry.tsx'
 import { CalendarExport } from '../export/CalendarExport.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
+import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { narrowedToRecipe, shoppingListGroups } from './shoppingListGroups.ts'
 import { setRecipeFilter, useRecipeFilter } from '../ui/useRoute.ts'
@@ -335,7 +336,7 @@ function RowEnd({ recipes, name, onTick }: { recipes: readonly RecipeRecord[]; n
   return (
     <div class="shopping-list__row-end">
       <RecipeChips recipes={recipes} />
-      <input type="checkbox" checked={false} aria-label={name} onChange={onTick} />
+      <Checkbox checked={false} aria-label={name} onChange={onTick} />
     </div>
   )
 }
