@@ -183,7 +183,8 @@ export function ShopsManager({ db }: ShopsManagerProps) {
       <ul>
         {shops.map((shop) => (
           <li key={shop.id}>
-            <ul class="shop-row">
+            {/* ListRow renders its own <li>, which needs a list parent; the Shop's <li> can't be a ListRow because the Stores must nest inside it. */}
+            <ul>
               <ListRow
                 headline={shop.name}
                 control={

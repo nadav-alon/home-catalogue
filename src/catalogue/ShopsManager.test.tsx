@@ -574,6 +574,7 @@ describe('ShopsManager Stores', () => {
     const items = within(screen.getByRole('list', { name: 'Stores of Grocery' })).getAllByRole('listitem')
     const last = items[items.length - 1]
     expect(within(last).getByRole('button', { name: 'Add Store to Grocery' })).toHaveTextContent('Add Store')
+    expect(last.querySelector('svg')).not.toBeNull()
     fireEvent.click(within(last).getByRole('button', { name: 'Add Store to Grocery' }))
     expect(screen.getByRole('dialog', { name: 'Add Store' })).toBeInTheDocument()
   })

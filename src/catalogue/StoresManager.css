@@ -39,23 +39,22 @@
 }
 
 /* A Shop's Stores nest under it, inset by one step of the spacing scale so a Store never reads as a Shop. */
-.shop-stores,
-.shop-row {
-  list-style: none;
-  margin: 0;
-}
-
 .shop-stores {
   padding: 0 0 0 var(--md-sys-spacing-4);
 }
 
-.shop-row {
-  padding: 0;
-}
-
-/* Aligns the Add Store row's icon with the Store rows' leading edge. */
+/* Row height, with the button's own leading padding cancelled so its icon starts at the Store rows' leading edge, and the Store rows' body-large on-surface type in place of the text button's primary label. */
 .shop-stores__add {
   display: flex;
   align-items: center;
   min-height: 3.5rem;
+}
+
+.shop-stores__add .ui-button {
+  padding-inline-start: 0;
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: var(--md-sys-typescale-body-large-line-height);
+  font-weight: var(--md-sys-typescale-body-large-weight);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
 }
