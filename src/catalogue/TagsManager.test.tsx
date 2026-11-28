@@ -83,8 +83,8 @@ describe('TagsManager', () => {
       renderWith([sweet])
       fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
       expect(screen.getByRole('dialog', { name: 'Add Tag' })).toBeInTheDocument()
-      fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: 'Organic' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      fireEvent.input(screen.getByLabelText('New Tag name'), { target: { value: 'Organic' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
       expect(createTag).toHaveBeenCalledWith(fakeDb, 'Organic')
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -93,8 +93,8 @@ describe('TagsManager', () => {
     it('refuses a duplicate name in any case or spacing, writing nothing', () => {
       renderWith([sweet])
       fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
-      fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: ' sWEET ' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      fireEvent.input(screen.getByLabelText('New Tag name'), { target: { value: ' sWEET ' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
       expect(screen.getByText(TAG_NAME_TAKEN_MESSAGE)).toBeInTheDocument()
       expect(createTag).not.toHaveBeenCalled()
@@ -103,8 +103,8 @@ describe('TagsManager', () => {
     it('refuses an empty name, writing nothing', () => {
       renderWith([sweet])
       fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
-      fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: '  ' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      fireEvent.input(screen.getByLabelText('New Tag name'), { target: { value: '  ' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
       expect(screen.getByText(BLANK_TAG_NAME_MESSAGE)).toBeInTheDocument()
       expect(createTag).not.toHaveBeenCalled()
@@ -119,7 +119,7 @@ describe('TagsManager', () => {
       expect(screen.queryByRole('dialog')).toBeNull()
 
       fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
-      fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: 'Organic' } })
+      fireEvent.input(screen.getByLabelText('New Tag name'), { target: { value: 'Organic' } })
       fireEvent.click(screen.getByRole('button', { name: 'Close' }))
       expect(confirmSpy).toHaveBeenCalledOnce()
       expect(screen.getByRole('dialog')).toBeInTheDocument()

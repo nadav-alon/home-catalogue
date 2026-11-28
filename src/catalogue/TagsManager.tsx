@@ -48,7 +48,7 @@ function AddTagDialog({ db, tags, onClose }: AddTagDialogProps) {
     <Dialog open title="Add Tag" onClose={onClose} hasUnsavedEdits={name !== ''} closable>
       <form class={DIALOG_FORM_CLASS} onSubmit={(event) => void handleSubmit(event)}>
         <TextField
-          label="Tag name"
+          label="New Tag name"
           value={name}
           error={error ?? undefined}
           onInput={(event) => {
@@ -60,7 +60,7 @@ function AddTagDialog({ db, tags, onClose }: AddTagDialogProps) {
           <Button variant="text" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit">Save</Button>
+          <Button type="submit">Add</Button>
         </DialogActions>
       </form>
     </Dialog>
