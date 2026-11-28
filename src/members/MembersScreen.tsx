@@ -91,7 +91,7 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
           </div>
           {invites?.length === 0 && <p>No pending invites.</p>}
           {invites !== undefined && invites.length > 0 && (
-            <ul aria-labelledby="pending-invites">
+            <ul className="members-invites" aria-labelledby="pending-invites">
               {invites.map((email) => (
                 <ListRow
                   key={email}
@@ -189,7 +189,7 @@ function InviteForm({ db, members, invites }: InviteFormProps) {
   }
 
   return (
-    <form aria-labelledby="invite-form-heading" onSubmit={handleSubmit}>
+    <form className="members-invite-form" aria-labelledby="invite-form-heading" onSubmit={handleSubmit}>
       <div id="invite-form-heading">
         <SectionHeading level={2}>Invite someone</SectionHeading>
       </div>

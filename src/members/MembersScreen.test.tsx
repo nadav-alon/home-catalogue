@@ -10,6 +10,7 @@ import { createInvite, revokeInvite } from './invites.ts'
 import { resetSnackbar, SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { MembersScreen } from './MembersScreen.tsx'
 import type { MemberRecord } from './members.ts'
+import { declaration, mediaBlock } from '../testing/css.ts'
 
 const watchMembers = vi.fn()
 const watchInvites = vi.fn()
@@ -514,5 +515,27 @@ describe('MembersScreen', () => {
         'ui-button--destructive',
       )
     })
+  })
+})
+
+describe('MembersScreen stylesheet', () => {
+  const css = 'src/members/MembersScreen.css'
+
+  it('lets a pending invite address shrink and break anywhere', () => {
+    expect(declaration(css, '.members-invites .ui-list-row__headline', 'min-width')).toBe('0')
+    expect(declaration(css, '.members-invites .ui-list-row__headline', 'overflow-wrap')).toBe('anywhere')
+  })
+
+  it('drops the trailing buttons under an address that does not fit beside them, below 600px', () => {
+    const phone = mediaBlock(css, '(max-width: 599.98px)')
+    expect(phone).toMatch(/\.members-invites \.ui-list-row\s*{[^}]*flex-wrap:\s*wrap/)
+    expect(phone).toMatch(/\.members-invites \.ui-list-row__text\s*{[^}]*flex:\s*1 0 auto/)
+    expect(phone).toMatch(/\.members-invites \.ui-list-row__text\s*{[^}]*max-width:\s*100%/)
+  })
+
+  it('puts 16dp between the email field and the Invite button', () => {
+    expect(declaration(css, '.members-invite-form', 'display')).toBe('flex')
+    expect(declaration(css, '.members-invite-form', 'flex-direction')).toBe('column')
+    expect(declaration(css, '.members-invite-form', 'gap')).toBe('var(--md-sys-spacing-4)')
   })
 })
