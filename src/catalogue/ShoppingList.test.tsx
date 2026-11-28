@@ -1134,6 +1134,15 @@ describe('ShoppingList Recipe rows', () => {
     return screen.queryAllByRole('listitem').map((row) => row.querySelector('.ui-list-row__headline')?.textContent)
   }
 
+  it("draws each row tick with household-ui's Checkbox", () => {
+    recipes = fakeRecipes([recipeWith([sriracha])])
+    const flour: ItemRecord = { id: core.itemId('flour'), name: 'Flour', state: 'out', categoryId: cleaning.id, shopId: grocery.id, necessity: 'essential', tagIds: [] }
+    renderWith([flour], [cleaning], [grocery])
+
+    expect(screen.getByRole('checkbox', { name: 'Flour' })).toHaveClass('ui-checkbox__input')
+    expect(screen.getByRole('checkbox', { name: 'Sriracha' })).toHaveClass('ui-checkbox__input')
+  })
+
   it('shows an Unlinked Ingredient of a Wanted Recipe with its chip and no State flag, in a final "Not in the Catalogue" group when no Shop is set', () => {
     recipes = fakeRecipes([recipeWith([sriracha])])
     renderWith([], [], [])
@@ -1405,13 +1414,6 @@ describe('ShoppingList "for <Recipe>" chip button', () => {
     expect(window.location.hash).toBe('#/list')
     expect(screen.getByRole('checkbox', { name: 'Flour' })).toBeInTheDocument()
     expect(setItemState).toHaveBeenCalledWith(fakeDb, flour, 'enough')
-  })
-
-  it("draws each row tick with household-ui's Checkbox, so the box is styled", () => {
-    recipes = fakeRecipes([bread])
-    renderWith([flour], [cleaning], [grocery])
-
-    expect(screen.getByRole('checkbox', { name: 'Flour' })).toHaveClass('ui-checkbox__input')
   })
 
   it('names the collapsed chip for what it does: it leaves the other Recipes out', () => {
