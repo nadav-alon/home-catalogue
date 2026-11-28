@@ -12,6 +12,12 @@ vi.mock('data-platform/local', async (importOriginal) => ({
 afterEach(() => vi.unstubAllEnvs())
 
 describe('uxWiring', () => {
+  it('hands back the same local kit on every call in ux mode', () => {
+    vi.stubEnv('MODE', 'ux')
+
+    expect(uxWiring()!.local).toBe(uxWiring()!.local)
+  })
+
   it('is null outside ux mode', () => {
     expect(uxWiring()).toBeNull()
   })
@@ -25,11 +31,12 @@ describe('uxWiring', () => {
   it('hands initFirebase a local kit that connects with the env the run was given', () => {
     vi.stubEnv('MODE', 'ux')
     vi.stubEnv('DATA_PLATFORM_AUTH_PORT', '9199')
+    vi.stubEnv('DATA_PLATFORM_FIRESTORE_PORT', '8190')
     const app = initializeApp({ projectId: 'demo-data-platform-local', apiKey: 'local' }, 'ux-ports')
 
     uxWiring()!.local.connectLocal(app)
 
-    expect(connectLocal).toHaveBeenCalledWith(app, { env: expect.objectContaining({ DATA_PLATFORM_AUTH_PORT: '9199' }) })
+    expect(connectLocal).toHaveBeenCalledWith(app, { env: expect.objectContaining({ DATA_PLATFORM_AUTH_PORT: '9199', DATA_PLATFORM_FIRESTORE_PORT: '8190' }) })
   })
 })
 
