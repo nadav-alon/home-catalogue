@@ -37,3 +37,18 @@
 .aisle-order-row--drop-target {
   box-shadow: 0 -2px 0 var(--md-sys-color-primary);
 }
+
+/* A Shop's Stores nest under it, inset by one step of the spacing scale so a Store never reads as a Shop. */
+.shop-stores,
+.shop-row {
+  list-style: none;
+  margin: 0;
+}
+
+.shop-stores {
+  padding: 0 0 0 var(--md-sys-spacing-4);
+}
+
+.shop-row {
+  padding: 0;
+}

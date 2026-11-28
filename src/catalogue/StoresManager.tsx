@@ -221,7 +221,7 @@ export interface ShopStoresProps {
   stores: readonly StoreRecord[]
 }
 
-/** The Stores under one Shop with their add and edit dialogs; a list item to render inside the Shops list. */
+/** The Stores under one Shop with their add and edit dialogs; render it inside the Shop's own list item, where its list nests as an indented group. */
 export function ShopStores({ db, shop, stores }: ShopStoresProps) {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<StoreRecord | null>(null)
@@ -229,12 +229,13 @@ export function ShopStores({ db, shop, stores }: ShopStoresProps) {
   const liveOrdering = ordering === null ? undefined : stores.find((store) => store.id === ordering.id)
 
   return (
-    <li>
-      <ul aria-label={`Stores of ${shop.name}`}>
+    <>
+      <ul class="shop-stores" aria-label={`Stores of ${shop.name}`}>
         {stores.map((store) => (
           <ListRow
             key={store.id}
             headline={store.name}
+            supporting="Store"
             trailing={
               <Button variant="text" aria-label={`Order aisles of ${store.name}`} onClick={() => setOrdering(store)}>
                 Aisles
@@ -254,6 +255,6 @@ export function ShopStores({ db, shop, stores }: ShopStoresProps) {
       {adding && <StoreDialog db={db} shopId={shop.id} onClose={() => setAdding(false)} />}
       {editing !== null && <StoreDialog db={db} shopId={shop.id} store={editing} onClose={() => setEditing(null)} />}
       {liveOrdering !== undefined && <AisleOrderDialog db={db} store={liveOrdering} onClose={() => setOrdering(null)} />}
-    </li>
+    </>
   )
 }

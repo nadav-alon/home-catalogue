@@ -554,6 +554,20 @@ describe('ShopsManager Stores', () => {
     expect(within(screen.getByRole('list', { name: 'Stores of Pharmacy' })).queryByText('Osher Ad')).toBeNull()
   })
 
+  it('nests a Shop’s Stores list inside the Shop’s own list item, each Store marked as a Store', () => {
+    renderWithShops([grocery], { stores: [osherAd] })
+
+    const groceryStores = screen.getByRole('list', { name: 'Stores of Grocery' })
+    const shopItem = groceryStores.parentElement
+    expect(shopItem?.tagName).toBe('LI')
+    expect(within(shopItem as HTMLElement).getByText('Grocery')).toBeInTheDocument()
+    expect(within(groceryStores).getByText('Store')).toBeInTheDocument()
+  })
+
+  it('insets the nested Stores group by one 16dp step', () => {
+    expect(declaration('src/catalogue/StoresManager.css', '.shop-stores', 'padding')).toBe('0 0 0 var(--md-sys-spacing-4)')
+  })
+
   it('adds a Store under its Shop', async () => {
     renderWithShops([pharmacy, grocery])
     fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
