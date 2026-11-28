@@ -23,3 +23,17 @@
   justify-content: flex-end;
   width: 6rem;
 }
+
+.aisle-order-support {
+  margin: 0 0 var(--md-sys-spacing-2);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+}
+
+.aisle-order-row--dragging {
+  opacity: 0.5;
+}
+
+.aisle-order-row--drop-target {
+  box-shadow: 0 -2px 0 var(--md-sys-color-primary);
+}
