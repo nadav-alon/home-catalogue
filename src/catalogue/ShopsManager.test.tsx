@@ -671,6 +671,32 @@ describe('ShopsManager aisle order', () => {
     expect(setAisleOrder).toHaveBeenLastCalledWith(fakeDb, expect.anything(), [bakery.id, dairy.id])
   })
 
+  describe('focus after a move', () => {
+    /** Opens the order dialog, presses `button`, then delivers the Store with the order that press saved. */
+    function pressAndSave(order: catalogue.AisleId[], button: string, saved: catalogue.AisleId[]) {
+      const dialog = openOrder({ ...osherAd, aisleOrder: order }, [bakery, dairy, produce])
+      const pressed = dialog.getByRole('button', { name: button })
+      pressed.focus()
+      fireEvent.click(pressed)
+      const push = watchStores.mock.calls[0][1] as (stores: StoreRecord[]) => void
+      act(() => push([{ ...osherAd, aisleOrder: saved }]))
+      return dialog
+    }
+
+    it('stays on the same button of the moved row in its new position', () => {
+      const dialog = pressAndSave([dairy.id, bakery.id, produce.id], 'Move Produce up', [dairy.id, produce.id, bakery.id])
+
+      expect(dialog.getByRole('button', { name: 'Move Produce up' })).toHaveFocus()
+    })
+
+    it('moves to the other direction when the pressed button becomes disabled', () => {
+      const dialog = pressAndSave([bakery.id, dairy.id, produce.id], 'Move Dairy up', [dairy.id, bakery.id, produce.id])
+
+      expect(dialog.getByRole('button', { name: 'Move Dairy up' })).toBeDisabled()
+      expect(dialog.getByRole('button', { name: 'Move Dairy down' })).toHaveFocus()
+    })
+  })
+
   it('places an unplaced Aisle when it is moved up', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id] }, [bakery, dairy, produce])
 

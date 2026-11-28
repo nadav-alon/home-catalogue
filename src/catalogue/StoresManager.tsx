@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue } from 'data-platform'
@@ -110,8 +110,30 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
   }
 
   /** Moving the first unplaced row up places it at the end of the placed ones, instead of before the last of them. */
-  function moveUp(from: number) {
-    save(from === arranged.placed.length ? placeAisle(arranged, from) : moveAisle(arranged, from, from - 1))
+  function upOrder(from: number) {
+    return from === arranged.placed.length ? placeAisle(arranged, from) : moveAisle(arranged, from, from - 1)
+  }
+
+  const listRef = useRef<HTMLDivElement>(null)
+  /** The move button just pressed, to refocus once the saved order has reordered the rows. */
+  const pendingFocus = useRef<{ name: string; direction: 'up' | 'down' } | null>(null)
+  const orderKey = rows.map((aisle) => aisle.id).join()
+
+  /** A moved row's buttons are re-created or re-parented, so focus returns to the pressed direction on the row's new line, or to the other direction when the pressed one is now disabled. */
+  useEffect(() => {
+    const pending = pendingFocus.current
+    if (pending === null) return
+    const button = (direction: 'up' | 'down') =>
+      Array.from(listRef.current?.querySelectorAll('button') ?? []).find((candidate) => candidate.getAttribute('aria-label') === `Move ${pending.name} ${direction}`)
+    const pressed = button(pending.direction)
+    const target = pressed?.disabled === false ? pressed : button(pending.direction === 'up' ? 'down' : 'up')
+    target?.focus()
+    pendingFocus.current = null
+  }, [orderKey])
+
+  function move(name: string, direction: 'up' | 'down', order: catalogue.AisleId[] | null) {
+    if (order !== null) pendingFocus.current = { name, direction }
+    save(order)
   }
 
   function orderRow(aisle: AisleRecord, index: number) {
@@ -133,8 +155,8 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
         <Icon symbol={DragIndicatorIcon} size="1.5rem" />
         <span class="aisle-order-row__name">{aisle.name}</span>
         <div class="aisle-order-row__moves">
-          <IconButton symbol={ArrowUpwardIcon} label={`Move ${aisle.name} up`} disabled={index === 0 && !unplaced} onClick={() => moveUp(index)} />
-          <IconButton symbol={ArrowDownwardIcon} label={`Move ${aisle.name} down`} disabled={index === rows.length - 1} onClick={() => save(moveAisle(arranged, index, index + 1))} />
+          <IconButton symbol={ArrowUpwardIcon} label={`Move ${aisle.name} up`} disabled={index === 0 && !unplaced} onClick={() => move(aisle.name, 'up', upOrder(index))} />
+          <IconButton symbol={ArrowDownwardIcon} label={`Move ${aisle.name} down`} disabled={index === rows.length - 1} onClick={() => move(aisle.name, 'down', moveAisle(arranged, index, index + 1))} />
         </div>
       </li>
     )
@@ -142,22 +164,24 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
 
   return (
     <Dialog open title={`${store.name} aisle order`} onClose={onClose} closable>
-      <ul class="aisle-order-list">{rows.slice(0, arranged.placed.length).map((aisle, index) => orderRow(aisle, index))}</ul>
-      {arranged.placed.length < rows.length && (
-        <div
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => {
-            event.preventDefault()
-            if (dragFrom !== null) save(placeAisle(arranged, dragFrom))
-            setDragFrom(null)
-          }}
-        >
-          <SectionHeading level={3} subhead>
-            Not yet placed
-          </SectionHeading>
-        </div>
-      )}
-      <ul class="aisle-order-list">{rows.slice(arranged.placed.length).map((aisle, index) => orderRow(aisle, arranged.placed.length + index))}</ul>
+      <div ref={listRef}>
+        <ul class="aisle-order-list">{rows.slice(0, arranged.placed.length).map((aisle, index) => orderRow(aisle, index))}</ul>
+        {arranged.placed.length < rows.length && (
+          <div
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={(event) => {
+              event.preventDefault()
+              if (dragFrom !== null) save(placeAisle(arranged, dragFrom))
+              setDragFrom(null)
+            }}
+          >
+            <SectionHeading level={3} subhead>
+              Not yet placed
+            </SectionHeading>
+          </div>
+        )}
+        <ul class="aisle-order-list">{rows.slice(arranged.placed.length).map((aisle, index) => orderRow(aisle, arranged.placed.length + index))}</ul>
+      </div>
     </Dialog>
   )
 }
