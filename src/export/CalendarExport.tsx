@@ -118,6 +118,13 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
     setOpen(next);
   }
 
+  const errorMessage =
+    status.phase === "error"
+      ? status.message
+      : status.phase === "popup-blocked"
+        ? "Your browser blocked the Google sign-in window. Allow pop-ups and try again."
+        : undefined;
+
   return (
     <>
       <TopAppBarActions>
@@ -135,13 +142,13 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
         onClose={() => setDialogOpen(false)}
         closable
       >
-        <p>
+        <p class="calendar-export__supporting">
           Creates one Calendar event per Shop on this date, listing what to buy
           there.
         </p>
-        {status.phase === "error" && (
+        {errorMessage !== undefined && (
           <p role="alert" class="calendar-export__error">
-            {status.message}
+            {errorMessage}
           </p>
         )}
         {status.phase === "exported" && (
@@ -149,12 +156,6 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
         )}
         {status.phase === "cancelled" && (
           <p role="status">Google sign-in was cancelled.</p>
-        )}
-        {status.phase === "popup-blocked" && (
-          <p role="alert" class="calendar-export__error">
-            Your browser blocked the Google sign-in window. Allow pop-ups and try
-            again.
-          </p>
         )}
         {status.phase === "fallback" && (
           <div role="status">

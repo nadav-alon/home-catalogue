@@ -4,3 +4,9 @@
   background: var(--md-sys-color-error-container);
   color: var(--md-sys-color-on-error-container);
 }
+
+.calendar-export__supporting {
+  margin: 0 0 var(--md-sys-spacing-4);
+  font-size: var(--md-sys-typescale-label-size);
+  color: var(--md-sys-color-on-surface-variant);
+}

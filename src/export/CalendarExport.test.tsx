@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs'
-import { declaration, tokenUsage } from '../testing/css.ts'
 import { fileURLToPath } from 'node:url'
 import { act, fireEvent, render, screen, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { catalogue, core, recipes } from 'data-platform'
+import { declaration, read, tokenUsage } from '../testing/css.ts'
 import { CalendarExport } from './CalendarExport.tsx'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { wantedRecipesByItem, type RecipeRecord } from '../catalogue/recipes.ts'
@@ -128,7 +127,7 @@ describe('CalendarExport', () => {
     renderWith([outBandages], [medicine], [pharmacy])
 
     expect(screen.getByLabelText('Date')).toHaveClass('ui-field__control')
-    expect(readFileSync(fileURLToPath(import.meta.resolve('household-ui/ui/Field.css')), 'utf8')).toMatch(/\.ui-field__control\s*{[^}]*min-height: 3rem/)
+    expect(read(fileURLToPath(import.meta.resolve('household-ui/ui/Field.css')))).toMatch(/\.ui-field__control\s*{[^}]*min-height: 3rem/)
   })
 
   it('closes from the title-row Close icon', () => {
@@ -467,7 +466,9 @@ describe('CalendarExport', () => {
 
     await submit('2026-03-05')
 
-    expect(screen.getByRole('alert')).toHaveClass('calendar-export__error')
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Exporting to Calendar needs a connection.')
+    expect(alert).toHaveClass('calendar-export__error')
   })
 
   it.each([
@@ -500,5 +501,16 @@ describe('CalendarExport', () => {
     const line = screen.getByText('Creates one Calendar event per Shop on this date, listing what to buy there.')
     const date = screen.getByLabelText('Date')
     expect(line.compareDocumentPosition(date) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('says what the export creates when the dialog is reopened after a blocked pop-up', async () => {
+    exportShoppingList.mockResolvedValueOnce({ status: 'popup-blocked' })
+    renderWith([outBandages], [medicine], [pharmacy])
+    await submit('2026-03-05')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
+
+    expect(screen.getByText('Creates one Calendar event per Shop on this date, listing what to buy there.')).toBeInTheDocument()
   })
 })
