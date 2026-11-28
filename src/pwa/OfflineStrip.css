@@ -1,0 +1,21 @@
+.offline-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-2);
+  padding: var(--md-sys-spacing-2) var(--md-sys-spacing-4);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  margin-block-end: var(--md-sys-spacing-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.offline-strip p {
+  flex: 1;
+  margin: 0;
+}
+
+/* Mounted while online too, as a live region; empty, it takes no space. */
+.offline-strip:empty {
+  padding: 0;
+  margin: 0;
+}

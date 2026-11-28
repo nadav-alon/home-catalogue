@@ -9,6 +9,7 @@ import { ItemsManager } from './catalogue/ItemsManager.tsx'
 import { ShoppingList } from './catalogue/ShoppingList.tsx'
 import { MembersScreen } from './members/MembersScreen.tsx'
 import { UpdateNotice } from './pwa/UpdateNotice.tsx'
+import { OfflineStrip } from './pwa/OfflineStrip.tsx'
 import { SettingsScreen } from './settings/SettingsScreen.tsx'
 import { NavBar } from './shell/NavBar.tsx'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
@@ -39,6 +40,7 @@ export function App({ db, config, onResetConfig, onSignOut }: AppProps) {
         <TopAppBar title={titleOf(current)}>
           <main>
             <UpdateNotice />
+            <OfflineStrip />
             <WriteRejectionBanner />
             <Screen route={current} itemIds={itemIds} filter={filter} handoff={handoff} db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />
           </main>

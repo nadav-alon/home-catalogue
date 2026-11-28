@@ -127,7 +127,7 @@ describe('App', () => {
 
     act(() => announceNewBuild())
 
-    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('A new version is available.')
+    expect(within(screen.getByRole('main')).getByText('A new version is available.')).toBeInTheDocument()
   })
 
   it('puts Calendar Export in the top app bar on the Shopping list screen', () => {
