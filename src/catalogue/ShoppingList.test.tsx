@@ -1368,3 +1368,20 @@ describe('ShoppingList "for <Recipe>" chip style', () => {
     expect(css).toMatch(/@media \(max-width: 599\.98px\)[\s\S]*grid-column: 1 \/ -1/)
   })
 })
+
+describe('ShoppingList "for <Recipe>" chip button', () => {
+  afterEach(() => resetSnackbar())
+
+  it('narrows the list to its Recipe by writing recipe=<id> to the hash, on an Item row and on a Recipe row, and Back undoes it', async () => {
+    const bread: RecipeRecord = { id: recipesApi.recipeId('bread'), title: 'Banana bread', ingredients: [{ name: 'Flour' }, { name: 'Sriracha' }], prepSteps: [], steps: [], wanted: true }
+    recipes = fakeRecipes([bread])
+    resetHash('#/list')
+    renderWith([], [], [])
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show only Items for Banana bread' })[0]!)
+    await waitFor(() => expect(window.location.hash).toBe('#/list?recipe=bread'))
+
+    window.history.back()
+    await waitFor(() => expect(window.location.hash).toBe('#/list'))
+  })
+})

@@ -338,12 +338,13 @@ function ShoppingListRecipeRow({ row, onTick }: { row: RecipeRow; onTick: () => 
 
 /** The "for <Recipe>" chips of a row: the one place a chip's markup and class live. */
 function RecipeChips({ recipes }: { recipes: readonly RecipeRecord[] }) {
+  const titles = new Map(recipes.map((recipe) => [recipe.id, recipe.title]))
   return (
     <div class="shopping-list__recipe-chips">
       {recipeChipLabels(recipes).map(({ key, label }) => (
-        <span key={key} class="shopping-list__recipe-chip">
+        <button key={key} type="button" class="shopping-list__recipe-chip" aria-label={`Show only Items for ${titles.get(key)}`} onClick={() => setRecipeFilter(key)}>
           {label}
-        </span>
+        </button>
       ))}
     </div>
   )
