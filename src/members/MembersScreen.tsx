@@ -9,6 +9,7 @@ import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
+import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
 import { route } from '../ui/route.ts'
 import { navigate } from '../ui/useRoute.ts'
@@ -85,10 +86,12 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
       {viewerIsOwner && (
         <>
           <InviteForm db={db} members={members} invites={invites ?? []} />
-          <h3 id="pending-invites">Pending invites</h3>
+          <div id="pending-invites">
+            <SectionHeading level={2}>Pending invites</SectionHeading>
+          </div>
           {invites?.length === 0 && <p>No pending invites.</p>}
           {invites !== undefined && invites.length > 0 && (
-            <ul aria-labelledby="pending-invites">
+            <ul className="members-invites" aria-labelledby="pending-invites">
               {invites.map((email) => (
                 <ListRow
                   key={email}
@@ -186,7 +189,10 @@ function InviteForm({ db, members, invites }: InviteFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="members-invite-form" aria-labelledby="invite-form-heading" onSubmit={handleSubmit}>
+      <div id="invite-form-heading">
+        <SectionHeading level={2}>Invite someone</SectionHeading>
+      </div>
       <TextField
         label="Invite by email"
         inputMode="email"
