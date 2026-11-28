@@ -11,6 +11,7 @@ import {
   exportShoppingList,
   type ShopFallbackLink,
 } from "./exportShoppingList.ts";
+import "./CalendarExport.css";
 import { shoppingListEvents, type RecipesByItem } from "./shopGroups.ts";
 
 export interface CalendarExportProps {
@@ -134,7 +135,11 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
         onClose={() => setDialogOpen(false)}
         closable
       >
-        {status.phase === "error" && <p role="alert">{status.message}</p>}
+        {status.phase === "error" && (
+          <p role="alert" class="calendar-export__error">
+            {status.message}
+          </p>
+        )}
         {status.phase === "exported" && (
           <p role="status">Exported to Calendar.</p>
         )}
@@ -142,7 +147,7 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
           <p role="status">Google sign-in was cancelled.</p>
         )}
         {status.phase === "popup-blocked" && (
-          <p role="status">
+          <p role="alert" class="calendar-export__error">
             Your browser blocked the Google sign-in window. Allow pop-ups and try
             again.
           </p>

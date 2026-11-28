@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { declaration, tokenUsage } from '../testing/css.ts'
 import { fileURLToPath } from 'node:url'
 import { act, fireEvent, render, screen, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -447,5 +448,48 @@ describe('CalendarExport', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('No pending Items to export.')
     expect(exportShoppingList).not.toHaveBeenCalled()
+  })
+
+  it('shows a blocked pop-up as an error alert', async () => {
+    exportShoppingList.mockResolvedValueOnce({ status: 'popup-blocked' })
+    renderWith([outBandages], [medicine], [pharmacy])
+
+    await submit('2026-03-05')
+
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Your browser blocked the Google sign-in window.')
+    expect(alert).toHaveClass('calendar-export__error')
+  })
+
+  it('shows the offline message in the same error element', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    renderWith([outBandages], [medicine], [pharmacy])
+
+    await submit('2026-03-05')
+
+    expect(screen.getByRole('alert')).toHaveClass('calendar-export__error')
+  })
+
+  it.each([
+    ['cancelled', 'Google sign-in was cancelled.'],
+    ['exported', 'Exported to Calendar.'],
+  ] as const)('keeps the %s message a plain status', async (status, copy) => {
+    exportShoppingList.mockResolvedValueOnce({ status })
+    renderWith([outBandages], [medicine], [pharmacy])
+
+    await submit('2026-03-05')
+
+    const message = screen.getByRole('status')
+    expect(message).toHaveTextContent(copy)
+    expect(message).not.toHaveClass('calendar-export__error')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('styles the error element on error-container from defined tokens', () => {
+    const rule = '.calendar-export__error'
+    const file = 'src/export/CalendarExport.css'
+    expect(declaration(file, rule, 'background')).toBe('var(--md-sys-color-error-container)')
+    expect(declaration(file, rule, 'color')).toBe('var(--md-sys-color-on-error-container)')
+    expect(tokenUsage(file).undefinedTokens).toEqual([])
   })
 })
