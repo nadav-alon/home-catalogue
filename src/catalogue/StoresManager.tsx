@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
-import { Fragment, type JSX } from 'preact'
+import type { JSX } from 'preact'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue } from 'data-platform'
 import { Button } from 'household-ui/ui/Button.tsx'
@@ -7,6 +7,7 @@ import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { DIALOG_FORM_CLASS, DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
+import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
 import ArrowDownwardIcon from '~icons/material-symbols/arrow-downward'
@@ -89,7 +90,7 @@ interface AisleOrderDialogProps {
 
 /**
  * Lists every live Aisle in the Store's order, the ones the order has not reached last under a
- * "Not yet placed" divider. A row moves by dragging or by its move up and move down buttons; every
+ * "Not yet placed" heading. A row moves by dragging or by its move up and move down buttons; every
  * move saves the order at once, so the dialog has nothing to confirm.
  */
 function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
@@ -110,44 +111,46 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
     save(from === arranged.placed.length ? placeAisle(arranged, from) : moveAisle(arranged, from, from - 1))
   }
 
+  function orderRow(aisle: AisleRecord, index: number) {
+    const unplaced = index >= arranged.placed.length
+    return (
+      <li
+        key={aisle.id}
+        draggable
+        aria-label={unplaced ? `${aisle.name}, not yet placed` : aisle.name}
+        onDragStart={() => setDragFrom(index)}
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault()
+          if (dragFrom !== null) save(moveAisle(arranged, dragFrom, index))
+          setDragFrom(null)
+        }}
+      >
+        <span>{aisle.name}</span>
+        <IconButton symbol={ArrowUpwardIcon} label={`Move ${aisle.name} up`} disabled={index === 0 && !unplaced} onClick={() => moveUp(index)} />
+        <IconButton symbol={ArrowDownwardIcon} label={`Move ${aisle.name} down`} disabled={index === rows.length - 1} onClick={() => save(moveAisle(arranged, index, index + 1))} />
+      </li>
+    )
+  }
+
   return (
     <Dialog open title={`${store.name} aisle order`} onClose={onClose} closable>
-      <ul>
-        {rows.map((aisle, index) => {
-          const unplaced = index >= arranged.placed.length
-          return (
-            <Fragment key={aisle.id}>
-              {index === arranged.placed.length && (
-                <li
-                  onDragOver={(event) => event.preventDefault()}
-                  onDrop={(event) => {
-                    event.preventDefault()
-                    if (dragFrom !== null) save(placeAisle(arranged, dragFrom))
-                    setDragFrom(null)
-                  }}
-                >
-                  Not yet placed
-                </li>
-              )}
-              <li
-                draggable
-                aria-label={unplaced ? `${aisle.name}, not yet placed` : aisle.name}
-                onDragStart={() => setDragFrom(index)}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={(event) => {
-                  event.preventDefault()
-                  if (dragFrom !== null) save(moveAisle(arranged, dragFrom, index))
-                  setDragFrom(null)
-                }}
-              >
-                <span>{aisle.name}</span>
-                <IconButton symbol={ArrowUpwardIcon} label={`Move ${aisle.name} up`} disabled={index === 0 && !unplaced} onClick={() => moveUp(index)} />
-                <IconButton symbol={ArrowDownwardIcon} label={`Move ${aisle.name} down`} disabled={index === rows.length - 1} onClick={() => save(moveAisle(arranged, index, index + 1))} />
-              </li>
-            </Fragment>
-          )
-        })}
-      </ul>
+      <ul>{rows.slice(0, arranged.placed.length).map((aisle, index) => orderRow(aisle, index))}</ul>
+      {arranged.placed.length < rows.length && (
+        <div
+          onDragOver={(event) => event.preventDefault()}
+          onDrop={(event) => {
+            event.preventDefault()
+            if (dragFrom !== null) save(placeAisle(arranged, dragFrom))
+            setDragFrom(null)
+          }}
+        >
+          <SectionHeading level={3} subhead>
+            Not yet placed
+          </SectionHeading>
+        </div>
+      )}
+      <ul>{rows.slice(arranged.placed.length).map((aisle, index) => orderRow(aisle, arranged.placed.length + index))}</ul>
     </Dialog>
   )
 }

@@ -622,10 +622,12 @@ describe('ShopsManager aisle order', () => {
     return dialog.getAllByRole('listitem').map((row: HTMLElement) => row.textContent?.replace(/Move .*/, '').trim())
   }
 
-  it('lists the saved order, then the unplaced Aisles under a divider', () => {
+  it('lists the saved order, then the unplaced Aisles under a heading', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [produce.id, dairy.id] }, [bakery, dairy, produce])
 
-    expect(rowNames(dialog)).toEqual(['Produce', 'Dairy', 'Not yet placed', 'Bakery'])
+    expect(rowNames(dialog)).toEqual(['Produce', 'Dairy', 'Bakery'])
+    expect(dialog.getByRole('heading', { name: 'Not yet placed' })).toBeInTheDocument()
+    expect(dialog.queryByRole('listitem', { name: 'Not yet placed' })).toBeNull()
     expect(dialog.getByRole('listitem', { name: 'Bakery, not yet placed' })).toBeInTheDocument()
   })
 
