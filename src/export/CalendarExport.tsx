@@ -11,6 +11,7 @@ import {
   exportShoppingList,
   type ShopFallbackLink,
 } from "./exportShoppingList.ts";
+import "./CalendarExport.css";
 import { shoppingListEvents, type RecipesByItem } from "./shopGroups.ts";
 
 export interface CalendarExportProps {
@@ -117,6 +118,13 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
     setOpen(next);
   }
 
+  const errorMessage =
+    status.phase === "error"
+      ? status.message
+      : status.phase === "popup-blocked"
+        ? "Your browser blocked the Google sign-in window. Allow pop-ups and try again."
+        : undefined;
+
   return (
     <>
       <TopAppBarActions>
@@ -134,18 +142,20 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
         onClose={() => setDialogOpen(false)}
         closable
       >
-        {status.phase === "error" && <p role="alert">{status.message}</p>}
+        <p class="calendar-export__supporting">
+          Creates one Calendar event per Shop on this date, listing what to buy
+          there.
+        </p>
+        {errorMessage !== undefined && (
+          <p role="alert" class="calendar-export__error">
+            {errorMessage}
+          </p>
+        )}
         {status.phase === "exported" && (
           <p role="status">Exported to Calendar.</p>
         )}
         {status.phase === "cancelled" && (
           <p role="status">Google sign-in was cancelled.</p>
-        )}
-        {status.phase === "popup-blocked" && (
-          <p role="status">
-            Your browser blocked the Google sign-in window. Allow pop-ups and try
-            again.
-          </p>
         )}
         {status.phase === "fallback" && (
           <div role="status">

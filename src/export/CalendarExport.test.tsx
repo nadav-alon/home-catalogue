@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { act, fireEvent, render, screen, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { catalogue, core, recipes } from 'data-platform'
+import { declaration, read, tokenUsage } from '../testing/css.ts'
 import { CalendarExport } from './CalendarExport.tsx'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { wantedRecipesByItem, type RecipeRecord } from '../catalogue/recipes.ts'
@@ -127,7 +127,7 @@ describe('CalendarExport', () => {
     renderWith([outBandages], [medicine], [pharmacy])
 
     expect(screen.getByLabelText('Date')).toHaveClass('ui-field__control')
-    expect(readFileSync(fileURLToPath(import.meta.resolve('household-ui/ui/Field.css')), 'utf8')).toMatch(/\.ui-field__control\s*{[^}]*min-height: 3rem/)
+    expect(read(fileURLToPath(import.meta.resolve('household-ui/ui/Field.css')))).toMatch(/\.ui-field__control\s*{[^}]*min-height: 3rem/)
   })
 
   it('closes from the title-row Close icon', () => {
@@ -447,5 +447,70 @@ describe('CalendarExport', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('No pending Items to export.')
     expect(exportShoppingList).not.toHaveBeenCalled()
+  })
+
+  it('shows a blocked pop-up as an error alert', async () => {
+    exportShoppingList.mockResolvedValueOnce({ status: 'popup-blocked' })
+    renderWith([outBandages], [medicine], [pharmacy])
+
+    await submit('2026-03-05')
+
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Your browser blocked the Google sign-in window.')
+    expect(alert).toHaveClass('calendar-export__error')
+  })
+
+  it('shows the offline message in the same error element', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    renderWith([outBandages], [medicine], [pharmacy])
+
+    await submit('2026-03-05')
+
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Exporting to Calendar needs a connection.')
+    expect(alert).toHaveClass('calendar-export__error')
+  })
+
+  it.each([
+    ['cancelled', 'Google sign-in was cancelled.'],
+    ['exported', 'Exported to Calendar.'],
+  ] as const)('keeps the %s message a plain status', async (status, copy) => {
+    exportShoppingList.mockResolvedValueOnce({ status })
+    renderWith([outBandages], [medicine], [pharmacy])
+
+    await submit('2026-03-05')
+
+    const message = screen.getByRole('status')
+    expect(message).toHaveTextContent(copy)
+    expect(message).not.toHaveClass('calendar-export__error')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('styles the error element on error-container from defined tokens', () => {
+    const rule = '.calendar-export__error'
+    const file = 'src/export/CalendarExport.css'
+    expect(declaration(file, rule, 'background')).toBe('var(--md-sys-color-error-container)')
+    expect(declaration(file, rule, 'color')).toBe('var(--md-sys-color-on-error-container)')
+    expect(tokenUsage(file).undefinedTokens).toEqual([])
+  })
+
+  it('says what the export creates, before the Date field, whenever the dialog opens', () => {
+    renderWith([outBandages], [medicine], [pharmacy])
+    fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
+
+    const line = screen.getByText('Creates one Calendar event per Shop on this date, listing what to buy there.')
+    const date = screen.getByLabelText('Date')
+    expect(line.compareDocumentPosition(date) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('says what the export creates when the dialog is reopened after a blocked pop-up', async () => {
+    exportShoppingList.mockResolvedValueOnce({ status: 'popup-blocked' })
+    renderWith([outBandages], [medicine], [pharmacy])
+    await submit('2026-03-05')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
+
+    expect(screen.getByText('Creates one Calendar event per Shop on this date, listing what to buy there.')).toBeInTheDocument()
   })
 })
