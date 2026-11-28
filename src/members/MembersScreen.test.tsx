@@ -166,6 +166,15 @@ describe('MembersScreen', () => {
     expect(screen.getByRole('heading', { name: 'Pending invites' })).toBeInTheDocument()
   })
 
+  it('labels the invite form with an Invite someone heading at the level of Pending invites', () => {
+    renderScreen([owner])
+
+    const heading = screen.getByRole('heading', { name: 'Invite someone' })
+    const pendingHeading = screen.getByRole('heading', { name: 'Pending invites' })
+    expect(heading.tagName).toBe(pendingHeading.tagName)
+    expect(screen.getByRole('form', { name: 'Invite someone' })).toContainElement(screen.getByLabelText('Invite by email'))
+  })
+
   it('says so when no invites are pending', () => {
     renderScreen([owner])
 
