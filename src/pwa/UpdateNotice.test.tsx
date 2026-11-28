@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { announceNewBuild, registerSW } from '../testing/pwa.ts'
-import { declaration, tokenUsage } from '../testing/css.ts'
+import { declaration, mediaBlock, tokenUsage } from '../testing/css.ts'
 import { UpdateNotice } from './UpdateNotice.tsx'
 import { resetUpdateWatch, startUpdateWatch } from './updates.ts'
 
@@ -94,6 +94,13 @@ describe('UpdateNotice', () => {
     it('is its own block: clear of what follows, with the medium corner', () => {
       expect(declaration(sheet, '.update-notice', 'margin-block-end')).toBe('var(--md-sys-spacing-3)')
       expect(declaration(sheet, '.update-notice', 'border-radius')).toBe('var(--md-sys-shape-corner-medium)')
+    })
+
+    it('sets its actions in on-secondary-container, with an on-secondary-container hover layer', () => {
+      const action = '.update-notice .ui-button--text'
+
+      expect(declaration(sheet, action, 'color')).toBe('var(--md-sys-color-on-secondary-container)')
+      expect(mediaBlock(sheet, '(hover: hover)')).toContain('color-mix(in srgb, var(--md-sys-color-on-secondary-container) 8%, transparent)')
     })
   })
 
