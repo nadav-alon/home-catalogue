@@ -554,6 +554,37 @@ describe('ShopsManager Stores', () => {
     expect(within(screen.getByRole('list', { name: 'Stores of Pharmacy' })).queryByText('Osher Ad')).toBeNull()
   })
 
+  it('nests a Shop’s Stores list inside the Shop’s own list item, each Store marked as a Store', () => {
+    renderWithShops([grocery], { stores: [osherAd] })
+
+    const groceryStores = screen.getByRole('list', { name: 'Stores of Grocery' })
+    const shopItem = groceryStores.parentElement
+    expect(shopItem?.tagName).toBe('LI')
+    expect(within(shopItem as HTMLElement).getByText('Grocery')).toBeInTheDocument()
+    expect(within(groceryStores).getByText('Store')).toBeInTheDocument()
+  })
+
+  it('insets the nested Stores group by one 16dp step', () => {
+    expect(declaration('src/catalogue/StoresManager.css', '.shop-stores', 'padding')).toBe('0 0 0 var(--md-sys-spacing-4)')
+  })
+
+  it('ends a Shop’s Stores group with its Add Store row, which opens Add Store', () => {
+    renderWithShops([grocery], { stores: [osherAd] })
+
+    const items = within(screen.getByRole('list', { name: 'Stores of Grocery' })).getAllByRole('listitem')
+    const last = items[items.length - 1]
+    expect(within(last).getByRole('button', { name: 'Add Store to Grocery' })).toHaveTextContent('Add Store')
+    expect(last.querySelector('svg')).not.toBeNull()
+    fireEvent.click(within(last).getByRole('button', { name: 'Add Store to Grocery' }))
+    expect(screen.getByRole('dialog', { name: 'Add Store' })).toBeInTheDocument()
+  })
+
+  it('shows only the Add Store row in the group of a Shop with no Store', () => {
+    renderWithShops([grocery])
+
+    expect(within(screen.getByRole('list', { name: 'Stores of Grocery' })).getAllByRole('listitem')).toHaveLength(1)
+  })
+
   it('adds a Store under its Shop', async () => {
     renderWithShops([pharmacy, grocery])
     fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))

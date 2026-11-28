@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { Fragment, type JSX } from 'preact'
+import type { JSX } from 'preact'
 import type { Firestore } from 'firebase/firestore'
 import { TopAppBarNavigation } from 'household-ui/shell/TopAppBar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
@@ -182,17 +182,20 @@ export function ShopsManager({ db }: ShopsManagerProps) {
       </TopAppBarNavigation>
       <ul>
         {shops.map((shop) => (
-          <Fragment key={shop.id}>
-            <ListRow
-              headline={shop.name}
-              control={
-                <Button variant="text" aria-label={`Edit ${shop.name}`} onClick={() => setOpened(shop)}>
-                  Edit
-                </Button>
-              }
-            />
+          <li key={shop.id}>
+            {/* ListRow renders its own <li>, which needs a list parent; the Shop's <li> can't be a ListRow because the Stores must nest inside it. */}
+            <ul>
+              <ListRow
+                headline={shop.name}
+                control={
+                  <Button variant="text" aria-label={`Edit ${shop.name}`} onClick={() => setOpened(shop)}>
+                    Edit
+                  </Button>
+                }
+              />
+            </ul>
             <ShopStores db={db} shop={shop} stores={stores.filter((store) => store.shopId === shop.id)} />
-          </Fragment>
+          </li>
         ))}
       </ul>
       <Fab symbol={AddIcon} label="Add Shop" onClick={() => setAdding(true)} />
