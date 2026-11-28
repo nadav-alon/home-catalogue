@@ -4,6 +4,7 @@ import type { Firestore } from 'firebase/firestore'
 import { catalogue } from 'data-platform'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
+import { Icon } from 'household-ui/ui/Icon.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { DIALOG_FORM_CLASS, DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
@@ -15,6 +16,8 @@ import ArrowUpwardIcon from '~icons/material-symbols/arrow-upward'
 import { watchAisles, type AisleRecord } from './aisles.ts'
 import { aisleRows, arrangeAisles, createStore, moveAisle, placeAisle, renameStore, restoreStore, setAisleOrder, softDeleteStore, type StoreRecord } from './stores.ts'
 import type { ShopRecord } from './shops.ts'
+import './StoresManager.css'
+import DragIndicatorIcon from '~icons/material-symbols/drag-indicator'
 
 export const BLANK_STORE_NAME_MESSAGE = 'A Store needs a name.'
 
@@ -116,6 +119,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
     return (
       <li
         key={aisle.id}
+        class="aisle-order-row"
         draggable
         aria-label={unplaced ? `${aisle.name}, not yet placed` : aisle.name}
         onDragStart={() => setDragFrom(index)}
@@ -126,16 +130,19 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
           setDragFrom(null)
         }}
       >
-        <span>{aisle.name}</span>
-        <IconButton symbol={ArrowUpwardIcon} label={`Move ${aisle.name} up`} disabled={index === 0 && !unplaced} onClick={() => moveUp(index)} />
-        <IconButton symbol={ArrowDownwardIcon} label={`Move ${aisle.name} down`} disabled={index === rows.length - 1} onClick={() => save(moveAisle(arranged, index, index + 1))} />
+        <Icon symbol={DragIndicatorIcon} size="1.5rem" />
+        <span class="aisle-order-row__name">{aisle.name}</span>
+        <div class="aisle-order-row__moves">
+          <IconButton symbol={ArrowUpwardIcon} label={`Move ${aisle.name} up`} disabled={index === 0 && !unplaced} onClick={() => moveUp(index)} />
+          <IconButton symbol={ArrowDownwardIcon} label={`Move ${aisle.name} down`} disabled={index === rows.length - 1} onClick={() => save(moveAisle(arranged, index, index + 1))} />
+        </div>
       </li>
     )
   }
 
   return (
     <Dialog open title={`${store.name} aisle order`} onClose={onClose} closable>
-      <ul>{rows.slice(0, arranged.placed.length).map((aisle, index) => orderRow(aisle, index))}</ul>
+      <ul class="aisle-order-list">{rows.slice(0, arranged.placed.length).map((aisle, index) => orderRow(aisle, index))}</ul>
       {arranged.placed.length < rows.length && (
         <div
           onDragOver={(event) => event.preventDefault()}
@@ -150,7 +157,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
           </SectionHeading>
         </div>
       )}
-      <ul>{rows.slice(arranged.placed.length).map((aisle, index) => orderRow(aisle, arranged.placed.length + index))}</ul>
+      <ul class="aisle-order-list">{rows.slice(arranged.placed.length).map((aisle, index) => orderRow(aisle, arranged.placed.length + index))}</ul>
     </Dialog>
   )
 }

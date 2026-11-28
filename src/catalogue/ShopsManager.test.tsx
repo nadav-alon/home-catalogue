@@ -10,6 +10,7 @@ import { SHOP_IN_USE_MESSAGE, type ShopRecord } from './shops.ts'
 import type { StoreRecord } from './stores.ts'
 import type { AisleRecord } from './aisles.ts'
 import { grocery, pharmacy } from './testFixtures.ts'
+import { declaration } from '../testing/css.ts'
 import { stubModalDialog } from '../testing/dialog.ts'
 
 const createShop = vi.fn()
@@ -638,6 +639,28 @@ describe('ShopsManager aisle order', () => {
     fireEvent.drop(dialog.getByRole('listitem', { name: 'Dairy' }))
 
     expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, { ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [produce.id, dairy.id, bakery.id])
+  })
+
+  it('gives every row a drag handle before the name and its move buttons in a trailing container', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
+
+    for (const row of dialog.getAllByRole('listitem')) {
+      const [handle, name, moves] = Array.from(row.children)
+      expect(handle?.tagName.toLowerCase()).toBe('svg')
+      expect(handle).toHaveAttribute('aria-hidden', 'true')
+      expect(name).toHaveTextContent(/^(Dairy|Bakery)$/)
+      expect(moves).toHaveClass('aisle-order-row__moves')
+      expect(within(moves as HTMLElement).getAllByRole('button')).toHaveLength(2)
+    }
+  })
+
+  it('pins the move buttons to a fixed-width column at the end of the row', () => {
+    const css = 'src/catalogue/StoresManager.css'
+
+    expect(declaration(css, '.aisle-order-row__moves', 'width')).toBe('6rem')
+    expect(declaration(css, '.aisle-order-row__moves', 'flex')).toBe('none')
+    expect(declaration(css, '.aisle-order-row__moves', 'justify-content')).toBe('flex-end')
+    expect(declaration(css, '.aisle-order-row__name', 'flex')).toBe('1')
   })
 
   it('moves a row with its up and down buttons', () => {

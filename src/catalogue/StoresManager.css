@@ -1,0 +1,25 @@
+.aisle-order-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.aisle-order-row {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-2);
+}
+
+.aisle-order-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A fixed trailing column, so the move buttons sit at the same x on every row however long the name. */
+.aisle-order-row__moves {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  width: 6rem;
+}
