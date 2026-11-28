@@ -1,0 +1,39 @@
+.aisle-order-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.aisle-order-row {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-2);
+}
+
+.aisle-order-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A fixed trailing column, so the move buttons sit at the same x on every row however long the name. */
+.aisle-order-row__moves {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  width: 6rem;
+}
+
+.aisle-order-support {
+  margin: 0 0 var(--md-sys-spacing-2);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+}
+
+.aisle-order-row--dragging {
+  opacity: 0.5;
+}
+
+.aisle-order-row--drop-target {
+  box-shadow: 0 -2px 0 var(--md-sys-color-primary);
+}

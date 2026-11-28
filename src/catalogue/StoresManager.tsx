@@ -1,19 +1,26 @@
-import { useEffect, useState } from 'preact/hooks'
-import { Fragment, type JSX } from 'preact'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import type { JSX } from 'preact'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue } from 'data-platform'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
+import { Icon } from 'household-ui/ui/Icon.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { DIALOG_FORM_CLASS, DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
+import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
 import ArrowDownwardIcon from '~icons/material-symbols/arrow-downward'
 import ArrowUpwardIcon from '~icons/material-symbols/arrow-upward'
+import DragIndicatorIcon from '~icons/material-symbols/drag-indicator'
 import { watchAisles, type AisleRecord } from './aisles.ts'
 import { aisleRows, arrangeAisles, createStore, moveAisle, placeAisle, renameStore, restoreStore, setAisleOrder, softDeleteStore, type StoreRecord } from './stores.ts'
 import type { ShopRecord } from './shops.ts'
+import './StoresManager.css'
+
+type MoveDirection = 'up' | 'down'
+const opposite = (direction: MoveDirection): MoveDirection => (direction === 'up' ? 'down' : 'up')
 
 export const BLANK_STORE_NAME_MESSAGE = 'A Store needs a name.'
 
@@ -89,65 +96,120 @@ interface AisleOrderDialogProps {
 
 /**
  * Lists every live Aisle in the Store's order, the ones the order has not reached last under a
- * "Not yet placed" divider. A row moves by dragging or by its move up and move down buttons; every
+ * "Not yet placed" heading. A row moves by dragging or by its move up and move down buttons; every
  * move saves the order at once, so the dialog has nothing to confirm.
  */
 function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
   const [aisles, setAisles] = useState<AisleRecord[]>([])
   const [dragFrom, setDragFrom] = useState<number | null>(null)
+  const [dropTarget, setDropTarget] = useState<number | null>(null)
 
   useEffect(() => watchAisles(db, setAisles), [db])
 
   const arranged = arrangeAisles(aisles, store.aisleOrder)
   const rows = aisleRows(arranged)
 
+  /** The row ids as the dialog lists them once `order` is saved, to tell when the saved order has arrived. */
+  const rowKeyAfter = (order: catalogue.AisleId[]) =>
+    aisleRows(arrangeAisles(aisles, order))
+      .map((aisle) => aisle.id)
+      .join()
+
   function save(order: catalogue.AisleId[] | null) {
     if (order !== null) void setAisleOrder(db, store, order)
   }
 
-  /** Moving the first unplaced row up places it at the end of the placed ones, instead of before the last of them. */
-  function moveUp(from: number) {
-    save(from === arranged.placed.length ? placeAisle(arranged, from) : moveAisle(arranged, from, from - 1))
+  /** The order after moving the row at `from` up; the first unplaced row goes to the end of the placed ones, instead of before the last of them. */
+  function orderAfterMovingUp(from: number) {
+    return from === arranged.placed.length ? placeAisle(arranged, from) : moveAisle(arranged, from, from - 1)
   }
+
+  const listRef = useRef<HTMLDivElement>(null)
+  /** The move button just pressed, and the row order its save produces, to refocus once that order arrives. */
+  const pendingFocus = useRef<{ id: catalogue.AisleId; direction: MoveDirection; rowKey: string } | null>(null)
+  const orderKey = rows.map((aisle) => aisle.id).join()
+
+  /** A moved row's buttons are re-created or re-parented, so focus returns to the pressed direction on the row's new line, or to the other direction when the pressed one is now disabled. */
+  useEffect(() => {
+    const pending = pendingFocus.current
+    if (pending === null || pending.rowKey !== orderKey) return
+    const row = Array.from(listRef.current?.querySelectorAll<HTMLElement>('[data-aisle-id]') ?? []).find((candidate) => candidate.dataset.aisleId === pending.id)
+    const button = (direction: MoveDirection) => row?.querySelectorAll('button')[direction === 'up' ? 0 : 1]
+    const pressed = button(pending.direction)
+    const target = pressed?.disabled === false ? pressed : button(opposite(pending.direction))
+    target?.focus()
+    pendingFocus.current = null
+  }, [orderKey])
+
+  function move(id: catalogue.AisleId, direction: MoveDirection, order: catalogue.AisleId[] | null) {
+    if (order === null) return
+    const intent = { id, direction, rowKey: rowKeyAfter(order) }
+    pendingFocus.current = intent
+    setAisleOrder(db, store, order).catch(() => {
+      if (pendingFocus.current === intent) pendingFocus.current = null
+    })
+  }
+
+  /** Drag-over and drop handlers for a drop target that saves `toOrder(index of the dragged row)`. */
+  function dropHandlers(toOrder: (from: number) => catalogue.AisleId[] | null) {
+    return {
+      onDragOver: (event: JSX.TargetedDragEvent<HTMLElement>) => event.preventDefault(),
+      onDrop: (event: JSX.TargetedDragEvent<HTMLElement>) => {
+        event.preventDefault()
+        if (dragFrom !== null) save(toOrder(dragFrom))
+        setDragFrom(null)
+        setDropTarget(null)
+      },
+    }
+  }
+
+  function orderRow(aisle: AisleRecord, index: number) {
+    const unplaced = index >= arranged.placed.length
+    const classes = ['aisle-order-row', dragFrom === index && 'aisle-order-row--dragging', dropTarget === index && dragFrom !== index && 'aisle-order-row--drop-target']
+    return (
+      <li
+        key={aisle.id}
+        class={classes.filter(Boolean).join(' ')}
+        data-aisle-id={aisle.id}
+        draggable
+        aria-label={unplaced ? `${aisle.name}, not yet placed` : aisle.name}
+        onDragStart={() => setDragFrom(index)}
+        onDragEnd={() => {
+          setDragFrom(null)
+          setDropTarget(null)
+        }}
+        onDragEnter={() => setDropTarget(index)}
+        onDragLeave={() => setDropTarget((current) => (current === index ? null : current))}
+        {...dropHandlers((from) => moveAisle(arranged, from, index))}
+      >
+        <Icon symbol={DragIndicatorIcon} size="1.5rem" />
+        <span class="aisle-order-row__name">{aisle.name}</span>
+        <div class="aisle-order-row__moves">
+          <IconButton symbol={ArrowUpwardIcon} label={`Move ${aisle.name} up`} disabled={index === 0 && !unplaced} onClick={() => move(aisle.id, 'up', orderAfterMovingUp(index))} />
+          <IconButton symbol={ArrowDownwardIcon} label={`Move ${aisle.name} down`} disabled={index === rows.length - 1} onClick={() => move(aisle.id, 'down', moveAisle(arranged, index, index + 1))} />
+        </div>
+      </li>
+    )
+  }
+
+  const placedRows = rows.slice(0, arranged.placed.length)
+  const unplacedRows = rows.slice(arranged.placed.length)
+  const orderList = (list: AisleRecord[], offset: number) => <ul class="aisle-order-list">{list.map((aisle, index) => orderRow(aisle, offset + index))}</ul>
 
   return (
     <Dialog open title={`${store.name} aisle order`} onClose={onClose} closable>
-      <ul>
-        {rows.map((aisle, index) => {
-          const unplaced = index >= arranged.placed.length
-          return (
-            <Fragment key={aisle.id}>
-              {index === arranged.placed.length && (
-                <li
-                  onDragOver={(event) => event.preventDefault()}
-                  onDrop={(event) => {
-                    event.preventDefault()
-                    if (dragFrom !== null) save(placeAisle(arranged, dragFrom))
-                    setDragFrom(null)
-                  }}
-                >
-                  Not yet placed
-                </li>
-              )}
-              <li
-                draggable
-                aria-label={unplaced ? `${aisle.name}, not yet placed` : aisle.name}
-                onDragStart={() => setDragFrom(index)}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={(event) => {
-                  event.preventDefault()
-                  if (dragFrom !== null) save(moveAisle(arranged, dragFrom, index))
-                  setDragFrom(null)
-                }}
-              >
-                <span>{aisle.name}</span>
-                <IconButton symbol={ArrowUpwardIcon} label={`Move ${aisle.name} up`} disabled={index === 0 && !unplaced} onClick={() => moveUp(index)} />
-                <IconButton symbol={ArrowDownwardIcon} label={`Move ${aisle.name} down`} disabled={index === rows.length - 1} onClick={() => save(moveAisle(arranged, index, index + 1))} />
-              </li>
-            </Fragment>
-          )
-        })}
-      </ul>
+      <div ref={listRef}>
+        <p class="aisle-order-support">Changes save as you go.</p>
+        {orderList(placedRows, 0)}
+        {unplacedRows.length > 0 && (
+          <div {...dropHandlers((from) => placeAisle(arranged, from))}>
+            <SectionHeading level={3} subhead>
+              Not yet placed
+            </SectionHeading>
+          </div>
+        )}
+        {orderList(unplacedRows, placedRows.length)}
+      </div>
     </Dialog>
   )
 }

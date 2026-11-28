@@ -10,6 +10,7 @@ import { SHOP_IN_USE_MESSAGE, type ShopRecord } from './shops.ts'
 import type { StoreRecord } from './stores.ts'
 import type { AisleRecord } from './aisles.ts'
 import { grocery, pharmacy } from './testFixtures.ts'
+import { declaration, tokenUsage } from '../testing/css.ts'
 import { stubModalDialog } from '../testing/dialog.ts'
 
 const createShop = vi.fn()
@@ -622,11 +623,19 @@ describe('ShopsManager aisle order', () => {
     return dialog.getAllByRole('listitem').map((row: HTMLElement) => row.textContent?.replace(/Move .*/, '').trim())
   }
 
-  it('lists the saved order, then the unplaced Aisles under a divider', () => {
+  it('lists the saved order, then the unplaced Aisles under a heading', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [produce.id, dairy.id] }, [bakery, dairy, produce])
 
-    expect(rowNames(dialog)).toEqual(['Produce', 'Dairy', 'Not yet placed', 'Bakery'])
+    expect(rowNames(dialog)).toEqual(['Produce', 'Dairy', 'Bakery'])
+    expect(dialog.getByRole('heading', { name: 'Not yet placed' })).toBeInTheDocument()
+    expect(dialog.queryByRole('listitem', { name: 'Not yet placed' })).toBeNull()
     expect(dialog.getByRole('listitem', { name: 'Bakery, not yet placed' })).toBeInTheDocument()
+  })
+
+  it('says under the title that changes save as you go', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id] }, [dairy])
+
+    expect(dialog.getByText('Changes save as you go.')).toBeInTheDocument()
   })
 
   it('saves the whole order when a row is dragged onto another', () => {
@@ -638,12 +647,108 @@ describe('ShopsManager aisle order', () => {
     expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, { ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [produce.id, dairy.id, bakery.id])
   })
 
+  it('gives every row a drag handle before the name and its move buttons in a trailing container', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
+
+    for (const row of dialog.getAllByRole('listitem')) {
+      const [handle, name, moves] = Array.from(row.children)
+      expect(handle?.tagName.toLowerCase()).toBe('svg')
+      expect(handle).toHaveAttribute('aria-hidden', 'true')
+      expect(name).toHaveTextContent(/^(Dairy|Bakery)$/)
+      expect(moves).toHaveClass('aisle-order-row__moves')
+      expect(within(moves as HTMLElement).getAllByRole('button')).toHaveLength(2)
+    }
+  })
+
+  it('pins the move buttons to a fixed-width column at the end of the row', () => {
+    const css = 'src/catalogue/StoresManager.css'
+
+    expect(declaration(css, '.aisle-order-row__moves', 'width')).toBe('6rem')
+    expect(declaration(css, '.aisle-order-row__moves', 'flex')).toBe('none')
+    expect(declaration(css, '.aisle-order-row__moves', 'justify-content')).toBe('flex-end')
+    expect(declaration(css, '.aisle-order-row__name', 'flex')).toBe('1')
+  })
+
+  it('is styled only from defined tokens', () => {
+    expect(tokenUsage('src/catalogue/StoresManager.css').undefinedTokens).toEqual([])
+  })
+
+  it('marks the dragged row and the row it is over while dragging, and clears both on drop', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [bakery, dairy, produce])
+    const produceRow = dialog.getByRole('listitem', { name: 'Produce' })
+    const dairyRow = dialog.getByRole('listitem', { name: 'Dairy' })
+
+    fireEvent.dragStart(produceRow)
+    fireEvent.dragEnter(dairyRow)
+    expect(produceRow).toHaveClass('aisle-order-row--dragging')
+    expect(dairyRow).toHaveClass('aisle-order-row--drop-target')
+
+    fireEvent.drop(dairyRow)
+    expect(produceRow).not.toHaveClass('aisle-order-row--dragging')
+    expect(dairyRow).not.toHaveClass('aisle-order-row--drop-target')
+  })
+
+  it('clears the marks when a drag ends without a drop', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
+    const dairyRow = dialog.getByRole('listitem', { name: 'Dairy' })
+
+    fireEvent.dragStart(dairyRow)
+    fireEvent.dragEnd(dairyRow)
+
+    expect(dairyRow).not.toHaveClass('aisle-order-row--dragging')
+  })
+
   it('moves a row with its up and down buttons', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy, produce])
 
     fireEvent.click(dialog.getByRole('button', { name: 'Move Dairy down' }))
 
     expect(setAisleOrder).toHaveBeenLastCalledWith(fakeDb, expect.anything(), [bakery.id, dairy.id])
+  })
+
+  describe('focus after a move', () => {
+    it('does not refocus on a later order when the press failed to save', async () => {
+      setAisleOrder.mockRejectedValueOnce(new Error('offline'))
+      const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [bakery, dairy, produce])
+      fireEvent.click(dialog.getByRole('button', { name: 'Move Produce up' }))
+      await act(async () => {})
+      dialog.getByRole('button', { name: 'Move Dairy down' }).focus()
+      const push = watchStores.mock.calls[0][1] as (stores: StoreRecord[]) => void
+      act(() => push([{ ...osherAd, aisleOrder: [dairy.id, produce.id, bakery.id] }]))
+
+      expect(dialog.getByRole('button', { name: 'Move Dairy down' })).toHaveFocus()
+    })
+
+    it('moves to the up button when the row lands at the bottom', () => {
+      const dialog = pressAndSave([dairy.id, produce.id, bakery.id], 'Move Produce down', [dairy.id, bakery.id, produce.id])
+
+      expect(dialog.getByRole('button', { name: 'Move Produce down' })).toBeDisabled()
+      expect(dialog.getByRole('button', { name: 'Move Produce up' })).toHaveFocus()
+    })
+
+    /** Opens the order dialog, presses `button`, then delivers the Store with the order that press saved. */
+    function pressAndSave(order: catalogue.AisleId[], button: string, saved: catalogue.AisleId[]) {
+      const dialog = openOrder({ ...osherAd, aisleOrder: order }, [bakery, dairy, produce])
+      const pressed = dialog.getByRole('button', { name: button })
+      pressed.focus()
+      fireEvent.click(pressed)
+      const push = watchStores.mock.calls[0][1] as (stores: StoreRecord[]) => void
+      act(() => push([{ ...osherAd, aisleOrder: saved }]))
+      return dialog
+    }
+
+    it('stays on the same button of the moved row in its new position', () => {
+      const dialog = pressAndSave([dairy.id, bakery.id, produce.id], 'Move Produce up', [dairy.id, produce.id, bakery.id])
+
+      expect(dialog.getByRole('button', { name: 'Move Produce up' })).toHaveFocus()
+    })
+
+    it('moves to the other direction when the pressed button becomes disabled', () => {
+      const dialog = pressAndSave([bakery.id, dairy.id, produce.id], 'Move Dairy up', [dairy.id, bakery.id, produce.id])
+
+      expect(dialog.getByRole('button', { name: 'Move Dairy up' })).toBeDisabled()
+      expect(dialog.getByRole('button', { name: 'Move Dairy down' })).toHaveFocus()
+    })
   })
 
   it('places an unplaced Aisle when it is moved up', () => {
