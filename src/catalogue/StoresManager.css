@@ -52,3 +52,10 @@
 .shop-row {
   padding: 0;
 }
+
+/* Aligns the Add Store row's icon with the Store rows' leading edge. */
+.shop-stores__add {
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+}

@@ -11,6 +11,7 @@ import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
+import AddIcon from '~icons/material-symbols/add'
 import ArrowDownwardIcon from '~icons/material-symbols/arrow-downward'
 import ArrowUpwardIcon from '~icons/material-symbols/arrow-upward'
 import DragIndicatorIcon from '~icons/material-symbols/drag-indicator'
@@ -248,10 +249,13 @@ export function ShopStores({ db, shop, stores }: ShopStoresProps) {
             }
           />
         ))}
+        <li class="shop-stores__add">
+          <Button variant="text" aria-label={`Add Store to ${shop.name}`} onClick={() => setAdding(true)}>
+            <Icon symbol={AddIcon} size="1.5rem" />
+            Add Store
+          </Button>
+        </li>
       </ul>
-      <Button variant="text" aria-label={`Add Store to ${shop.name}`} onClick={() => setAdding(true)}>
-        Add Store
-      </Button>
       {adding && <StoreDialog db={db} shopId={shop.id} onClose={() => setAdding(false)} />}
       {editing !== null && <StoreDialog db={db} shopId={shop.id} store={editing} onClose={() => setEditing(null)} />}
       {liveOrdering !== undefined && <AisleOrderDialog db={db} store={liveOrdering} onClose={() => setOrdering(null)} />}
