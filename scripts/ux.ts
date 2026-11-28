@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import type { ScenarioName } from 'data-platform/local'
 import { createServer } from 'vite'
+import { pickUxPorts } from './uxPorts.ts'
 import { parseUxScenario, UX_HOST, UX_PORT } from './uxArgs.ts'
 
 /**
@@ -14,6 +15,12 @@ try {
   console.error(error instanceof Error ? error.message : error)
   process.exit(1)
 }
+
+/**
+ * The run's own emulator ports, set on `process.env` so the kit's bin inherits them and the Vite
+ * server, created in this process, exposes them to the app through its `DATA_PLATFORM_` env prefix.
+ */
+Object.assign(process.env, await pickUxPorts())
 
 const emulators = spawn('node_modules/.bin/data-platform-local', [scenario], {
   stdio: ['inherit', 'pipe', 'inherit'],
@@ -42,7 +49,8 @@ try {
     server: { host: UX_HOST, port: UX_PORT, strictPort: true },
   })
   await server.listen()
-  console.log(`\nux ready: http://${UX_HOST}:${UX_PORT}${server.config.base}`)
+  console.log(`\nemulators: Auth ${process.env.DATA_PLATFORM_AUTH_PORT}, Firestore ${process.env.DATA_PLATFORM_FIRESTORE_PORT}, hub ${process.env.DATA_PLATFORM_HUB_PORT}`)
+  console.log(`ux ready: http://${UX_HOST}:${UX_PORT}${server.config.base}`)
 } catch (error) {
   emulators.kill()
   throw error
