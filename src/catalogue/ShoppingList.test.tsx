@@ -1407,6 +1407,13 @@ describe('ShoppingList "for <Recipe>" chip button', () => {
     expect(setItemState).toHaveBeenCalledWith(fakeDb, flour, 'enough')
   })
 
+  it("draws each row tick with household-ui's Checkbox, so the box is styled", () => {
+    recipes = fakeRecipes([bread])
+    renderWith([flour], [cleaning], [grocery])
+
+    expect(screen.getByRole('checkbox', { name: 'Flour' })).toHaveClass('ui-checkbox__input')
+  })
+
   it('names the collapsed chip for what it does: it leaves the other Recipes out', () => {
     const extra = (id: string): RecipeRecord => ({ ...bread, id: recipesApi.recipeId(id), title: id })
     recipes = fakeRecipes([bread, extra('a'), extra('b')])
