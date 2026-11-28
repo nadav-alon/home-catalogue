@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue } from 'data-platform'
@@ -52,8 +52,11 @@ beforeEach(() => {
   tagsUnsubscribe.mockClear()
 })
 
+let deliver: (tags: TagRecord[]) => void = () => {}
+
 function renderWith(tags: TagRecord[]) {
   watchTags.mockImplementation((_db: unknown, cb: (tags: TagRecord[]) => void) => {
+    deliver = cb
     cb(tags)
     return tagsUnsubscribe
   })
@@ -86,8 +89,12 @@ describe('TagsManager', () => {
       fireEvent.input(screen.getByLabelText('New Tag name'), { target: { value: 'Organic' } })
       fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
+      expect(createTag).toHaveBeenCalledOnce()
       expect(createTag).toHaveBeenCalledWith(fakeDb, 'Organic')
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      const organic: TagRecord = { id: catalogue.tagId('organic-id'), name: 'Organic' }
+      act(() => deliver([sweet, organic]))
+      expect(screen.getByText('Organic')).toBeInTheDocument()
     })
 
     it('refuses a duplicate name in any case or spacing, writing nothing', () => {
