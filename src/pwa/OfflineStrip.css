@@ -13,3 +13,9 @@
   flex: 1;
   margin: 0;
 }
+
+/* Mounted while online too, as a live region; empty, it takes no space. */
+.offline-strip:empty {
+  padding: 0;
+  margin: 0;
+}

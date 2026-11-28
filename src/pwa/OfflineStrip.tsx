@@ -11,22 +11,26 @@ export function OfflineStrip() {
   const [online, setOnline] = useState(() => navigator.onLine)
 
   useEffect(() => {
-    const sync = () => setOnline(navigator.onLine)
-    sync()
-    window.addEventListener('online', sync)
-    window.addEventListener('offline', sync)
+    const readOnline = () => setOnline(navigator.onLine)
+    readOnline()
+    window.addEventListener('online', readOnline)
+    window.addEventListener('offline', readOnline)
     return () => {
-      window.removeEventListener('online', sync)
-      window.removeEventListener('offline', sync)
+      window.removeEventListener('online', readOnline)
+      window.removeEventListener('offline', readOnline)
     }
   }, [])
 
-  if (online) return null
-
+  // The live region stays mounted so assistive tech, which only announces changes inside a region
+  // it already knows, speaks the text when it appears.
   return (
     <div role="status" class="offline-strip">
-      <Icon symbol={CloudOffIcon} size="1.25rem" />
-      <p>Offline. Changes will sync when you reconnect.</p>
+      {online ? null : (
+        <>
+          <Icon symbol={CloudOffIcon} size="1.5rem" />
+          <p>Offline. Changes will sync when you reconnect.</p>
+        </>
+      )}
     </div>
   )
 }
