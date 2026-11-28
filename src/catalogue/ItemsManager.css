@@ -41,7 +41,7 @@
 .items-manager__filter-label {
   display: block;
   margin-block-end: var(--md-sys-spacing-1);
-  font-size: var(--md-sys-typescale-label-size);
+  font-size: var(--md-sys-typescale-label-large-size);
   color: var(--md-sys-color-on-surface-variant);
 }
 

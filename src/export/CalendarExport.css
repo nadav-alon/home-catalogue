@@ -7,6 +7,6 @@
 
 .calendar-export__supporting {
   margin: 0 0 var(--md-sys-spacing-4);
-  font-size: var(--md-sys-typescale-label-size);
+  font-size: var(--md-sys-typescale-label-large-size);
   color: var(--md-sys-color-on-surface-variant);
 }
