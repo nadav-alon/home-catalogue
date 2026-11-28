@@ -66,6 +66,18 @@ function renderWith(tags: TagRecord[]) {
 }
 
 describe('TagsManager', () => {
+  it('says where to make a Tag when there are none', () => {
+    renderWith([])
+
+    expect(screen.getByText('No Tags yet. Add one here, or from an Item’s Tags field.')).toBeInTheDocument()
+  })
+
+  it('does not show the empty message while Tags exist', () => {
+    renderWith([sweet])
+
+    expect(screen.queryByText(/No Tags yet/)).toBeNull()
+  })
+
   describe('Add Tag', () => {
     it('creates the Tag from the Add Tag dialog and closes it', async () => {
       renderWith([sweet])
