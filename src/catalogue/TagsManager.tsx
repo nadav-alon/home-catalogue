@@ -73,8 +73,9 @@ export interface TagsManagerProps {
 
 /** The Tags sub-page of Settings: every live Tag, used by an Item or not. */
 export function TagsManager({ db }: TagsManagerProps) {
-  const [watched, setWatched] = useState<TagRecord[] | null>(null)
-  const tags = watched ?? []
+  // null until the first snapshot arrives, so the empty message does not flash before Tags load.
+  const [loadedTags, setLoadedTags] = useState<TagRecord[] | null>(null)
+  const tags = loadedTags ?? []
   // Undo outlives the render that deleted the Tag, so it reads the Tags as they are when it is pressed.
   const tagsRef = useRef(tags)
   tagsRef.current = tags
@@ -83,7 +84,7 @@ export function TagsManager({ db }: TagsManagerProps) {
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => watchTags(db, setWatched), [db])
+  useEffect(() => watchTags(db, setLoadedTags), [db])
 
   function openEdit(tag: TagRecord) {
     setName(tag.name)
@@ -124,7 +125,7 @@ export function TagsManager({ db }: TagsManagerProps) {
       <TopAppBarNavigation>
         <IconButton symbol={ArrowBackIcon} label="Back to Settings" onClick={() => navigate(SETTINGS)} />
       </TopAppBarNavigation>
-      {watched?.length === 0 && <p>No Tags yet. Add one here, or from an Item’s Tags field.</p>}
+      {loadedTags?.length === 0 && <p>No Tags yet. Add one here, or from an Item’s Tags field.</p>}
       <ul>
         {tags.map((tag) => (
           <ListRow
