@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import type { Firestore } from 'firebase/firestore'
 import { catalogue, core } from 'data-platform'
 import { App } from './app'
+import { LiveCatalogueProvider } from './catalogue/liveCatalogue.tsx'
 import type { ItemRecord } from './catalogue/items.ts'
 import type { CategoryRecord } from './catalogue/categories.ts'
 import { bandages, cleaning, medicine } from './catalogue/testFixtures.ts'
@@ -76,6 +77,15 @@ vi.mock('data-platform/client', async (importOriginal) => ({
 
 const fakeDb = { name: 'fake-db' } as unknown as Firestore
 
+/** The App under the catalogue store that `root.tsx` mounts above it. */
+function AppOnStore() {
+  return (
+    <LiveCatalogueProvider db={fakeDb}>
+      <App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />
+    </LiveCatalogueProvider>
+  )
+}
+
 const config = firebaseWebConfig({
   apiKey: 'AIzaSyDOCAbC123dEf456GhI789jKl012-MnO',
   authDomain: 'household.firebaseapp.com',
@@ -102,7 +112,7 @@ async function goTo(hash: string) {
 
 describe('App', () => {
   it('shows the Shopping list screen by default, titled in the top app bar, with the main navigation', () => {
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'Shopping list' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Export to Calendar' })).toBeInTheDocument()
@@ -111,7 +121,7 @@ describe('App', () => {
   })
 
   it('shows a snackbar over any screen', () => {
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
 
     act(() => showSnackbar({ text: 'Deleted Bandages', action: { label: 'Undo', onAction: vi.fn() } }))
 
@@ -123,7 +133,7 @@ describe('App', () => {
     registerSW.mockReset()
     resetUpdateWatch()
     startUpdateWatch()
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
 
     act(() => announceNewBuild())
 
@@ -131,7 +141,7 @@ describe('App', () => {
   })
 
   it('puts Calendar Export in the top app bar on the Shopping list screen', () => {
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
 
     const bar = screen.getByRole('banner')
     expect(within(bar).getByRole('button', { name: 'Export to Calendar' })).toBeInTheDocument()
@@ -142,7 +152,7 @@ describe('App', () => {
 
   it('shows the Items screen on #/items', () => {
     window.location.hash = '#/items'
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'Items' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Export to Calendar' })).toBeNull()
@@ -150,7 +160,7 @@ describe('App', () => {
 
   it('filters the Items screen to the Items named in the hash', async () => {
     window.location.hash = '#/items?item=bandages'
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
     await act(async () => {
       const other: ItemRecord = { ...bandages, id: core.itemId('tape'), name: 'Tape' }
       for (const cb of watchItemsCallbacks) cb([bandages, other])
@@ -163,7 +173,7 @@ describe('App', () => {
 
   it('returns to every Item and the search box when the scanned chip is dismissed', async () => {
     window.location.hash = '#/items?item=bandages'
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
     await act(async () => {
       const other: ItemRecord = { ...bandages, id: core.itemId('tape'), name: 'Tape' }
       for (const cb of watchItemsCallbacks) cb([bandages, other])
@@ -181,7 +191,7 @@ describe('App', () => {
 
   it('goes back to the scanned view after the chip is dismissed', async () => {
     window.location.hash = '#/items?item=bandages'
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
     await act(async () => {
       const other: ItemRecord = { ...bandages, id: core.itemId('tape'), name: 'Tape' }
       for (const cb of watchItemsCallbacks) cb([bandages, other])
@@ -203,7 +213,7 @@ describe('App', () => {
 
   it('keeps the Category filter in the hash when a Category chip is pressed, and when the scanned chip is dismissed', async () => {
     window.location.hash = '#/items'
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
     await act(async () => {
       const soap: ItemRecord = { ...bandages, id: core.itemId('soap'), name: 'Dish soap', categoryId: cleaning.id }
       for (const cb of watchItemsCallbacks) cb([bandages, soap])
@@ -234,20 +244,20 @@ describe('App', () => {
   it('puts the scan icon in the top app bar on the Items screen when BarcodeDetector exists', () => {
     vi.stubGlobal('BarcodeDetector', class {})
     window.location.hash = '#/items'
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
 
     expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Scan barcode' })).toBeInTheDocument()
   })
 
   it('has no scan icon on the Items screen without BarcodeDetector', () => {
     window.location.hash = '#/items'
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
 
     expect(screen.queryByRole('button', { name: 'Scan barcode' })).toBeNull()
   })
 
   it('shows the Settings screen with device transfer and links to Shops and Categories, and follows the route', async () => {
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
     await goTo('#/settings')
 
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
@@ -258,7 +268,7 @@ describe('App', () => {
   })
 
   it('shows one management screen on each Settings sub-route', async () => {
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
     await goTo('#/settings/shops')
     expect(screen.getByRole('heading', { level: 1, name: 'Shops' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add Category' })).toBeNull()
@@ -275,7 +285,7 @@ describe('App', () => {
   })
 
   it('titles the Members screen with the top app bar heading alone', async () => {
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
     await goTo('#/settings/members')
 
     const headings = screen.getAllByRole('heading', { name: 'Members' })
@@ -285,7 +295,7 @@ describe('App', () => {
   })
 
   it('returns from the Shops sub-page to Settings with the back arrow', async () => {
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
     await goTo('#/settings/shops')
 
     await act(async () => {
@@ -297,7 +307,7 @@ describe('App', () => {
   })
 
   it('shows the AlertBanner on the Shopping list screen only',async () => {
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
     const items: ItemRecord[] = [
       {
         id: core.itemId('bandages'),
@@ -319,7 +329,7 @@ describe('App', () => {
   })
 
   it('shows a now-level AlertBanner when a watched Item is now', () => {
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
 
     const items: ItemRecord[] = [
       {
@@ -355,7 +365,7 @@ describe('App', () => {
       else Reflect.deleteProperty(navigator, 'mediaDevices')
     })
     window.location.hash = '#/items'
-    render(<App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />)
+    render(<AppOnStore />)
     await act(async () => watchItemsCallbacks.forEach((cb) => cb([bandages])))
 
     fireEvent.click(screen.getByRole('button', { name: 'Scan barcode' }))

@@ -47,7 +47,7 @@ type Watch<R> = (db: Firestore, callback: (records: R[]) => void) => () => void
 /** The listener behind each collection, so a test can pass fakes where the app passes the real `watch…` functions. */
 export type CatalogueWatchers = { [N in CollectionName]: Watch<CatalogueRecords[N]> }
 
-const realWatchers: CatalogueWatchers = {
+export const realWatchers: CatalogueWatchers = {
   items: watchItems,
   categories: watchCategories,
   shops: watchShops,

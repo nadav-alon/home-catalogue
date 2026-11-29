@@ -8,7 +8,7 @@ export interface AlertBannerItem {
 }
 
 export interface AlertBannerProps {
-  items: AlertBannerItem[]
+  items: readonly AlertBannerItem[]
 }
 
 function itemNoun(count: number): string {

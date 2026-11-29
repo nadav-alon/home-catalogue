@@ -29,9 +29,9 @@ export const NOT_IN_CATALOGUE_NAME = 'Not in the Catalogue'
  * fallback group is not shown early; `undefined` means none is set.
  */
 export function shoppingListGroups(
-  items: ItemRecord[],
-  categories: CategoryRecord[],
-  shops: ShopRecord[],
+  items: readonly ItemRecord[],
+  categories: readonly CategoryRecord[],
+  shops: readonly ShopRecord[],
   sortingStores: SortingStores,
   recipes: readonly RecipeRecord[],
   recipeShopId: catalogue.ShopId | undefined | null,
