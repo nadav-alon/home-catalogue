@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
@@ -1825,16 +1826,16 @@ describe('a scanned barcode', () => {
     expect(findDeletedItemByBarcode).not.toHaveBeenCalled()
   })
 
-  it('closes the chooser on Cancel, writing nothing', async () => {
+  it('offers exactly the two choices on its first step, with no Cancel', async () => {
     renderWith([bandages], [medicine], [pharmacy])
     scan()
     const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
 
-    fireEvent.click(within(chooser).getByRole('button', { name: 'Cancel' }))
-
-    await waitFor(() => expect(chooser).not.toHaveAttribute('open'))
-    expect(createItem).not.toHaveBeenCalled()
-    expect(updateItem).not.toHaveBeenCalled()
+    const labels = within(chooser)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent)
+      .filter((label) => label !== 'Close')
+    expect(labels).toEqual(['Add to existing Item', 'New Item'])
   })
 
   it('closes the chooser from its Close icon, writing nothing', async () => {
@@ -1859,6 +1860,31 @@ describe('a scanned barcode', () => {
 
     expect(existing).toHaveClass('ui-button--tonal')
     expect(added).toHaveClass('ui-button--tonal')
+  })
+
+  it('focuses Find an Item when the picker opens, and Back returns to the choices with the search cleared', async () => {
+    renderWith([bandages], [medicine], [pharmacy])
+    scan()
+    const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
+
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    const search = within(chooser).getByRole('searchbox', { name: 'Find an Item' })
+    expect(search).toHaveAttribute('autofocus') // jsdom does not act on autofocus of an inserted element
+    fireEvent.input(search, { target: { value: 'ban' } })
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Back' }))
+
+    expect(within(chooser).getByRole('button', { name: 'New Item' })).toBeInTheDocument()
+    expect(within(chooser).queryByRole('searchbox')).not.toBeInTheDocument()
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    expect(within(chooser).getByRole('searchbox', { name: 'Find an Item' })).toHaveValue('')
+  })
+
+  it('pins the dialog body to one height and a gap under the search field in its stylesheet', () => {
+    const css = readFileSync('src/scan/UnknownBarcodeChooser.css', 'utf8')
+
+    expect(css).toMatch(/\.unknown-barcode-dialog__body\s*{[^}]*[^-]height:\s*\d/)
+    expect(css).toMatch(/\.unknown-barcode-dialog__search\s*{[^}]*margin-block-end:\s*var\(--md-sys-spacing-4\)/)
+    expect(css).toMatch(/\.unknown-barcode-dialog__list\s*{[^}]*overflow-y:\s*auto/)
   })
 
   it('opts out of the full-screen dialog layout through its own class', async () => {
@@ -1901,8 +1927,32 @@ describe('a scanned barcode', () => {
     it('names the Item it is on and asks before moving it', async () => {
       const { chooser } = await pickTape()
 
-      expect(chooser).toHaveTextContent('4006381333931 is on Old tape. Move it to Tape?')
+      expect(chooser).toHaveTextContent('4006381333931 is on the deleted Item Old tape. Move it to Tape?')
       expect(attachBarcode).not.toHaveBeenCalled()
+    })
+
+    it('names a live holder by its name alone', async () => {
+      const tape: ItemRecord = { ...bandages, id: core.itemId('tape'), name: 'Tape' }
+      // Not reachable in the app (a live carrier sends the scan to that Item); the fixture borrows the holder's id and stubs `findBarcodeHolders` only to drive the live-holder wording.
+      const liveTape: ItemRecord = { ...bandages, id: oldTape.id, name: oldTape.name }
+      findBarcodeHolders.mockResolvedValue([oldTape])
+      renderWith([bandages, tape, liveTape], [medicine], [pharmacy])
+      scan()
+      const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
+      fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+      fireEvent.click(within(chooser).getByRole('button', { name: 'Tape' }))
+
+      expect(chooser).toHaveTextContent('4006381333931 is on Old tape. Move it to Tape?')
+      expect(chooser).not.toHaveTextContent('deleted Item')
+    })
+
+    it('titles the step "Move barcode?" and ends its actions row with Move', async () => {
+      const { chooser } = await pickTape()
+
+      expect(screen.getByRole('dialog', { name: 'Move barcode?' })).toBe(chooser)
+      const actions = chooser.querySelector('.ui-dialog-actions')
+      expect(actions).not.toBeNull()
+      expect(within(actions as HTMLElement).getAllByRole('button').map((button) => button.textContent)).toEqual(['Cancel', 'Move'])
     })
 
     it('moves it off that Item when confirmed', async () => {
@@ -1920,7 +1970,7 @@ describe('a scanned barcode', () => {
       const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
 
       fireEvent.click(within(chooser).getByRole('button', { name: 'New Item' }))
-      expect(chooser).toHaveTextContent('4006381333931 is on Old tape. Move it to a new Item?')
+      expect(chooser).toHaveTextContent('4006381333931 is on the deleted Item Old tape. Move it to a new Item?')
       expect(screen.queryByRole('dialog', { name: 'Add Item' })).not.toBeInTheDocument()
       fireEvent.click(within(chooser).getByRole('button', { name: 'Move' }))
 
