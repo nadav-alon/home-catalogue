@@ -11,7 +11,7 @@ import {
   isCategoryInUse,
   validateCategoryDraft,
   watchCategories,
-  CATEGORY_IN_USE_MESSAGE,
+  categoryInUseMessage,
   type CategoryDraft,
   type CategoryRecord,
 } from './categories.ts'
@@ -43,8 +43,15 @@ const EMPTY_DRAFT: CategoryDraft = { name: '', shopId: '' }
 /** The Shop picker's value for "+ New Shop"; never a Shop id. */
 const NEW_SHOP = '+new'
 
+/** A Category dialog's refusal, and the field it belongs to. */
+interface DialogError {
+  field: keyof CategoryDraft
+  message: string
+}
+
 interface CategoryFieldsProps {
   nameLabel: string
+  error: DialogError | null
   draft: CategoryDraft
   shops: ShopRecord[]
   onChange: (update: (draft: CategoryDraft) => CategoryDraft) => void
@@ -55,7 +62,7 @@ interface CategoryFieldsProps {
 }
 
 /** The name and default Shop fields; the Shop picker's "+ New Shop" asks for a name, creates the Shop and selects it, leaving the rest of the draft as it was. */
-function CategoryFields({ nameLabel, draft, shops, onChange, newShopName, onNewShopNameChange, onCreateShop }: CategoryFieldsProps) {
+function CategoryFields({ nameLabel, error, draft, shops, onChange, newShopName, onNewShopNameChange, onCreateShop }: CategoryFieldsProps) {
   const shopId = shops.some((shop) => shop.id === draft.shopId) ? draft.shopId : ''
   const [shopError, setShopError] = useState<string | null>(null)
 
@@ -97,13 +104,16 @@ function CategoryFields({ nameLabel, draft, shops, onChange, newShopName, onNewS
   return (
     <>
       <TextField
+        autoFocus
         label={nameLabel}
         value={draft.name}
+        error={error?.field === 'name' ? error.message : undefined}
         onInput={(event) => onChange((current) => ({ ...current, name: event.currentTarget.value }))}
       />
       <Select
         label="Default Shop"
         value={newShopName === null ? shopId : NEW_SHOP}
+        error={error?.field === 'shopId' ? error.message : undefined}
         onChange={handleShopChange}
       >
         <option value="" disabled>
@@ -118,8 +128,7 @@ function CategoryFields({ nameLabel, draft, shops, onChange, newShopName, onNewS
       </Select>
       {newShopName !== null && (
         <div class={DIALOG_FORM_CLASS} onKeyDown={handleShopPromptKeyDown}>
-          {shopError !== null && <p role="alert">{shopError}</p>}
-          <TextField label="New Shop name" value={newShopName} onInput={(event) => onNewShopNameChange(event.currentTarget.value)} />
+          <TextField label="New Shop name" value={newShopName} error={shopError ?? undefined} onInput={(event) => onNewShopNameChange(event.currentTarget.value)} />
           <DialogActions>
             <Button variant="text" onClick={closeShopPrompt}>
               Cancel new Shop
@@ -142,7 +151,7 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
   const [editing, setEditing] = useState<CategoryRecord | null>(null)
   const [draft, setDraft] = useState<CategoryDraft>(EMPTY_DRAFT)
   const [newShopName, setNewShopName] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<DialogError | null>(null)
   const inUseNoteId = useUniqueId()
 
   useEffect(() => watchCategories(db, setCategories), [db])
@@ -176,29 +185,32 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
     event.preventDefault()
     const valid = validateCategoryDraft(draft, shops)
     if ('error' in valid) {
-      setError(valid.error)
+      setError({ field: valid.field, message: valid.error })
       return
     }
     try {
       await createCategory(db, valid.name, valid.shopId)
       closeDialogs()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add Category')
+      setError({ field: 'name', message: err instanceof Error ? err.message : 'Could not add Category' })
     }
   }
 
   async function handleSave(category: CategoryRecord) {
     const valid = validateCategoryDraft(draft, shops)
     if ('error' in valid) {
-      setError(valid.error)
+      setError({ field: valid.field, message: valid.error })
       return
     }
+    // The error belongs to the field of the step that failed: renaming is the Name field's, changing the default Shop is the Shop picker's.
+    let failedField: keyof CategoryDraft = 'name'
     try {
       if (valid.name !== category.name) await renameCategory(db, category, valid.name)
+      failedField = 'shopId'
       await changeCategoryDefaultShop(db, category, valid.shopId)
       closeDialogs()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save Category')
+      setError({ field: failedField, message: err instanceof Error ? err.message : 'Could not save Category' })
     }
   }
 
@@ -240,8 +252,7 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
       <Dialog open={adding} title="Add Category" onClose={closeDialogs} hasUnsavedEdits={addHasUnsavedEdits} closable>
         {adding && (
           <form class={DIALOG_FORM_CLASS} onSubmit={handleCreate}>
-            {error !== null && <p role="alert">{error}</p>}
-            <CategoryFields nameLabel="New Category name" draft={draft} shops={shops} onChange={setDraft} newShopName={newShopName} onNewShopNameChange={setNewShopName} onCreateShop={handleCreateShop} />
+            <CategoryFields error={error} nameLabel="New Category name" draft={draft} shops={shops} onChange={setDraft} newShopName={newShopName} onNewShopNameChange={setNewShopName} onCreateShop={handleCreateShop} />
             <DialogActions>
               <Button variant="text" onClick={closeDialogs}>
                 Cancel
@@ -260,9 +271,8 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
               void handleSave(editing)
             }}
           >
-            {error !== null && <p role="alert">{error}</p>}
-            <CategoryFields nameLabel="Category name" draft={draft} shops={shops} onChange={setDraft} newShopName={newShopName} onNewShopNameChange={setNewShopName} onCreateShop={handleCreateShop} />
-            {editingInUse && <p id={inUseNoteId}>{CATEGORY_IN_USE_MESSAGE}</p>}
+            <CategoryFields error={error} nameLabel="Category name" draft={draft} shops={shops} onChange={setDraft} newShopName={newShopName} onNewShopNameChange={setNewShopName} onCreateShop={handleCreateShop} />
+            {editingInUse && <p id={inUseNoteId}>{categoryInUseMessage(editing)}</p>}
             <DialogActions
               destructive={
                 <Button

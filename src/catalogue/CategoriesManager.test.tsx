@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { CategoriesManager } from './CategoriesManager.tsx'
-import { CATEGORY_IN_USE_MESSAGE, type CategoryRecord } from './categories.ts'
+import { type CategoryRecord } from './categories.ts'
 import type { ShopRecord } from './shops.ts'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { actionLabels } from '../testing/dialog.ts'
@@ -213,7 +213,7 @@ describe('CategoriesManager', () => {
     choose(screen.getByLabelText('Default Shop'), '+new')
     fireEvent.click(screen.getByRole('button', { name: 'Create Shop' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('A Shop needs a name.')
+    expect(screen.getByLabelText('New Shop name')).toHaveAccessibleDescription('A Shop needs a name.')
     expect(createShop).not.toHaveBeenCalled()
   })
 
@@ -223,7 +223,9 @@ describe('CategoriesManager', () => {
     fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'Snacks' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Choose a default Shop.')
+    expect(screen.getByLabelText('Default Shop')).toBeInvalid()
+    expect(screen.getByLabelText('Default Shop')).toHaveAccessibleDescription('Choose a default Shop.')
+    expect(within(screen.getByRole('dialog')).getAllByRole('alert')).toHaveLength(1)
     expect(createCategory).not.toHaveBeenCalled()
   })
 
@@ -235,7 +237,9 @@ describe('CategoriesManager', () => {
     choose(screen.getByLabelText('Default Shop'), pharmacy.id)
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
-    expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent('A Category needs a name.')
+    expect(screen.getByLabelText('New Category name')).toBeInvalid()
+    expect(screen.getByLabelText('New Category name')).toHaveAccessibleDescription('A Category needs a name.')
+    expect(within(screen.getByRole('dialog')).getAllByRole('alert')).toHaveLength(1)
     expect(createCategory).not.toHaveBeenCalled()
   })
 
@@ -321,13 +325,44 @@ describe('CategoriesManager', () => {
   })
 
   it('disables Delete for an in-use Category and says why before any press', () => {
-    renderWith([{ ...medicine, referenceCount: 2 }], [pharmacy])
+    renderWith([{ ...medicine, referenceCount: 4 }], [pharmacy])
     openEditor('Medicine')
 
     const deleteButton = screen.getByRole('button', { name: 'Delete' })
     expect(deleteButton).toBeDisabled()
-    expect(deleteButton).toHaveAccessibleDescription(CATEGORY_IN_USE_MESSAGE)
-    expect(screen.getByText(CATEGORY_IN_USE_MESSAGE)).toBeVisible()
+    expect(deleteButton).toHaveAccessibleDescription('Used by 4 Items, so it cannot be deleted.')
+    expect(screen.getByText('Used by 4 Items, so it cannot be deleted.')).toBeVisible()
+  })
+
+  it('says "1 Item" in the singular for a Category used once', () => {
+    renderWith([{ ...medicine, referenceCount: 1 }], [pharmacy])
+    openEditor('Medicine')
+
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveAccessibleDescription('Used by 1 Item, so it cannot be deleted.')
+  })
+
+  it('shows a failed default Shop change under the Shop picker, not the Name field', async () => {
+    changeCategoryDefaultShop.mockRejectedValue(new Error('Shop is gone'))
+    renderWith([medicine], [pharmacy, grocery])
+    openEditor('Medicine')
+
+    choose(screen.getByLabelText('Default Shop'), grocery.id)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.getByLabelText('Default Shop')).toHaveAccessibleDescription('Shop is gone'))
+    expect(screen.getByLabelText('Category name')).toBeValid()
+  })
+
+  it('shows a failed rename under the Name field', async () => {
+    renameCategory.mockRejectedValue(new Error('Name taken'))
+    renderWith([medicine], [pharmacy])
+    openEditor('Medicine')
+
+    fireEvent.input(screen.getByLabelText('Category name'), { target: { value: 'Other' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.getByLabelText('Category name')).toHaveAccessibleDescription('Name taken'))
+    expect(changeCategoryDefaultShop).not.toHaveBeenCalled()
   })
 
   it('keeps Delete enabled, with no in-use note, for an unused Category', () => {
@@ -557,5 +592,16 @@ describe('closing a Category dialog over unsaved edits', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(confirmSpy).not.toHaveBeenCalled()
+  })
+
+  it('focuses the Name field when Add Category and Edit Category open', () => {
+    renderWith([medicine], [pharmacy])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Category' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('New Category name'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    openEditor('Medicine')
+    expect(document.activeElement).toBe(screen.getByLabelText('Category name'))
   })
 })

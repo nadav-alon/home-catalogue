@@ -288,7 +288,7 @@ describe('deleteCategory', () => {
   it('refuses with CategoryInUseError and writes nothing while the cached referenceCount is above 0', async () => {
     const { deleteCategory, CategoryInUseError } = await import('./categories.ts')
 
-    await expect(deleteCategory(fakeDb, { ...medicine, referenceCount: 1 })).rejects.toBeInstanceOf(CategoryInUseError)
+    await expect(deleteCategory(fakeDb, { ...medicine, referenceCount: 4 })).rejects.toThrow(new CategoryInUseError('Used by 4 Items, so it cannot be deleted.'))
     expect(writeBatch).not.toHaveBeenCalled()
     expect(batchCommit).not.toHaveBeenCalled()
   })

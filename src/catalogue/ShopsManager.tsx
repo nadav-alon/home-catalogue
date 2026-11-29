@@ -24,7 +24,7 @@ import {
   renameShop,
   restoreShop,
   watchShops,
-  SHOP_IN_USE_MESSAGE,
+  shopInUseMessage,
   type ShopRecord,
 } from './shops.ts'
 
@@ -65,8 +65,7 @@ function AddShopDialog({ db, onClose }: AddShopDialogProps) {
   return (
     <Dialog open title="Add Shop" onClose={onClose} hasUnsavedEdits={name !== ''} closable>
       <form class={DIALOG_FORM_CLASS} onSubmit={handleSubmit}>
-        {error !== null && <p role="alert">{error}</p>}
-        <TextField label="New Shop name" value={name} onInput={(event) => setName(event.currentTarget.value)} />
+        <TextField autoFocus label="New Shop name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
         <DialogActions>
           <Button variant="text" onClick={onClose}>
             Cancel
@@ -94,6 +93,7 @@ function EditShopDialog({ db, opened, live, onClose }: EditShopDialogProps) {
   const [name, setName] = useState(opened.name)
   const inUseNoteId = useUniqueId()
   const [error, setError] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   // A Shop leaving the live list that this dialog did not delete itself was deleted elsewhere.
   // watchShops also drops documents that fail validation, so absence can occasionally mean "invalid" rather than "deleted";
@@ -132,16 +132,16 @@ function EditShopDialog({ db, opened, live, onClose }: EditShopDialogProps) {
       onClose()
     } catch {
       deletingHere.current = false
-      setError('Could not delete Shop')
+      setDeleteError('Could not delete Shop')
     }
   }
 
   return (
     <Dialog open title="Edit Shop" onClose={onClose} hasUnsavedEdits={name !== opened.name} closable>
       <form class={DIALOG_FORM_CLASS} onSubmit={handleRename}>
-        {error !== null && <p role="alert">{error}</p>}
-        <TextField label="Shop name" value={name} onInput={(event) => setName(event.currentTarget.value)} />
-        {inUse && <p id={inUseNoteId}>{SHOP_IN_USE_MESSAGE}</p>}
+        {deleteError !== null && <p role="alert">{deleteError}</p>}
+        <TextField autoFocus label="Shop name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
+        {inUse && <p id={inUseNoteId}>{shopInUseMessage(shop)}</p>}
         <DialogActions
           destructive={
             <Button
@@ -157,7 +157,7 @@ function EditShopDialog({ db, opened, live, onClose }: EditShopDialogProps) {
           <Button variant="text" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit">Rename</Button>
+          <Button type="submit">Save</Button>
         </DialogActions>
       </form>
     </Dialog>

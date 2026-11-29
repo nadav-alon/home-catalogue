@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore'
 import { catalogue } from 'data-platform'
 import { reportFailure, reportWriteRejection } from './writeRejections.ts'
+import { inUseMessage } from './inUse.ts'
 import { isLiveReference } from './items.ts'
 import type { ShopRecord } from './shops.ts'
 
@@ -40,7 +41,9 @@ export function validateCategoryDraft(
 }
 
 /** The wording for both the {@link CategoryInUseError} refusal and the Edit Category dialog's up-front note. */
-export const CATEGORY_IN_USE_MESSAGE = 'This Category is still used by an Item, and cannot be deleted.'
+export function categoryInUseMessage(category: CategoryRecord): string {
+  return inUseMessage(category.referenceCount, { singular: 'Item', plural: 'Items' })
+}
 
 /** Whether the cached `referenceCount` says an Item still belongs to the Category, so it cannot be deleted. */
 export function isCategoryInUse(category: CategoryRecord): boolean {
@@ -144,7 +147,7 @@ export async function changeCategoryDefaultShop(
  * {@link reportWriteRejection}. Resolves once queued, see {@link createCategory}.
  */
 export async function deleteCategory(db: Firestore, category: CategoryRecord): Promise<void> {
-  if (isCategoryInUse(category)) throw new CategoryInUseError(CATEGORY_IN_USE_MESSAGE)
+  if (isCategoryInUse(category)) throw new CategoryInUseError(categoryInUseMessage(category))
   const batch = writeBatch(db)
   batch.update(doc(db, catalogue.CATEGORIES_COLLECTION, category.id), { deletedAt: serverTimestamp() })
   batch.update(doc(db, catalogue.SHOPS_COLLECTION, category.defaultShopId), { referenceCount: increment(-1) })

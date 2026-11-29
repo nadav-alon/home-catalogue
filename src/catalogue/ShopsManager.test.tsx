@@ -6,7 +6,7 @@ import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { actionLabels } from '../testing/dialog.ts'
 import { resetSnackbar, SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { ShopsManager, SHOP_DELETED_MESSAGE } from './ShopsManager.tsx'
-import { SHOP_IN_USE_MESSAGE, type ShopRecord } from './shops.ts'
+import { type ShopRecord } from './shops.ts'
 import type { StoreRecord } from './stores.ts'
 import type { AisleRecord } from './aisles.ts'
 import { grocery, pharmacy } from './testFixtures.ts'
@@ -203,6 +203,8 @@ describe('ShopsManager', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(screen.getByRole('alert')).toHaveTextContent('A Shop needs a name.')
+    expect(screen.getByLabelText(/Shop name/)).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(/Shop name/)).toHaveAccessibleDescription('A Shop needs a name.')
     expect(createShop).not.toHaveBeenCalled()
   })
 
@@ -210,9 +212,11 @@ describe('ShopsManager', () => {
     renderWithShops([pharmacy])
     openEditor('Pharmacy')
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: '   ' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(screen.getByRole('alert')).toHaveTextContent('A Shop needs a name.')
+    expect(screen.getByLabelText(/Shop name/)).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(/Shop name/)).toHaveAccessibleDescription('A Shop needs a name.')
     expect(renameShop).not.toHaveBeenCalled()
   })
 
@@ -221,7 +225,7 @@ describe('ShopsManager', () => {
     openEditor('Pharmacy')
 
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: 'Pharmacy & Health' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(renameShop).toHaveBeenCalledWith(fakeDb, pharmacy, 'Pharmacy & Health')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -255,7 +259,7 @@ describe('ShopsManager', () => {
     openEditor('Pharmacy')
 
     const labels = actionLabels(screen.getByRole('dialog'))
-    expect(labels).toEqual(['Delete', 'Cancel', 'Rename'])
+    expect(labels).toEqual(['Delete', 'Cancel', 'Save'])
   })
 
   it('sets Delete apart from Cancel and Rename in the Edit Shop dialog', () => {
@@ -265,7 +269,7 @@ describe('ShopsManager', () => {
     const dialog = screen.getByRole('dialog')
     const del = within(dialog).getByRole('button', { name: 'Delete' })
     expect(del.parentElement).toHaveClass('ui-dialog-actions__destructive')
-    expect(within(dialog).getByRole('button', { name: 'Rename' }).closest('.ui-dialog-actions')).toBe(
+    expect(within(dialog).getByRole('button', { name: 'Save' }).closest('.ui-dialog-actions')).toBe(
       del.closest('.ui-dialog-actions'),
     )
   })
@@ -321,13 +325,13 @@ describe('ShopsManager', () => {
   })
 
   it('disables Delete for an in-use Shop and says why before any press', () => {
-    renderWithShops([{ ...pharmacy, referenceCount: 2 }])
+    renderWithShops([{ ...pharmacy, referenceCount: 3 }])
     openEditor('Pharmacy')
 
     const deleteButton = screen.getByRole('button', { name: 'Delete' })
     expect(deleteButton).toBeDisabled()
-    expect(deleteButton).toHaveAccessibleDescription(SHOP_IN_USE_MESSAGE)
-    expect(screen.getByText(SHOP_IN_USE_MESSAGE)).toBeVisible()
+    expect(deleteButton).toHaveAccessibleDescription('Used by 3 Categories and Items, so it cannot be deleted.')
+    expect(screen.getByText('Used by 3 Categories and Items, so it cannot be deleted.')).toBeVisible()
   })
 
   it('keeps Delete enabled, with no in-use note, for an unused Shop', () => {
@@ -346,7 +350,7 @@ describe('ShopsManager', () => {
     act(() => push([{ ...pharmacy, referenceCount: 1 }]))
 
     expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
-    expect(screen.getByText(SHOP_IN_USE_MESSAGE)).toBeVisible()
+    expect(screen.getByText('Used by 1 Category or Item, so it cannot be deleted.')).toBeVisible()
   })
 
   it('enables Delete and removes the in-use note when the open Shop is freed', () => {
@@ -357,7 +361,7 @@ describe('ShopsManager', () => {
     act(() => push([{ ...pharmacy, referenceCount: 0 }]))
 
     expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled()
-    expect(screen.queryByText(SHOP_IN_USE_MESSAGE)).toBeNull()
+    expect(screen.queryByText(/so it cannot be deleted/)).toBeNull()
   })
 
   it('hands the live record, not the one opened, to deleteShop once the Shop is freed', () => {
@@ -375,7 +379,7 @@ describe('ShopsManager', () => {
     openEditor('Pharmacy')
     act(() => push([{ ...pharmacy, referenceCount: 3 }]))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(renameShop).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ referenceCount: 3 }), 'Pharmacy')
   })
@@ -528,7 +532,7 @@ describe('closing a Shop dialog over unsaved edits', () => {
     renderWithShops([pharmacy])
     openEditor('Pharmacy')
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: 'Market' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(confirmSpy).not.toHaveBeenCalled()
@@ -603,7 +607,10 @@ describe('ShopsManager Stores', () => {
     fireEvent.input(screen.getByLabelText('Store name'), { target: { value: '  ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('A Store needs a name.')
+    const field = screen.getByLabelText('Store name')
+    expect(field).toBeInvalid()
+    expect(field).toHaveAccessibleDescription('A Store needs a name.')
+    expect(within(screen.getByRole('dialog')).getAllByRole('alert')).toHaveLength(1)
     expect(createStore).not.toHaveBeenCalled()
   })
 
@@ -612,7 +619,7 @@ describe('ShopsManager Stores', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit Osher Ad' }))
 
     fireEvent.input(screen.getByLabelText('Store name'), { target: { value: 'Osher Ad Dizengoff' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(renameStore).toHaveBeenCalledWith(fakeDb, osherAd, 'Osher Ad Dizengoff')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -824,5 +831,24 @@ describe('ShopsManager aisle order', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Order aisles of Rami Levy' }))
     expect(rowNames(within(screen.getByRole('dialog')))).toEqual(['Bakery', 'Dairy'])
+  })
+
+  it('focuses the Name field when Add Shop, Edit Shop, Add Store and Edit Store open', () => {
+    renderWithShops([grocery], { stores: [osherAd] })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Shop' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('New Shop name'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    openEditor('Grocery')
+    expect(document.activeElement).toBe(screen.getByLabelText('Shop name'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('Store name'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    openEditor('Osher Ad')
+    expect(document.activeElement).toBe(screen.getByLabelText('Store name'))
   })
 })

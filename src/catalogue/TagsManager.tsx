@@ -48,6 +48,7 @@ function AddTagDialog({ db, tags, onClose }: AddTagDialogProps) {
     <Dialog open title="Add Tag" onClose={onClose} hasUnsavedEdits={name !== ''} closable>
       <form class={DIALOG_FORM_CLASS} onSubmit={(event) => void handleSubmit(event)}>
         <TextField
+          autoFocus
           label="New Tag name"
           value={name}
           error={error ?? undefined}
@@ -143,6 +144,7 @@ export function TagsManager({ db }: TagsManagerProps) {
         {editing !== null && (
           <form class={DIALOG_FORM_CLASS} onSubmit={(event) => void handleSave(event, editing)}>
             <TextField
+              autoFocus
               label="Tag name"
               value={name}
               error={error ?? undefined}

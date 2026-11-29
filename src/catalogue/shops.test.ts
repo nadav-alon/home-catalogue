@@ -182,6 +182,7 @@ describe('deleteShop', () => {
     const { deleteShop, ShopInUseError } = await import('./shops.ts')
 
     await expect(deleteShop(fakeDb, { ...pharmacy, referenceCount: 1 })).rejects.toBeInstanceOf(ShopInUseError)
+    await expect(deleteShop(fakeDb, { ...pharmacy, referenceCount: 1 })).rejects.toThrow('Used by 1 Category or Item, so it cannot be deleted.')
     expect(updateDoc).not.toHaveBeenCalled()
   })
 
