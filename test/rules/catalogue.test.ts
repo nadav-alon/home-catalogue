@@ -11,7 +11,7 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { catalogue, core } from 'data-platform'
 import { deleteShop, restoreShop } from '../../src/catalogue/shops.ts'
-import { createItem, restoreItem, restoreItemWithEdit, softDeleteItem, type ItemRecord } from '../../src/catalogue/items.ts'
+import { createItem, updateItem, restoreItem, restoreItemWithEdit, softDeleteItem, type ItemRecord } from '../../src/catalogue/items.ts'
 import { resetWriteRejections, watchWriteRejections } from '../../src/catalogue/writeRejections.ts'
 import { useRejectedMessages } from './rejectedMessages.ts'
 import { CategoryInUseError, deleteCategory, restoreCategory, type CategoryRecord } from '../../src/catalogue/categories.ts'
@@ -479,6 +479,16 @@ describe('Item soft-delete and restore against the real rules', () => {
 
 describe('Item writes through src/catalogue/items.ts against the real rules', () => {
   const medicine = catalogue.categoryId('medicine')
+  const pharmacy = catalogue.shopId('pharmacy')
+  const cleaning = catalogue.categoryId('cleaning')
+  const bandages: ItemRecord = {
+    id: core.itemId('bandages'),
+    name: 'Bandages',
+    state: 'enough',
+    categoryId: medicine,
+    necessity: 'essential',
+    tagIds: [],
+  }
   const mallory = core.uid('mallory')
 
   /** The Items in the server's core `items` collection, bypassing the rules and the client's cache. */
@@ -516,5 +526,83 @@ describe('Item writes through src/catalogue/items.ts against the real rules', ()
     await vi.waitFor(() => expect(rejected()).toEqual(['Could not save new Item Bandages']))
     expect(await serverItems()).toEqual([])
     expect((await serverDoc(`${catalogue.CATEGORIES_COLLECTION}/${medicine}`))?.referenceCount).toBe(0)
+  })
+
+  /** Waits for a queued write to bring a Category's referenceCount on the server to `count`. */
+  async function waitForServerCategoryCount(id: catalogue.CategoryId, count: number): Promise<void> {
+    await vi.waitFor(async () =>
+      expect((await serverDoc(`${catalogue.CATEGORIES_COLLECTION}/${id}`))?.referenceCount).toBe(count),
+    )
+  }
+
+  /** Seeds a Cleaning Category beside Medicine, defaulting to the same Shop, bypassing rules. */
+  async function seedCleaning(): Promise<void> {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await context
+        .firestore()
+        .doc(`${catalogue.CATEGORIES_COLLECTION}/${cleaning}`)
+        .set({ name: 'Cleaning', defaultShopId: pharmacy, referenceCount: 0 })
+    })
+  }
+
+  /** Seeds `item` in its Category, with `barcodes`, bypassing rules. */
+  async function seedItem(item: ItemRecord, barcodes: string[] = []): Promise<void> {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const firestore = context.firestore()
+      await firestore.doc(`${core.ITEMS_COLLECTION}/${item.id}`).set({
+        name: item.name,
+        state: item.state,
+        ...(barcodes.length ? { barcodes } : {}),
+      })
+      await firestore
+        .doc(`${catalogue.CATALOGUE_ITEMS_COLLECTION}/${item.id}`)
+        .set({ categoryId: item.categoryId, necessity: item.necessity, tagIds: [] })
+    })
+  }
+
+  /** Seeds Medicine with one Item, `bandages`, and an empty Cleaning Category, bypassing rules. */
+  async function seedBandagesAndCleaning(): Promise<void> {
+    await seedPharmacyAndMedicine({ shopReferences: 0, categoryReferences: 1 })
+    await seedCleaning()
+    await seedItem(bandages)
+  }
+
+  const moveToCleaning = {
+    name: 'Bandages',
+    categoryId: cleaning,
+    necessity: 'essential',
+  } as const
+  const categories = [
+    { id: medicine, defaultShopId: pharmacy },
+    { id: cleaning, defaultShopId: pharmacy },
+  ]
+
+  it('has a Member edit an Item and move it to another Category, moving both referenceCounts', async () => {
+    const db = dbFor(testEnv.authenticatedContext(alice))
+    await seedBandagesAndCleaning()
+
+    await updateItem(db, bandages, { ...moveToCleaning, name: 'Plasters', brandNote: 'Sterile' }, categories)
+    await waitForServerCategoryCount(cleaning, 1)
+
+    expect(await serverDoc(`${core.ITEMS_COLLECTION}/${bandages.id}`)).toMatchObject({
+      name: 'Plasters',
+      brandNote: 'Sterile',
+    })
+    expect((await serverDoc(`${catalogue.CATALOGUE_ITEMS_COLLECTION}/${bandages.id}`))?.categoryId).toBe(cleaning)
+    expect((await serverDoc(`${catalogue.CATEGORIES_COLLECTION}/${medicine}`))?.referenceCount).toBe(0)
+    expect(rejected()).toEqual([])
+  })
+
+  it('reports a write rejection and changes nothing when a non-member edits and moves an Item', async () => {
+    const db = dbFor(testEnv.authenticatedContext(mallory))
+    await seedBandagesAndCleaning()
+
+    await updateItem(db, bandages, { ...moveToCleaning, name: 'Plasters' }, categories)
+
+    await vi.waitFor(() => expect(rejected()).toEqual(['Could not save changes to Bandages']))
+    expect((await serverDoc(`${core.ITEMS_COLLECTION}/${bandages.id}`))?.name).toBe('Bandages')
+    expect((await serverDoc(`${catalogue.CATALOGUE_ITEMS_COLLECTION}/${bandages.id}`))?.categoryId).toBe(medicine)
+    expect((await serverDoc(`${catalogue.CATEGORIES_COLLECTION}/${medicine}`))?.referenceCount).toBe(1)
+    expect((await serverDoc(`${catalogue.CATEGORIES_COLLECTION}/${cleaning}`))?.referenceCount).toBe(0)
   })
 })
