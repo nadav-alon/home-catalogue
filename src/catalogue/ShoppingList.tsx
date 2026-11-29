@@ -40,6 +40,8 @@ export interface ShoppingListProps {
 /** The Shopping list: reads the live catalogue from the live catalogue mounted above the router and opens no listener of its own; `db` is for writes. */
 export function ShoppingList({ db }: ShoppingListProps) {
   const catalogueNow = useCatalogue()
+  /** The first failed listener of the live catalogue: the list is then partial, or never loads. */
+  const catalogueError = Object.values(catalogueNow).find((collection) => collection.error !== null)?.error ?? undefined
   const { records: categories, loaded: categoriesLoaded } = catalogueNow.categories
   const { records: shops, loaded: shopsLoaded } = catalogueNow.shops
   const { records: tags } = catalogueNow.tags
@@ -152,6 +154,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
       <AlertBanner items={items ?? []} />
       {/* Export ignores the Recipe filter. */}
       <CalendarExport groups={allGroups} recipesByItem={recipesByItem} />
+      {catalogueError !== undefined && <p role="alert">{catalogueError.message}</p>}
       {error !== null && <p role="alert">{error}</p>}
       {scanFlow.waiting && <p role="status">Items are still loading, scan again in a moment</p>}
       {items !== null && recipes !== null && groups.length === 0 &&

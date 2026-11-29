@@ -1337,6 +1337,21 @@ describe('ShoppingList Recipe rows', () => {
 
     expect(screen.queryByRole('heading', { name: 'Not in the Catalogue' })).toBeNull()
   })
+
+  it('shows a failed Shop for Recipe Ingredients listener in its alert', async () => {
+    let fail: (error: Error) => void = () => {}
+    watchRecipeIngredientShop.mockImplementation((_db: unknown, _cb: unknown, onError: typeof fail) => {
+      fail = onError
+      return vi.fn()
+    })
+    recipes = fakeRecipes([recipeWith([sriracha])])
+    renderWith([], [], [])
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    await act(async () => fail(new Error('Missing or insufficient permissions')))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Missing or insufficient permissions')
+  })
 })
 
 describe('ShoppingList filter by Recipe', () => {
