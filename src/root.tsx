@@ -114,8 +114,9 @@ function Connected({ config, onReset }: { config: FirebaseWebConfig; onReset: ()
   )
 }
 
-/** How long a failed `meta/platform` read waits before it is tried again. */
+/** How long the first failed `meta/platform` read waits before it is tried again; each further failure doubles the wait up to `PLATFORM_READ_RETRY_MAX_MS`. */
 const PLATFORM_READ_RETRY_MS = 5000
+const PLATFORM_READ_RETRY_MAX_MS = 60000
 
 /** Reads `meta/platform` once the household member is signed in, and blocks with a banner if it's outdated or missing. A failed read leaves the check unresolved, with no banner, and is retried until it succeeds. */
 function PlatformGuard({ db }: { db: FirebaseClient['db'] }) {
@@ -123,22 +124,26 @@ function PlatformGuard({ db }: { db: FirebaseClient['db'] }) {
 
   useEffect(() => {
     let cancelled = false
-    let retry: ReturnType<typeof setTimeout> | undefined
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    let delay = PLATFORM_READ_RETRY_MS
     setPlatformCheck(null)
     const read = () => {
       readDeployedPlatformVersion(db).then(
         (deployed) => {
           if (!cancelled) setPlatformCheck(core.checkPlatform(deployed))
         },
-        () => {
-          if (!cancelled) retry = setTimeout(read, PLATFORM_READ_RETRY_MS)
+        (error) => {
+          if (cancelled) return
+          if (delay === PLATFORM_READ_RETRY_MS) console.warn('Reading meta/platform failed; retrying with backoff.', error)
+          retryTimer = setTimeout(read, delay)
+          delay = Math.min(delay * 2, PLATFORM_READ_RETRY_MAX_MS)
         },
       )
     }
     read()
     return () => {
       cancelled = true
-      clearTimeout(retry)
+      clearTimeout(retryTimer)
     }
   }, [db])
 
