@@ -17,9 +17,3 @@
 .update-notice .ui-button--text {
   color: var(--md-sys-color-on-secondary-container);
 }
-
-@media (hover: hover) {
-  .update-notice .ui-button--text:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--md-sys-color-on-secondary-container) 8%, transparent);
-  }
-}
