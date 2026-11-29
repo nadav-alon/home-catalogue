@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { core } from 'data-platform'
 import { App } from './app.tsx'
-import { CatalogueStoreProvider } from './catalogue/catalogueStore.tsx'
+import { LiveCatalogueProvider } from './catalogue/liveCatalogue.tsx'
 import { AuthGate } from './auth/AuthGate.tsx'
 import { SetupScreen } from './setup/SetupScreen.tsx'
 import {
@@ -100,7 +100,7 @@ function Connected({ config, onReset }: { config: FirebaseWebConfig; onReset: ()
   return (
     <>
       <AuthGate client={client} onResetConfig={resetConfig}>
-        <CatalogueStoreProvider db={client.db}>
+        <LiveCatalogueProvider db={client.db}>
           <PlatformGuard db={client.db} />
           <App
             db={client.db}
@@ -108,7 +108,7 @@ function Connected({ config, onReset }: { config: FirebaseWebConfig; onReset: ()
             onSignOut={() => authClient(client.app).signOut()}
             onResetConfig={resetConfig}
           />
-        </CatalogueStoreProvider>
+        </LiveCatalogueProvider>
       </AuthGate>
     </>
   )
