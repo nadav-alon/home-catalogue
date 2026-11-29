@@ -19,7 +19,7 @@ import { CalendarExport } from '../export/CalendarExport.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
-import { narrowedToRecipe, shoppingListGroups } from './shoppingListGroups.ts'
+import { narrowedToRecipe, recipesOnList, shoppingListGroups } from './shoppingListGroups.ts'
 import { setRecipeFilter, useRecipeFilter } from '../ui/useRoute.ts'
 import './ShoppingList.css'
 import { RecipeFilter } from './RecipeFilter.tsx'
@@ -211,7 +211,7 @@ export function ShoppingList({ db, watchRecipes = watchLiveRecipes }: ShoppingLi
         Sort by aisle
       </label>
       <ScanEntry onScan={handleScan} />
-      <RecipeFilter recipes={recipes ?? []} selectedId={selectedRecipe?.id} onChange={setRecipeFilter} />
+      <RecipeFilter recipes={recipesOnList(allGroups, recipes ?? [], recipesByItem, selectedRecipe?.id)} selectedId={selectedRecipe?.id} onChange={setRecipeFilter} />
       <AlertBanner items={items ?? []} />
       {/* Export ignores the Recipe filter. */}
       <CalendarExport groups={allGroups} recipesByItem={recipesByItem} />
