@@ -45,7 +45,7 @@ const NEW_SHOP = '+new'
 
 /** A Category dialog's refusal, and the field it belongs to. */
 interface DialogError {
-  field: 'name' | 'shopId'
+  field: keyof CategoryDraft
   message: string
 }
 
@@ -202,12 +202,15 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
       setError({ field: valid.field, message: valid.error })
       return
     }
+    // The error belongs to the field of the step that failed: renaming is the Name field's, changing the default Shop is the Shop picker's.
+    let failedField: keyof CategoryDraft = 'name'
     try {
       if (valid.name !== category.name) await renameCategory(db, category, valid.name)
+      failedField = 'shopId'
       await changeCategoryDefaultShop(db, category, valid.shopId)
       closeDialogs()
     } catch (err) {
-      setError({ field: 'name', message: err instanceof Error ? err.message : 'Could not save Category' })
+      setError({ field: failedField, message: err instanceof Error ? err.message : 'Could not save Category' })
     }
   }
 
