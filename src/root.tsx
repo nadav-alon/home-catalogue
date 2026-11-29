@@ -114,18 +114,31 @@ function Connected({ config, onReset }: { config: FirebaseWebConfig; onReset: ()
   )
 }
 
-/** Reads `meta/platform` once the household member is signed in, and blocks with a banner if it's outdated or missing. */
+/** How long a failed `meta/platform` read waits before it is tried again. */
+const PLATFORM_READ_RETRY_MS = 5000
+
+/** Reads `meta/platform` once the household member is signed in, and blocks with a banner if it's outdated or missing. A failed read leaves the check unresolved, with no banner, and is retried until it succeeds. */
 function PlatformGuard({ db }: { db: FirebaseClient['db'] }) {
   const [platformCheck, setPlatformCheck] = useState<core.PlatformCheck | null>(null)
 
   useEffect(() => {
     let cancelled = false
+    let retry: ReturnType<typeof setTimeout> | undefined
     setPlatformCheck(null)
-    readDeployedPlatformVersion(db).then((deployed) => {
-      if (!cancelled) setPlatformCheck(core.checkPlatform(deployed))
-    })
+    const read = () => {
+      readDeployedPlatformVersion(db).then(
+        (deployed) => {
+          if (!cancelled) setPlatformCheck(core.checkPlatform(deployed))
+        },
+        () => {
+          if (!cancelled) retry = setTimeout(read, PLATFORM_READ_RETRY_MS)
+        },
+      )
+    }
+    read()
     return () => {
       cancelled = true
+      clearTimeout(retry)
     }
   }, [db])
 
