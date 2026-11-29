@@ -1825,16 +1825,16 @@ describe('a scanned barcode', () => {
     expect(findDeletedItemByBarcode).not.toHaveBeenCalled()
   })
 
-  it('closes the chooser on Cancel, writing nothing', async () => {
+  it('offers exactly the two choices on its first step, with no Cancel', async () => {
     renderWith([bandages], [medicine], [pharmacy])
     scan()
     const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
 
-    fireEvent.click(within(chooser).getByRole('button', { name: 'Cancel' }))
-
-    await waitFor(() => expect(chooser).not.toHaveAttribute('open'))
-    expect(createItem).not.toHaveBeenCalled()
-    expect(updateItem).not.toHaveBeenCalled()
+    const labels = within(chooser)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent)
+      .filter((label) => label !== 'Close')
+    expect(labels).toEqual(['Add to existing Item', 'New Item'])
   })
 
   it('closes the chooser from its Close icon, writing nothing', async () => {

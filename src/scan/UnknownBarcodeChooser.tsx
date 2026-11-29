@@ -25,12 +25,12 @@ export interface UnknownBarcodeChooserProps {
 export function UnknownBarcodeChooser({ barcode, items, holders, onAttach, onNewItem, onClose }: UnknownBarcodeChooserProps) {
   return (
     <Dialog open={barcode !== undefined} title="Unknown barcode" class="unknown-barcode-dialog" onClose={onClose} closable>
-      {barcode !== undefined && <UnknownBarcodeChoice barcode={barcode} items={items} holders={holders} onAttach={onAttach} onNewItem={onNewItem} onClose={onClose} />}
+      {barcode !== undefined && <UnknownBarcodeChoice barcode={barcode} items={items} holders={holders} onAttach={onAttach} onNewItem={onNewItem} />}
     </Dialog>
   )
 }
 
-function UnknownBarcodeChoice({ barcode, items, holders, onAttach, onNewItem, onClose }: UnknownBarcodeChooserProps & { barcode: core.Barcode }) {
+function UnknownBarcodeChoice({ barcode, items, holders, onAttach, onNewItem }: Omit<UnknownBarcodeChooserProps, 'onClose'> & { barcode: core.Barcode }) {
   const [picking, setPicking] = useState(false)
   const [search, setSearch] = useState('')
   const [moving, setMoving] = useState<{ item: ItemRecord | undefined; from: readonly BarcodeHolder[] }>()
@@ -51,12 +51,12 @@ function UnknownBarcodeChoice({ barcode, items, holders, onAttach, onNewItem, on
     <>
       <p>No {holders.length > 0 ? 'live ' : ''}Item carries {barcode}.</p>
       {!picking ? (
-        <>
+        <div class="unknown-barcode-dialog__choices">
           <Button variant="tonal" onClick={() => setPicking(true)}>Add to existing Item</Button>
           <Button variant="tonal" onClick={() => (holders.length === 0 ? onNewItem([]) : setMoving({ item: undefined, from: holders }))}>
             New Item
           </Button>
-        </>
+        </div>
       ) : (
         <>
           <TextField type="search" label="Find an Item" value={search} onInput={(event) => setSearch(event.currentTarget.value)} />
@@ -73,9 +73,6 @@ function UnknownBarcodeChoice({ barcode, items, holders, onAttach, onNewItem, on
           </ul>
         </>
       )}
-      <Button variant="text" onClick={onClose}>
-        Cancel
-      </Button>
     </>
   )
 }
