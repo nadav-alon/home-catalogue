@@ -43,9 +43,9 @@ export function vocabulary<Id extends string, Data extends { name: string; delet
   /**
    * Notifies `callback` with every entry that isn't soft-deleted (`deletedAt` unset), ordered by
    * name. A document failing the schema is skipped and logged rather than breaking the whole
-   * list. Returns the unsubscribe function.
+   * list. A listener failure goes to `onError`. Returns the unsubscribe function.
    */
-  function watch(db: Firestore, callback: (entries: Entry[]) => void): () => void {
+  function watch(db: Firestore, callback: (entries: Entry[]) => void, onError?: (error: Error) => void): () => void {
     const entriesQuery = query(collection(db, config.collection), orderBy('name'))
     return onSnapshot(entriesQuery, (snapshot) => {
       callback(
@@ -59,7 +59,7 @@ export function vocabulary<Id extends string, Data extends { name: string; delet
           return [toRecord(snapshotDoc.id, parsed.data)]
         }),
       )
-    })
+    }, onError)
   }
 
   /** The live entry among `entries` named `name`, ignoring case and surrounding spaces; undefined when none is. Throws on a name no entry can have. */

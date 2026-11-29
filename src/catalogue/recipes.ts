@@ -11,15 +11,15 @@ export interface RecipeRecord extends recipes.Recipe {
 }
 
 /** The shape of {@link watchRecipes}, so a screen can take {@link watchRecipes} or a fake. */
-export type WatchRecipes = (db: Firestore, callback: (recipes: RecipeRecord[]) => void) => () => void
+export type WatchRecipes = (db: Firestore, callback: (recipes: RecipeRecord[]) => void, onError?: (error: Error) => void) => () => void
 
 /**
  * Notifies `callback` with every Recipe that isn't soft-deleted (`deletedAt` unset), ordered by title,
  * and again on every change. Reads through the shared Firestore cache, so it works offline like the
  * Items do. A document failing {@link recipes.recipeSchema} is skipped and logged rather than
- * breaking the whole list. Returns the unsubscribe function.
+ * breaking the whole list. A listener failure goes to `onError`. Returns the unsubscribe function.
  */
-export function watchRecipes(db: Firestore, callback: (recipes: RecipeRecord[]) => void): () => void {
+export function watchRecipes(db: Firestore, callback: (recipes: RecipeRecord[]) => void, onError?: (error: Error) => void): () => void {
   const recipesQuery = query(collection(db, recipes.RECIPES_COLLECTION), orderBy('title'))
   return onSnapshot(recipesQuery, (snapshot) => {
     callback(
@@ -33,7 +33,7 @@ export function watchRecipes(db: Firestore, callback: (recipes: RecipeRecord[]) 
         return [{ id: recipes.recipeId(snapshotDoc.id), ...parsed.data }]
       }),
     )
-  })
+  }, onError)
 }
 
 watchRecipes satisfies WatchRecipes

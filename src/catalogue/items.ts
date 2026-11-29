@@ -133,17 +133,25 @@ export function isPending(state: core.State): boolean {
  * Notifies `callback` with every Item whose core `items` doc and catalogue `catalogueItems` doc
  * have both synced, ordered by name. An Item missing either half — not yet written, or a document
  * failing its schema — is left out of the list rather than shown incomplete, as is an Item
- * soft-deleted on either doc (`deletedAt` set). Returns the unsubscribe function that stops both
- * underlying subscriptions.
+ * soft-deleted on either doc (`deletedAt` set). A failure of either subscription goes to
+ * `onError`, and the failure is sticky: Firestore stops the failed listener for good, so nothing
+ * is emitted after it rather than a list built from a frozen half. Returns the unsubscribe
+ * function that stops both underlying subscriptions.
  */
-export function watchItems(db: Firestore, callback: (items: ItemRecord[]) => void): () => void {
+export function watchItems(db: Firestore, callback: (items: ItemRecord[]) => void, onError?: (error: Error) => void): () => void {
   let coreItems = new Map<core.ItemId, core.Item>()
   let catalogueItems = new Map<core.ItemId, catalogue.CatalogueItem>()
   let coreLoaded = false
   let catalogueLoaded = false
+  let failed = false
+
+  const fail = (error: Error) => {
+    failed = true
+    onError?.(error)
+  }
 
   function emit() {
-    if (!coreLoaded || !catalogueLoaded) return
+    if (failed || !coreLoaded || !catalogueLoaded) return
     const records: ItemRecord[] = []
     for (const [id, item] of coreItems) {
       const catalogueItem = catalogueItems.get(id)
@@ -162,7 +170,7 @@ export function watchItems(db: Firestore, callback: (items: ItemRecord[]) => voi
     coreItems = new Map(parseCoreItemDocs(snapshot.docs).map((item) => [item.id, item] as const))
     coreLoaded = true
     emit()
-  })
+  }, fail)
 
   const unsubscribeCatalogueItems = onSnapshot(collection(db, catalogue.CATALOGUE_ITEMS_COLLECTION), (snapshot) => {
     catalogueItems = new Map(
@@ -173,7 +181,7 @@ export function watchItems(db: Firestore, callback: (items: ItemRecord[]) => voi
     )
     catalogueLoaded = true
     emit()
-  })
+  }, fail)
 
   return () => {
     unsubscribeItems()
