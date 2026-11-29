@@ -13,3 +13,23 @@
   flex-direction: column;
   gap: var(--md-sys-spacing-2);
 }
+
+/* One fixed height across both steps; the picker's list scrolls inside it. */
+.unknown-barcode-dialog__body {
+  display: flex;
+  flex-direction: column;
+  height: 24rem;
+  min-height: 0;
+}
+
+.unknown-barcode-dialog__search {
+  margin-block-end: var(--md-sys-spacing-4);
+}
+
+.unknown-barcode-dialog__list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+}

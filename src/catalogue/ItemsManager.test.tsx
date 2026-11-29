@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
@@ -1859,6 +1860,31 @@ describe('a scanned barcode', () => {
 
     expect(existing).toHaveClass('ui-button--tonal')
     expect(added).toHaveClass('ui-button--tonal')
+  })
+
+  it('focuses Find an Item when the picker opens, and Back returns to the choices with the search cleared', async () => {
+    renderWith([bandages], [medicine], [pharmacy])
+    scan()
+    const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
+
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    const search = within(chooser).getByRole('searchbox', { name: 'Find an Item' })
+    await waitFor(() => expect(search).toHaveFocus())
+    fireEvent.input(search, { target: { value: 'ban' } })
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Back' }))
+
+    expect(within(chooser).getByRole('button', { name: 'New Item' })).toBeInTheDocument()
+    expect(within(chooser).queryByRole('searchbox')).not.toBeInTheDocument()
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    expect(within(chooser).getByRole('searchbox', { name: 'Find an Item' })).toHaveValue('')
+  })
+
+  it('pins the dialog body to one height and a gap under the search field in its stylesheet', () => {
+    const css = readFileSync('src/scan/UnknownBarcodeChooser.css', 'utf8')
+
+    expect(css).toMatch(/\.unknown-barcode-dialog__body\s*{[^}]*\bheight:\s*\d/)
+    expect(css).toMatch(/\.unknown-barcode-dialog__search\s*{[^}]*margin-block-end:\s*var\(--md-sys-spacing-4\)/)
+    expect(css).toMatch(/\.unknown-barcode-dialog__list\s*{[^}]*overflow-y:\s*auto/)
   })
 
   it('opts out of the full-screen dialog layout through its own class', async () => {

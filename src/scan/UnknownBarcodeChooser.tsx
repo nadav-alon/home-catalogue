@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import type { core } from 'data-platform'
 import { matchesName, type BarcodeHolder, type ItemRecord } from '../catalogue/items.ts'
 import { Button } from 'household-ui/ui/Button.tsx'
@@ -34,6 +34,10 @@ function UnknownBarcodeChoice({ barcode, items, holders, onAttach, onNewItem }: 
   const [picking, setPicking] = useState(false)
   const [search, setSearch] = useState('')
   const [moving, setMoving] = useState<{ item: ItemRecord | undefined; from: readonly BarcodeHolder[] }>()
+  const searchRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (picking) searchRef.current?.querySelector('input')?.focus()
+  }, [picking])
   if (moving !== undefined) {
     return (
       <>
@@ -48,7 +52,7 @@ function UnknownBarcodeChoice({ barcode, items, holders, onAttach, onNewItem }: 
     )
   }
   return (
-    <>
+    <div class="unknown-barcode-dialog__body">
       <p>No {holders.length > 0 ? 'live ' : ''}Item carries {barcode}.</p>
       {!picking ? (
         <div class="unknown-barcode-dialog__choices">
@@ -59,8 +63,10 @@ function UnknownBarcodeChoice({ barcode, items, holders, onAttach, onNewItem }: 
         </div>
       ) : (
         <>
-          <TextField type="search" label="Find an Item" value={search} onInput={(event) => setSearch(event.currentTarget.value)} />
-          <ul>
+          <div class="unknown-barcode-dialog__search" ref={searchRef}>
+            <TextField type="search" label="Find an Item" value={search} onInput={(event) => setSearch(event.currentTarget.value)} />
+          </div>
+          <ul class="unknown-barcode-dialog__list">
             {items
               .filter((item) => matchesName(item, search))
               .map((item) => (
@@ -71,8 +77,17 @@ function UnknownBarcodeChoice({ barcode, items, holders, onAttach, onNewItem }: 
                   }} />
               ))}
           </ul>
+          <Button
+            variant="text"
+            onClick={() => {
+              setSearch('')
+              setPicking(false)
+            }}
+          >
+            Back
+          </Button>
         </>
       )}
-    </>
+    </div>
   )
 }
