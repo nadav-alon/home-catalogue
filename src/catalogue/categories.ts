@@ -60,11 +60,12 @@ function toCategoryRecord(id: string, data: catalogue.Category): CategoryRecord 
 /**
  * Notifies `callback` with every Category that isn't soft-deleted (`deletedAt` unset), ordered by
  * name. A document failing {@link catalogue.categorySchema} is skipped and logged rather than
- * breaking the whole list. Returns the unsubscribe function.
+ * breaking the whole list. A listener failure goes to `onError`. Returns the unsubscribe function.
  */
 export function watchCategories(
   db: Firestore,
   callback: (categories: CategoryRecord[]) => void,
+  onError?: (error: Error) => void,
 ): () => void {
   const categoriesQuery = query(collection(db, catalogue.CATEGORIES_COLLECTION), orderBy('name'))
   return onSnapshot(categoriesQuery, (snapshot) => {
@@ -79,7 +80,7 @@ export function watchCategories(
         return [toCategoryRecord(snapshotDoc.id, parsed.data)]
       }),
     )
-  })
+  }, onError)
 }
 
 /** Commits `batch` without awaiting it; a rejection is reported through {@link reportWriteRejection} as `what`. */

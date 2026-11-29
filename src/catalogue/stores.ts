@@ -22,9 +22,9 @@ export interface StoreRecord extends catalogue.Store {
 /**
  * Notifies `callback` with every Store that isn't soft-deleted (`deletedAt` unset), ordered by name,
  * whichever Shop it is under; a caller shows the Stores of the Shops it shows. A document failing
- * {@link catalogue.storeSchema} is skipped and logged. Returns the unsubscribe function.
+ * {@link catalogue.storeSchema} is skipped and logged. A listener failure goes to `onError`. Returns the unsubscribe function.
  */
-export function watchStores(db: Firestore, callback: (stores: StoreRecord[]) => void): () => void {
+export function watchStores(db: Firestore, callback: (stores: StoreRecord[]) => void, onError?: (error: Error) => void): () => void {
   const storesQuery = query(collection(db, catalogue.STORES_COLLECTION), orderBy('name'))
   return onSnapshot(storesQuery, (snapshot) => {
     callback(
@@ -38,7 +38,7 @@ export function watchStores(db: Firestore, callback: (stores: StoreRecord[]) => 
         return [{ id: catalogue.storeId(snapshotDoc.id), ...parsed.data }]
       }),
     )
-  })
+  }, onError)
 }
 
 /**
