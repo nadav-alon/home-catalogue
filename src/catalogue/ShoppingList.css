@@ -29,3 +29,13 @@
 .shopping-list__sort {
   margin-block: var(--md-sys-spacing-2);
 }
+
+/* The empty state sits centred in the content area, icon over headline over action. */
+.shopping-list__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--md-sys-spacing-4);
+  padding: var(--md-sys-spacing-8) var(--md-sys-spacing-4);
+  text-align: center;
+}

@@ -244,7 +244,7 @@ describe('ShoppingList', () => {
     }
     renderWith([bandages], [medicine], [pharmacy])
 
-    expect(screen.getByText('Nothing to buy — every Item is enough.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'You have enough of everything' })).toBeInTheDocument()
   })
 
   it('shows the AlertBanner above the list from the same Items', () => {
@@ -268,7 +268,7 @@ describe('ShoppingList', () => {
     watchShops.mockReturnValue(vi.fn())
     render(<ShoppingList db={fakeDb} watchRecipes={recipes.watch} />)
 
-    expect(screen.queryByText(/Nothing to buy/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'You have enough of everything' })).toBeNull()
   })
 
   it('does not show the empty state while an Item is pending', () => {
@@ -282,7 +282,7 @@ describe('ShoppingList', () => {
     }
     renderWith([bandages], [medicine], [pharmacy])
 
-    expect(screen.queryByText(/Nothing to buy/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'You have enough of everything' })).toBeNull()
   })
 
   it('leaves out a Shop with no pending Items', () => {
@@ -1032,8 +1032,8 @@ describe('ShoppingList optional Items', () => {
     renderWith([candles], [cleaning], [grocery])
 
     expect(screen.queryByText('Candles')).not.toBeInTheDocument()
-    expect(screen.getByText('Nothing to buy — the Items left are optional and no Wanted Recipe needs them.')).toBeInTheDocument()
-    expect(screen.queryByText(/every Item is enough/)).toBeNull()
+    expect(screen.getByText('Only optional Items are left, and no Wanted Recipe needs them.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'You have enough of everything' })).toBeInTheDocument()
   })
 
   it('lists it once a Recipe linking it becomes Wanted, and drops it when that Recipe stops being Wanted', () => {
@@ -1059,7 +1059,7 @@ describe('ShoppingList optional Items', () => {
     recipes = { watch: () => vi.fn(), set: vi.fn() }
     renderWith([candles], [cleaning], [grocery])
 
-    expect(screen.queryByText('Nothing to buy — every Item is enough.')).not.toBeInTheDocument()
+    expect(screen.queryByText('You have enough of everything')).not.toBeInTheDocument()
   })
 
   it('ticks a needed optional Item enough like any other', () => {
@@ -1187,7 +1187,7 @@ describe('ShoppingList Recipe rows', () => {
     expect(row.querySelector('.ui-list-row__headline')?.textContent).toBe('Sriracha')
     expect(row.querySelector('.shopping-list__recipe-chip')?.textContent).toBe('for Noodles')
     expect(row.textContent).not.toMatch(/running low|out/)
-    expect(screen.queryByText('Nothing to buy — every Item is enough.')).toBeNull()
+    expect(screen.queryByText('You have enough of everything')).toBeNull()
   })
 
   it('puts them in the Shop for Recipe Ingredients\' group after its Items, and in a group of their own when no Item is pending there', () => {
@@ -1390,7 +1390,7 @@ describe('ShoppingList filter by Recipe', () => {
     renderWith([candles, { ...soap, state: 'enough' }], [cleaning], [grocery, pharmacy])
 
     expect(screen.getByText('Nothing on the list is for Wash.')).toBeInTheDocument()
-    expect(screen.queryByText(/every Item is enough/)).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'You have enough of everything' })).toBeNull()
   })
 
   describe('offers only Recipes with something on the list', () => {
@@ -1529,5 +1529,25 @@ describe('ShoppingList "for <Recipe>" chip button', () => {
     renderWith([flour], [cleaning], [grocery])
 
     expect(screen.getByRole('button', { name: 'Show only Items for Banana bread, leaving out 2 other Recipes' })).toBeInTheDocument()
+  })
+})
+
+describe('ShoppingList empty state', () => {
+  const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
+
+  it('centres the icon, headline and action in a column', () => {
+    expect(css).toMatch(/\.shopping-list__empty\s*{[^}]*display: flex[^}]*flex-direction: column[^}]*align-items: center[^}]*text-align: center/)
+  })
+
+  it('hides the icon from assistive tech and shows no optional line when nothing is left', () => {
+    renderWith([], [], [])
+    expect(document.querySelector('.shopping-list__empty svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByText(/Only optional Items/)).toBeNull()
+  })
+
+  it('"Go to Items" navigates to #/items', () => {
+    renderWith([], [], [])
+    fireEvent.click(screen.getByRole('button', { name: 'Go to Items' }))
+    expect(window.location.hash).toBe('#/items')
   })
 })

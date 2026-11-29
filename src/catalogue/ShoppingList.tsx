@@ -20,9 +20,13 @@ import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { FilterChip } from 'household-ui/ui/FilterChip.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
+import { Button } from 'household-ui/ui/Button.tsx'
+import { Icon } from 'household-ui/ui/Icon.tsx'
+import CheckIcon from '~icons/material-symbols/check'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { narrowedToRecipe, recipesOnList, shoppingListGroups } from './shoppingListGroups.ts'
-import { setRecipeFilter, useRecipeFilter } from '../ui/useRoute.ts'
+import { navigate, setRecipeFilter, useRecipeFilter } from '../ui/useRoute.ts'
+import { route } from '../ui/route.ts'
 import './ShoppingList.css'
 import { RecipeFilter } from './RecipeFilter.tsx'
 import { chosenRecipe, recipeChipLabels, wantedRecipesByItem, watchRecipes as watchLiveRecipes, type RecipeRecord, type RecipeRow, type WatchRecipes } from './recipes.ts'
@@ -223,7 +227,19 @@ export function ShoppingList({ db, watchRecipes = watchLiveRecipes }: ShoppingLi
       <CalendarExport groups={allGroups} recipesByItem={recipesByItem} />
       {error !== null && <p role="alert">{error}</p>}
       {scanWaiting && items === null && <p role="status">Items are still loading, scan again in a moment</p>}
-      {items !== null && recipes !== null && groups.length === 0 && <p>{emptyMessage(selectedRecipe, items)}</p>}
+      {items !== null && recipes !== null && groups.length === 0 &&
+        (selectedRecipe !== undefined ? (
+          <p>Nothing on the list is for {selectedRecipe.title}.</p>
+        ) : (
+          <div class="shopping-list__empty">
+            <Icon symbol={CheckIcon} size="48px" />
+            <h2>You have enough of everything</h2>
+            {onlyOptionalLeft(items) && <p>Only optional Items are left, and no Wanted Recipe needs them.</p>}
+            <Button variant="text" onClick={() => navigate(ITEMS)}>
+              Go to Items
+            </Button>
+          </div>
+        ))}
       {groups.map(({ kind, name, shop, items: groupItems, recipeRows: groupRecipeRows }) => {
         const options = sortByAisle && shop !== undefined ? storesOfShop(stores, shop) : []
         const sortingStore = shop === undefined ? undefined : sortingStores.get(shop.id)
@@ -317,11 +333,11 @@ export function ShoppingList({ db, watchRecipes = watchLiveRecipes }: ShoppingLi
 /** The heading over Items with no placed Aisle. */
 const NO_AISLE_HEADING = 'No aisle'
 
-/** What an empty list says: a Recipe filter that matches nothing listed is named; Items not enough yet unlisted are optional ones no Wanted Recipe needs; otherwise every Item is enough. */
-function emptyMessage(selectedRecipe: RecipeRecord | undefined, items: readonly ItemRecord[]): string {
-  if (selectedRecipe !== undefined) return `Nothing on the list is for ${selectedRecipe.title}.`
-  if (items.some((item) => item.state !== 'enough' && item.necessity === 'optional')) return 'Nothing to buy — the Items left are optional and no Wanted Recipe needs them.'
-  return 'Nothing to buy — every Item is enough.'
+const ITEMS = route('/items')
+
+/** Whether the list is empty of Items to buy only because the Items not enough yet are optional ones no Wanted Recipe needs; otherwise every Item is enough. */
+function onlyOptionalLeft(items: readonly ItemRecord[]): boolean {
+  return items.some((item) => item.state !== 'enough' && item.necessity === 'optional')
 }
 
 interface ShoppingListRowProps {
