@@ -937,7 +937,7 @@ describe('ShoppingList sorted by aisle', () => {
   }
 
   function rowNames() {
-    return screen.getAllByRole('checkbox').slice(1).map((box) => box.closest('li')?.textContent)
+    return screen.getAllByRole('checkbox').map((box) => box.closest('li')?.textContent)
   }
 
   it('keeps name order with no Store dropdown while the toggle is off', () => {
@@ -952,7 +952,7 @@ describe('ShoppingList sorted by aisle', () => {
     withStores([osher])
     renderWith([milk, rice, soap], [cleaning], [grocery])
 
-    fireEvent.click(screen.getByLabelText('Sort by aisle'))
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
 
     expect(rowNames()).toEqual(['Milk', 'Rice', 'Soap'])
     expect(screen.queryByLabelText('Store')).toBeNull()
@@ -961,7 +961,7 @@ describe('ShoppingList sorted by aisle', () => {
   it('offers a Store dropdown for a Shop with two, re-sorts on switching, and remembers the choice', () => {
     withStores([osher, shufersal])
     const view = renderWith([milk, rice, soap], [cleaning], [grocery])
-    fireEvent.click(screen.getByLabelText('Sort by aisle'))
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
     expect(rowNames()).toEqual(['Milk', 'Rice', 'Soap'])
 
     choose(screen.getByLabelText('Store'), shufersal.id)
@@ -969,14 +969,14 @@ describe('ShoppingList sorted by aisle', () => {
 
     view.unmount()
     renderWith([milk, rice, soap], [cleaning], [grocery])
-    expect(screen.getByLabelText('Sort by aisle')).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Sort by aisle' })).toHaveAttribute('aria-pressed', 'true')
     expect(rowNames()).toEqual(['Rice', 'Milk', 'Soap'])
   })
 
   it('keeps name order for a Shop with no Store', () => {
     renderWith([soap, rice, milk], [cleaning], [grocery])
 
-    fireEvent.click(screen.getByLabelText('Sort by aisle'))
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
 
     expect(rowNames()).toEqual(['Soap', 'Rice', 'Milk'])
   })
@@ -1115,7 +1115,7 @@ describe('ShoppingList Recipe chips', () => {
     recipes = fakeRecipes(recipesNeeding(milk.id, 'Bread'))
     renderWith([milk, rice], [cleaning], [grocery])
 
-    fireEvent.click(screen.getByLabelText('Sort by aisle'))
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
 
     expect(screen.getAllByRole('listitem').map((row) => row.querySelector('.ui-list-row__headline')?.textContent)).toEqual(['Rice', 'Milk'])
     expect(chipsOf('Milk')).toEqual(['for Bread'])
@@ -1429,6 +1429,23 @@ describe('ShoppingList "for <Recipe>" chip style', () => {
     expect(css).not.toMatch(/var\(--md-sys-color-(on-)?tertiary/)
     expect(css).toMatch(/\.shopping-list__recipe-chip\s*{[^}]*background: var\(--md-sys-color-secondary-container\)[^}]*color: var\(--md-sys-color-on-secondary-container\)/)
     expect(css).toMatch(/\.shopping-list__recipe-chips\s*{[^}]*gap: var\(--md-sys-spacing-2\)/)
+  })
+})
+
+describe('ShoppingList Sort by aisle chip', () => {
+  const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
+
+  it('keeps 8dp between the chip and the banner below it', () => {
+    expect(css).toMatch(/\.shopping-list__sort\s*{[^}]*margin-block-end: var\(--md-sys-spacing-2\)/)
+  })
+
+  it('is a pressed-state button, not a native checkbox', () => {
+    renderWith([], [], [])
+    const chip = screen.getByRole('button', { name: 'Sort by aisle' })
+    expect(chip).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(chip)
+    expect(chip).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('checkbox', { name: 'Sort by aisle' })).toBeNull()
   })
 })
 

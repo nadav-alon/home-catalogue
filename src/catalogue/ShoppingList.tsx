@@ -17,6 +17,7 @@ import { UnknownBarcodeChooser } from '../scan/UnknownBarcodeChooser.tsx'
 import { ScanEntry } from '../scan/ScanEntry.tsx'
 import { CalendarExport } from '../export/CalendarExport.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
+import { FilterChip } from 'household-ui/ui/FilterChip.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { narrowedToRecipe, recipesOnList, shoppingListGroups } from './shoppingListGroups.ts'
@@ -206,10 +207,9 @@ export function ShoppingList({ db, watchRecipes = watchLiveRecipes }: ShoppingLi
 
   return (
     <section>
-      <label>
-        <input type="checkbox" checked={sortByAisle} onChange={(event) => handleToggleSortByAisle(event.currentTarget.checked)} />
-        Sort by aisle
-      </label>
+      <div class="shopping-list__sort">
+        <FilterChip label="Sort by aisle" selected={sortByAisle} onToggle={() => handleToggleSortByAisle(!sortByAisle)} />
+      </div>
       <ScanEntry onScan={handleScan} />
       <RecipeFilter recipes={recipesOnList(allGroups, recipes ?? [], recipesByItem, selectedRecipe?.id)} selectedId={selectedRecipe?.id} onChange={setRecipeFilter} />
       <AlertBanner items={items ?? []} />

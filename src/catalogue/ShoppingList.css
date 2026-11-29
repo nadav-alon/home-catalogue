@@ -24,3 +24,8 @@
   justify-content: space-between;
   gap: var(--md-sys-spacing-4);
 }
+
+/* Clear of the controls and the banner around it. */
+.shopping-list__sort {
+  margin-block-end: var(--md-sys-spacing-2);
+}
