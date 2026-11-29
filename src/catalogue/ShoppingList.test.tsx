@@ -743,31 +743,31 @@ describe('a scanned barcode', () => {
 
     scan()
 
-    const offer = await screen.findByRole('dialog', { name: 'Deleted Item' })
-    expect(offer).toHaveTextContent('Bandages was deleted. Bring it back?')
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
+    expect(offer).toHaveTextContent('Bandages was deleted. Restore it with its barcode?')
     expect(screen.queryByRole('dialog', { name: 'Unknown barcode' })).not.toBeInTheDocument()
     expect(findDeletedItemByBarcode).toHaveBeenCalledWith(fakeDb, scanned)
   })
 
-  it('restores the deleted Item on Yes without marking it enough', async () => {
+  it('restores the deleted Item on Restore without marking it enough', async () => {
     findDeletedItemByBarcode.mockResolvedValue(bandages)
     renderWith([], [medicine], [pharmacy])
     scan()
-    const offer = await screen.findByRole('dialog', { name: 'Deleted Item' })
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
 
-    fireEvent.click(within(offer).getByRole('button', { name: 'Yes' }))
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
 
     await waitFor(() => expect(restoreItem).toHaveBeenCalledWith(fakeDb, bandages, [medicine], [pharmacy]))
     expect(setItemState).not.toHaveBeenCalled()
   })
 
-  it('opens the Item dialog on Yes when the deleted Item\'s Category is gone, restoring it with the new choice on save', async () => {
+  it('opens the Item dialog on Restore when the deleted Item\'s Category is gone, restoring it with the new choice on save', async () => {
     findDeletedItemByBarcode.mockResolvedValue(bandages)
     renderWith([], [cleaning], [grocery])
     scan()
-    const offer = await screen.findByRole('dialog', { name: 'Deleted Item' })
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
 
-    fireEvent.click(within(offer).getByRole('button', { name: 'Yes' }))
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Restore Item' })
     expect(restoreItem).not.toHaveBeenCalled()
@@ -792,7 +792,7 @@ describe('a scanned barcode', () => {
     findDeletedItemByBarcode.mockResolvedValue({ ...bandages, tagIds: [sweet.id] })
     renderWith([], [cleaning], [grocery])
     scan()
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Deleted Item' })).getByRole('button', { name: 'Yes' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Restore Bandages?' })).getByRole('button', { name: 'Restore' }))
     const dialog = await screen.findByRole('dialog', { name: 'Restore Item' })
     choose(within(dialog).getByLabelText('Category'), cleaning.id)
     expect(within(dialog).getByRole('button', { name: 'Remove Tag sweet' })).toBeInTheDocument()
@@ -814,7 +814,7 @@ describe('a scanned barcode', () => {
     findDeletedItemByBarcode.mockResolvedValue(bandages)
     renderWith([], [cleaning], [grocery])
     scan()
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Deleted Item' })).getByRole('button', { name: 'Yes' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Restore Bandages?' })).getByRole('button', { name: 'Restore' }))
     const dialog = await screen.findByRole('dialog', { name: 'Restore Item' })
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
@@ -830,7 +830,7 @@ describe('a scanned barcode', () => {
     render(<SnackbarHost />)
     renderWith([], [medicine], [pharmacy])
     scan()
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Deleted Item' })).getByRole('button', { name: 'Yes' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Restore Bandages?' })).getByRole('button', { name: 'Restore' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Restore refused')
     expect(screen.queryByText('Restored Bandages')).not.toBeInTheDocument()
@@ -841,7 +841,7 @@ describe('a scanned barcode', () => {
     render(<SnackbarHost />)
     renderWith([], [medicine], [pharmacy])
     scan()
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Deleted Item' })).getByRole('button', { name: 'Yes' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Restore Bandages?' })).getByRole('button', { name: 'Restore' }))
 
     expect(await screen.findByText('Restored Bandages')).toBeInTheDocument()
   })
@@ -861,20 +861,20 @@ describe('a scanned barcode', () => {
       </TopAppBar>,
     )
     scan()
-    const offer = await screen.findByRole('dialog', { name: 'Deleted Item' })
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
 
-    fireEvent.click(within(offer).getByRole('button', { name: 'Yes' }))
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
 
     expect(await screen.findByText('Categories and Shops are still loading, try again in a moment')).toBeInTheDocument()
     expect(offer).toHaveAttribute('open')
     expect(restoreItem).not.toHaveBeenCalled()
   })
 
-  it('opens the Item dialog on Yes when only the deleted Item\'s Shop is gone', async () => {
+  it('opens the Item dialog on Restore when only the deleted Item\'s Shop is gone', async () => {
     findDeletedItemByBarcode.mockResolvedValue({ ...bandages, shopId: pharmacy.id })
     renderWith([], [medicine], [grocery])
     scan()
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Deleted Item' })).getByRole('button', { name: 'Yes' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Restore Bandages?' })).getByRole('button', { name: 'Restore' }))
 
     expect(await screen.findByRole('dialog', { name: 'Restore Item' })).toBeInTheDocument()
     expect(restoreItem).not.toHaveBeenCalled()
@@ -888,13 +888,13 @@ describe('a scanned barcode', () => {
     expect(findDeletedItemByBarcode).not.toHaveBeenCalled()
   })
 
-  it('leaves the Item deleted on No and opens the unknown-barcode chooser', async () => {
+  it('leaves the Item deleted on Not now and opens the unknown-barcode chooser', async () => {
     findDeletedItemByBarcode.mockResolvedValue(bandages)
     renderWith([], [medicine], [pharmacy])
     scan()
-    const offer = await screen.findByRole('dialog', { name: 'Deleted Item' })
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
 
-    fireEvent.click(within(offer).getByRole('button', { name: 'No' }))
+    fireEvent.click(within(offer).getByRole('button', { name: 'Not now' }))
 
     expect(await screen.findByRole('dialog', { name: 'Unknown barcode' })).toHaveTextContent(scanned)
     expect(restoreItem).not.toHaveBeenCalled()

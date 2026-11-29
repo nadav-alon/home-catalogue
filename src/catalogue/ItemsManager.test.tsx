@@ -1659,45 +1659,58 @@ describe('a scanned barcode', () => {
 
     scan()
 
-    const offer = await screen.findByRole('dialog', { name: 'Deleted Item' })
-    expect(offer).toHaveTextContent('Bandages was deleted. Bring it back?')
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
+    expect(offer).toHaveTextContent('Bandages was deleted. Restore it with its barcode?')
     expect(screen.queryByRole('dialog', { name: 'Unknown barcode' })).not.toBeInTheDocument()
     expect(findDeletedItemByBarcode).toHaveBeenCalledWith(fakeDb, '4006381333931')
   })
 
-  it('restores the deleted Item on Yes, then opens its filter', async () => {
+  it('lays the restore offer actions out in DialogActions, Not now before Restore', async () => {
     findDeletedItemByBarcode.mockResolvedValue(bandages)
     renderWith([], [medicine], [pharmacy])
     scan()
-    const offer = await screen.findByRole('dialog', { name: 'Deleted Item' })
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
 
-    fireEvent.click(within(offer).getByRole('button', { name: 'Yes' }))
+    const notNow = within(offer).getByRole('button', { name: 'Not now' })
+    const restore = within(offer).getByRole('button', { name: 'Restore' })
+    expect(notNow.parentElement).toHaveClass('ui-dialog-actions__main')
+    expect(restore.parentElement).toBe(notNow.parentElement)
+    expect(notNow.nextElementSibling).toBe(restore)
+  })
+
+  it('restores the deleted Item on Restore, then opens its filter', async () => {
+    findDeletedItemByBarcode.mockResolvedValue(bandages)
+    renderWith([], [medicine], [pharmacy])
+    scan()
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
+
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
 
     await waitFor(() => expect(window.location.hash).toBe('#/items?item=bandages'))
     expect(restoreItem).toHaveBeenCalledWith(fakeDb, bandages, [medicine], [pharmacy])
   })
 
-  it('reports a failed restore on Yes in the alert banner', async () => {
+  it('reports a failed restore on Restore in the alert banner', async () => {
     findDeletedItemByBarcode.mockResolvedValue(bandages)
     restoreItem.mockRejectedValue(new Error('Restore refused'))
     renderWith([], [medicine], [pharmacy])
     scan()
-    const offer = await screen.findByRole('dialog', { name: 'Deleted Item' })
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
 
-    fireEvent.click(within(offer).getByRole('button', { name: 'Yes' }))
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Restore refused')
     expect(window.location.hash).toBe('')
   })
 
-  it('reports a failed holder lookup on No in the alert banner', async () => {
+  it('reports a failed holder lookup on Not now in the alert banner', async () => {
     findDeletedItemByBarcode.mockResolvedValue(bandages)
     findBarcodeHolders.mockRejectedValue(new Error('Lookup refused'))
     renderWith([], [medicine], [pharmacy])
     scan()
-    const offer = await screen.findByRole('dialog', { name: 'Deleted Item' })
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
 
-    fireEvent.click(within(offer).getByRole('button', { name: 'No' }))
+    fireEvent.click(within(offer).getByRole('button', { name: 'Not now' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Lookup refused')
   })
@@ -1707,9 +1720,9 @@ describe('a scanned barcode', () => {
     restoreItem.mockRejectedValue('nope')
     renderWith([], [medicine], [pharmacy])
     scan()
-    const offer = await screen.findByRole('dialog', { name: 'Deleted Item' })
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
 
-    fireEvent.click(within(offer).getByRole('button', { name: 'Yes' }))
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not restore Bandages')
   })
@@ -1719,20 +1732,20 @@ describe('a scanned barcode', () => {
     findBarcodeHolders.mockRejectedValue('nope')
     renderWith([], [medicine], [pharmacy])
     scan()
-    const offer = await screen.findByRole('dialog', { name: 'Deleted Item' })
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
 
-    fireEvent.click(within(offer).getByRole('button', { name: 'No' }))
+    fireEvent.click(within(offer).getByRole('button', { name: 'Not now' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not look up the barcode')
   })
 
-  it('opens the Item dialog on Yes when the deleted Item\'s Category is gone, restoring it with the new choice on save', async () => {
+  it('opens the Item dialog on Restore when the deleted Item\'s Category is gone, restoring it with the new choice on save', async () => {
     findDeletedItemByBarcode.mockResolvedValue(bandages)
     renderWith([], [cleaning], [grocery])
     scan()
-    const offer = await screen.findByRole('dialog', { name: 'Deleted Item' })
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
 
-    fireEvent.click(within(offer).getByRole('button', { name: 'Yes' }))
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Restore Item' })
     expect(restoreItem).not.toHaveBeenCalled()
@@ -1752,8 +1765,8 @@ describe('a scanned barcode', () => {
     findDeletedItemByBarcode.mockResolvedValue(bandages)
     renderWith([], [cleaning], [grocery])
     scan()
-    const offer = await screen.findByRole('dialog', { name: 'Deleted Item' })
-    fireEvent.click(within(offer).getByRole('button', { name: 'Yes' }))
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
     const dialog = await screen.findByRole('dialog', { name: 'Restore Item' })
     choose(within(dialog).getByLabelText('Category'), cleaning.id)
     // Let the dialog's own history push land before recording.
@@ -1772,13 +1785,13 @@ describe('a scanned barcode', () => {
     expect(window.location.hash).toBe('#/items?item=bandages')
   })
 
-  it('opens the Item dialog on Yes when the deleted Item\'s Shop override is gone', async () => {
+  it('opens the Item dialog on Restore when the deleted Item\'s Shop override is gone', async () => {
     findDeletedItemByBarcode.mockResolvedValue({ ...bandages, shopId: grocery.id })
     renderWith([], [medicine], [pharmacy])
     scan()
-    const offer = await screen.findByRole('dialog', { name: 'Deleted Item' })
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
 
-    fireEvent.click(within(offer).getByRole('button', { name: 'Yes' }))
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Restore Item' })
     expect(within(dialog).getByLabelText('Shop override')).toHaveValue('')
@@ -1795,7 +1808,7 @@ describe('a scanned barcode', () => {
     findDeletedItemByBarcode.mockResolvedValue(bandages)
     renderWith([], [cleaning], [grocery])
     scan()
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Deleted Item' })).getByRole('button', { name: 'Yes' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Restore Bandages?' })).getByRole('button', { name: 'Restore' }))
     const dialog = await screen.findByRole('dialog', { name: 'Restore Item' })
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
@@ -1804,13 +1817,25 @@ describe('a scanned barcode', () => {
     expect(restoreItem).not.toHaveBeenCalled()
   })
 
-  it('leaves the Item deleted on No and opens the unknown-barcode chooser', async () => {
+  it('declines the restore offer on Escape, leaving the Item deleted and opening the unknown-barcode chooser', async () => {
     findDeletedItemByBarcode.mockResolvedValue(bandages)
     renderWith([], [medicine], [pharmacy])
     scan()
-    const offer = await screen.findByRole('dialog', { name: 'Deleted Item' })
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
 
-    fireEvent.click(within(offer).getByRole('button', { name: 'No' }))
+    fireEvent(offer, new Event('cancel', { cancelable: true }))
+
+    expect(await screen.findByRole('dialog', { name: 'Unknown barcode' })).toHaveTextContent('4006381333931')
+    expect(restoreItem).not.toHaveBeenCalled()
+  })
+
+  it('leaves the Item deleted on Not now and opens the unknown-barcode chooser', async () => {
+    findDeletedItemByBarcode.mockResolvedValue(bandages)
+    renderWith([], [medicine], [pharmacy])
+    scan()
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
+
+    fireEvent.click(within(offer).getByRole('button', { name: 'Not now' }))
 
     expect(await screen.findByRole('dialog', { name: 'Unknown barcode' })).toHaveTextContent('4006381333931')
     expect(restoreItem).not.toHaveBeenCalled()
