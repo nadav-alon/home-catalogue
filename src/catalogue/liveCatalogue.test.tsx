@@ -32,14 +32,14 @@ describe('createLiveCatalogue', () => {
     const live = createLiveCatalogue(db, fake.watchers)
     live.open()
     live.open()
-    expect(Object.values(fake.opened)).toEqual([1, 1, 1, 1, 1, 1, 1])
+    expect(Object.values(fake.opened)).toEqual([1, 1, 1, 1, 1, 1, 1, 1])
   })
 
   it('exposes each collection with its own loaded flag', () => {
     const fake = fakeWatchers()
     const live = createLiveCatalogue(db, fake.watchers)
     live.open()
-    expect(NAMES.map((n) => live.getSnapshot()[n].loaded)).toEqual([false, false, false, false, false, false, false])
+    expect(NAMES.map((n) => live.getSnapshot()[n].loaded)).toEqual([false, false, false, false, false, false, false, false])
     const listener = vi.fn()
     live.subscribe(listener)
     fake.deliver('tags', [{ id: 't' }])
@@ -56,10 +56,10 @@ describe('createLiveCatalogue', () => {
     live.open()
     fake.deliver('items', [{ id: 'i' }])
     live.close()
-    expect(Object.values(fake.closed)).toEqual([1, 1, 1, 1, 1, 1, 1])
+    expect(Object.values(fake.closed)).toEqual([1, 1, 1, 1, 1, 1, 1, 1])
     expect(live.getSnapshot().items).toEqual({ records: [], loaded: false })
     live.close()
-    expect(Object.values(fake.closed)).toEqual([1, 1, 1, 1, 1, 1, 1])
+    expect(Object.values(fake.closed)).toEqual([1, 1, 1, 1, 1, 1, 1, 1])
   })
 
   it('ignores a delivery that arrives after close', () => {
@@ -91,20 +91,20 @@ describe('LiveCatalogueProvider', () => {
         <Reader label="b" />
       </LiveCatalogueProvider>,
     )
-    expect(Object.values(fake.opened)).toEqual([1, 1, 1, 1, 1, 1, 1])
+    expect(Object.values(fake.opened)).toEqual([1, 1, 1, 1, 1, 1, 1, 1])
     expect(await screen.findByText('b:loading')).toBeTruthy()
     act(() => fake.deliver('shops', [{ id: 's' }]))
     expect(screen.getByText('a:1')).toBeTruthy()
     expect(screen.getByText('b:1')).toBeTruthy()
     unmount()
-    expect(Object.values(fake.closed)).toEqual([1, 1, 1, 1, 1, 1, 1])
+    expect(Object.values(fake.closed)).toEqual([1, 1, 1, 1, 1, 1, 1, 1])
   })
 
   it('keeps its listeners open when a later render passes a new watchers object', () => {
     const fake = fakeWatchers()
     const { rerender } = render(<LiveCatalogueProvider db={db} watchers={fake.watchers}>{null}</LiveCatalogueProvider>)
     rerender(<LiveCatalogueProvider db={db} watchers={{ ...fake.watchers }}>{null}</LiveCatalogueProvider>)
-    expect(Object.values(fake.opened)).toEqual([1, 1, 1, 1, 1, 1, 1])
-    expect(Object.values(fake.closed)).toEqual([0, 0, 0, 0, 0, 0, 0])
+    expect(Object.values(fake.opened)).toEqual([1, 1, 1, 1, 1, 1, 1, 1])
+    expect(Object.values(fake.closed)).toEqual([0, 0, 0, 0, 0, 0, 0, 0])
   })
 })

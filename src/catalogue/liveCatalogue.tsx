@@ -1,6 +1,8 @@
 import { createContext, type ComponentChildren } from 'preact'
 import { useContext, useEffect, useState } from 'preact/hooks'
 import type { Firestore } from 'firebase/firestore'
+import type { catalogue } from 'data-platform'
+import { watchRecipeIngredientShop } from 'data-platform/client'
 import type { AisleRecord } from './aisles.ts'
 import type { CategoryRecord } from './categories.ts'
 import type { ItemRecord } from './items.ts'
@@ -22,6 +24,8 @@ interface CatalogueRecords {
   categories: CategoryRecord
   shops: ShopRecord
   stores: StoreRecord
+  /** The Household's Shop for Recipe Ingredients: no record while none is set or the one named is not live, otherwise the one Shop. */
+  recipeIngredientShop: catalogue.ShopId
   tags: TagRecord
   aisles: AisleRecord
   recipes: RecipeRecord
@@ -48,6 +52,12 @@ const realWatchers: CatalogueWatchers = {
   categories: watchCategories,
   shops: watchShops,
   stores: watchStores,
+  recipeIngredientShop: (db, callback) =>
+    watchRecipeIngredientShop(
+      db,
+      (shopId) => callback(shopId === undefined ? [] : [shopId]),
+      (error) => console.error('Could not watch the Shop for Recipe Ingredients', error),
+    ),
   tags: watchTags,
   aisles: watchAisles,
   recipes: watchRecipes,
