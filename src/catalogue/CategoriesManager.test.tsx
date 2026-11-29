@@ -334,6 +334,37 @@ describe('CategoriesManager', () => {
     expect(screen.getByText('Used by 4 Items, so it cannot be deleted.')).toBeVisible()
   })
 
+  it('says "1 Item" in the singular for a Category used once', () => {
+    renderWith([{ ...medicine, referenceCount: 1 }], [pharmacy])
+    openEditor('Medicine')
+
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveAccessibleDescription('Used by 1 Item, so it cannot be deleted.')
+  })
+
+  it('shows a failed default Shop change under the Shop picker, not the Name field', async () => {
+    changeCategoryDefaultShop.mockRejectedValue(new Error('Shop is gone'))
+    renderWith([medicine], [pharmacy, grocery])
+    openEditor('Medicine')
+
+    choose(screen.getByLabelText('Default Shop'), grocery.id)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.getByLabelText('Default Shop')).toHaveAccessibleDescription('Shop is gone'))
+    expect(screen.getByLabelText('Category name')).toBeValid()
+  })
+
+  it('shows a failed rename under the Name field', async () => {
+    renameCategory.mockRejectedValue(new Error('Name taken'))
+    renderWith([medicine], [pharmacy])
+    openEditor('Medicine')
+
+    fireEvent.input(screen.getByLabelText('Category name'), { target: { value: 'Other' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.getByLabelText('Category name')).toHaveAccessibleDescription('Name taken'))
+    expect(changeCategoryDefaultShop).not.toHaveBeenCalled()
+  })
+
   it('keeps Delete enabled, with no in-use note, for an unused Category', () => {
     renderWith([medicine], [pharmacy])
     openEditor('Medicine')
