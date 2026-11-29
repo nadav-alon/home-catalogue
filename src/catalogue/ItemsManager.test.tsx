@@ -1715,6 +1715,15 @@ describe('a scanned barcode', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Lookup refused')
   })
 
+  it('reports a failed deleted-Item lookup in the alert banner', async () => {
+    findDeletedItemByBarcode.mockRejectedValue(new Error('Deleted lookup refused'))
+    renderWith([], [medicine], [pharmacy])
+
+    scan()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Deleted lookup refused')
+  })
+
   it('falls back to a fixed message when the restore rejects with a non-Error', async () => {
     findDeletedItemByBarcode.mockResolvedValue(bandages)
     restoreItem.mockRejectedValue('nope')

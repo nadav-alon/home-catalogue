@@ -704,6 +704,27 @@ describe('a scanned barcode', () => {
     expect(screen.queryByRole('dialog', { name: 'Unknown barcode' })).not.toBeInTheDocument()
   })
 
+  it('reports a failed deleted-Item lookup instead of opening the chooser', async () => {
+    findDeletedItemByBarcode.mockRejectedValue(new Error('Deleted lookup refused'))
+    renderWith([{ ...bandages, barcodes: undefined }], [medicine], [pharmacy])
+
+    scan()
+
+    expect(await screen.findByText('Deleted lookup refused')).toHaveAttribute('role', 'alert')
+    expect(screen.queryByRole('dialog', { name: 'Unknown barcode' })).not.toBeInTheDocument()
+  })
+
+  it('clears a stale error when a new scan starts', async () => {
+    findBarcodeHolders.mockRejectedValueOnce(new Error('Could not look up the barcode'))
+    renderWith([{ ...bandages, barcodes: undefined }], [medicine], [pharmacy])
+    scan()
+    expect(await screen.findByText('Could not look up the barcode')).toBeInTheDocument()
+
+    scan()
+
+    await waitFor(() => expect(screen.queryByText('Could not look up the barcode')).not.toBeInTheDocument())
+  })
+
   it('reports a failed attach and keeps the chooser open', async () => {
     attachBarcode.mockRejectedValue(new Error('Could not add the barcode'))
     renderWith([{ ...bandages, barcodes: undefined }], [medicine], [pharmacy])
@@ -834,6 +855,18 @@ describe('a scanned barcode', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Restore refused')
     expect(screen.queryByText('Restored Bandages')).not.toBeInTheDocument()
+  })
+
+  it('falls back to a fixed message when the restore rejects with a non-Error', async () => {
+    findDeletedItemByBarcode.mockResolvedValue(bandages)
+    restoreItem.mockRejectedValue('nope')
+    renderWith([], [medicine], [pharmacy])
+    scan()
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
+
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
+
+    expect(await screen.findByText('Could not restore Bandages')).toHaveAttribute('role', 'alert')
   })
 
   it('confirms a restore with a snackbar', async () => {
