@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { core } from 'data-platform'
 import { matchesName, type BarcodeHolder, type ItemRecord } from '../catalogue/items.ts'
 import { Button } from 'household-ui/ui/Button.tsx'
+import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
@@ -23,17 +24,37 @@ export interface UnknownBarcodeChooserProps {
 
 /** What to do with a scanned Barcode no Item carries yet. */
 export function UnknownBarcodeChooser({ barcode, items, holders, onAttach, onNewItem, onClose }: UnknownBarcodeChooserProps) {
+  const [moving, setMoving] = useState<Moving>()
+  useEffect(() => {
+    if (barcode === undefined) setMoving(undefined)
+  }, [barcode])
+  const title = moving === undefined ? 'Unknown barcode' : 'Move barcode?'
   return (
-    <Dialog open={barcode !== undefined} title="Unknown barcode" class="unknown-barcode-dialog" onClose={onClose} closable>
-      {barcode !== undefined && <UnknownBarcodeChoice barcode={barcode} items={items} holders={holders} onAttach={onAttach} onNewItem={onNewItem} />}
+    <Dialog open={barcode !== undefined} title={title} class="unknown-barcode-dialog" onClose={onClose} closable>
+      {barcode !== undefined && (
+        <UnknownBarcodeChoice barcode={barcode} items={items} holders={holders} moving={moving} setMoving={setMoving} onAttach={onAttach} onNewItem={onNewItem} />
+      )}
     </Dialog>
   )
 }
 
-function UnknownBarcodeChoice({ barcode, items, holders, onAttach, onNewItem }: Omit<UnknownBarcodeChooserProps, 'onClose'> & { barcode: core.Barcode }) {
+/** A pending move: the Item the Barcode goes to (none for a new Item) and the Items it comes off. */
+interface Moving {
+  item: ItemRecord | undefined
+  from: readonly BarcodeHolder[]
+}
+
+function UnknownBarcodeChoice({
+  barcode,
+  items,
+  holders,
+  moving,
+  setMoving,
+  onAttach,
+  onNewItem,
+}: Omit<UnknownBarcodeChooserProps, 'onClose'> & { barcode: core.Barcode; moving: Moving | undefined; setMoving: (moving: Moving | undefined) => void }) {
   const [picking, setPicking] = useState(false)
   const [search, setSearch] = useState('')
-  const [moving, setMoving] = useState<{ item: ItemRecord | undefined; from: readonly BarcodeHolder[] }>()
   const searchRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (picking) searchRef.current?.querySelector('input')?.focus()
@@ -42,12 +63,15 @@ function UnknownBarcodeChoice({ barcode, items, holders, onAttach, onNewItem }: 
     return (
       <>
         <p>
-          {barcode} is on {moving.from.map((holder) => holder.name).join(', ')}. Move it to {moving.item?.name ?? 'a new Item'}?
+          {barcode} is on {moving.from.map((holder) => (items.some((item) => item.id === holder.id) ? holder.name : `the deleted Item ${holder.name}`)).join(', ')}. Move it to{' '}
+          {moving.item?.name ?? 'a new Item'}?
         </p>
-        <Button onClick={() => (moving.item === undefined ? onNewItem(moving.from) : onAttach(moving.item, moving.from))}>Move</Button>
-        <Button variant="text" onClick={() => setMoving(undefined)}>
-          Cancel
-        </Button>
+        <DialogActions>
+          <Button variant="text" onClick={() => setMoving(undefined)}>
+            Cancel
+          </Button>
+          <Button onClick={() => (moving.item === undefined ? onNewItem(moving.from) : onAttach(moving.item, moving.from))}>Move</Button>
+        </DialogActions>
       </>
     )
   }

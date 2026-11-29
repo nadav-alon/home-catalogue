@@ -920,12 +920,12 @@ describe('a scanned barcode', () => {
     await waitFor(() => expect(createItem).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ state: 'out' })))
   })
 
-  it('marks nothing when the chooser is cancelled', async () => {
+  it('marks nothing when the chooser is closed', async () => {
     renderWith([{ ...bandages, barcodes: undefined }], [medicine], [pharmacy])
     scan()
     const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
 
-    fireEvent.click(within(chooser).getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Close' }))
 
     expect(attachBarcode).not.toHaveBeenCalled()
     expect(setItemState).not.toHaveBeenCalled()

@@ -1927,8 +1927,31 @@ describe('a scanned barcode', () => {
     it('names the Item it is on and asks before moving it', async () => {
       const { chooser } = await pickTape()
 
-      expect(chooser).toHaveTextContent('4006381333931 is on Old tape. Move it to Tape?')
+      expect(chooser).toHaveTextContent('4006381333931 is on the deleted Item Old tape. Move it to Tape?')
       expect(attachBarcode).not.toHaveBeenCalled()
+    })
+
+    it('names a live holder by its name alone', async () => {
+      const tape: ItemRecord = { ...bandages, id: core.itemId('tape'), name: 'Tape' }
+      const liveTape: ItemRecord = { ...bandages, id: oldTape.id, name: oldTape.name }
+      findBarcodeHolders.mockResolvedValue([oldTape])
+      renderWith([bandages, tape, liveTape], [medicine], [pharmacy])
+      scan()
+      const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
+      fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+      fireEvent.click(within(chooser).getByRole('button', { name: 'Tape' }))
+
+      expect(chooser).toHaveTextContent('4006381333931 is on Old tape. Move it to Tape?')
+      expect(chooser).not.toHaveTextContent('deleted Item')
+    })
+
+    it('titles the step "Move barcode?" and ends its actions row with Move', async () => {
+      const { chooser } = await pickTape()
+
+      expect(screen.getByRole('dialog', { name: 'Move barcode?' })).toBe(chooser)
+      const actions = chooser.querySelector('.ui-dialog-actions')
+      expect(actions).not.toBeNull()
+      expect(within(actions as HTMLElement).getAllByRole('button').map((button) => button.textContent)).toEqual(['Cancel', 'Move'])
     })
 
     it('moves it off that Item when confirmed', async () => {
@@ -1946,7 +1969,7 @@ describe('a scanned barcode', () => {
       const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
 
       fireEvent.click(within(chooser).getByRole('button', { name: 'New Item' }))
-      expect(chooser).toHaveTextContent('4006381333931 is on Old tape. Move it to a new Item?')
+      expect(chooser).toHaveTextContent('4006381333931 is on the deleted Item Old tape. Move it to a new Item?')
       expect(screen.queryByRole('dialog', { name: 'Add Item' })).not.toBeInTheDocument()
       fireEvent.click(within(chooser).getByRole('button', { name: 'Move' }))
 
