@@ -123,11 +123,11 @@ describe('CalendarExport', () => {
     expect(buttons.map((button) => button.textContent)).toEqual(['Cancel', 'Export'])
   })
 
-  it('renders the date input in the TextField style at a 48px touch height', () => {
+  it('renders the date input in the TextField style at a 56px touch height', () => {
     renderWith([outBandages], [medicine], [pharmacy])
 
     expect(screen.getByLabelText('Date')).toHaveClass('ui-field__control')
-    expect(read(fileURLToPath(import.meta.resolve('household-ui/ui/Field.css')))).toMatch(/\.ui-field__control\s*{[^}]*min-height: 3rem/)
+    expect(read(fileURLToPath(import.meta.resolve('household-ui/ui/Field.css')))).toMatch(/\.ui-field__control\s*{[^}]*min-height: 3.5rem/)
   })
 
   it('closes from the title-row Close icon', () => {
