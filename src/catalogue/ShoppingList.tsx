@@ -36,7 +36,7 @@ export interface ShoppingListProps {
   db: Firestore
 }
 
-/** The Shopping list: reads the live catalogue from the store above the router and opens no listener of its own; `db` is for writes. */
+/** The Shopping list: reads the live catalogue from the live catalogue mounted above the router and opens no listener of its own; `db` is for writes. */
 export function ShoppingList({ db }: ShoppingListProps) {
   const catalogueNow = useCatalogue()
   const { records: categories, loaded: categoriesLoaded } = catalogueNow.categories

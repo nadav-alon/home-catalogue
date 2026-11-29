@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue, core, recipes as recipesApi } from 'data-platform'
 import { ShoppingList } from './ShoppingList.tsx'
-import { LiveCatalogueProvider, realWatchers } from './liveCatalogue.tsx'
+import { LiveCatalogueProvider, realWatchers, type CatalogueWatchers } from './liveCatalogue.tsx'
 import { choose } from '../testing/select.ts'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { SnackbarHost, resetSnackbar } from 'household-ui/ui/Snackbar.tsx'
@@ -89,10 +89,16 @@ let recipes: FakeRecipes
 
 const fakeDb = { name: 'fake-db' } as unknown as Firestore
 
-/** The Shopping list under the catalogue store it reads from, with the mocked listeners and the fake Recipes behind it. */
-function ShoppingListOnStore() {
+/** The real watchers, with Recipes behind the fake. */
+const testWatchers: CatalogueWatchers = {
+  ...realWatchers,
+  recipes: (db, callback) => recipes.watch(db, callback),
+}
+
+/** The Shopping list under the live catalogue it reads from, with the mocked listeners and the fake Recipes behind it. */
+function ShoppingListOnLiveCatalogue() {
   return (
-    <LiveCatalogueProvider db={fakeDb} watchers={{ ...realWatchers, recipes: (db, callback) => recipes.watch(db, callback) }}>
+    <LiveCatalogueProvider db={fakeDb} watchers={testWatchers}>
       <ShoppingList db={fakeDb} />
     </LiveCatalogueProvider>
   )
@@ -150,7 +156,7 @@ function renderWith(items: ItemRecord[], categories: CategoryRecord[], shops: Sh
   })
   return render(
     <TopAppBar title="Shopping list">
-      <ShoppingListOnStore />
+      <ShoppingListOnLiveCatalogue />
     </TopAppBar>,
   )
 }
@@ -276,7 +282,7 @@ describe('ShoppingList', () => {
     watchItems.mockReturnValue(vi.fn())
     watchCategories.mockReturnValue(vi.fn())
     watchShops.mockReturnValue(vi.fn())
-    render(<ShoppingListOnStore />)
+    render(<ShoppingListOnLiveCatalogue />)
 
     expect(screen.queryByRole('heading', { name: 'You have enough of everything' })).toBeNull()
   })
@@ -410,7 +416,7 @@ describe('ShoppingList', () => {
       cb([pharmacy])
       return vi.fn()
     })
-    render(<ShoppingListOnStore />)
+    render(<ShoppingListOnLiveCatalogue />)
 
     expect(screen.queryByText('Bandages')).not.toBeInTheDocument()
 
@@ -504,7 +510,7 @@ describe('ticking an Item', () => {
         cb([pharmacy])
         return vi.fn()
       })
-      render(<ShoppingListOnStore />)
+      render(<ShoppingListOnLiveCatalogue />)
       render(<SnackbarHost />)
 
       fireEvent.click(screen.getByRole('checkbox', { name: /Bandages/ }))
@@ -617,7 +623,7 @@ describe('a scanned barcode', () => {
     watchShops.mockReturnValue(vi.fn())
     render(
       <TopAppBar title="Shopping list">
-        <ShoppingListOnStore />
+        <ShoppingListOnLiveCatalogue />
       </TopAppBar>,
     )
 
@@ -850,7 +856,7 @@ describe('a scanned barcode', () => {
     watchShops.mockReturnValue(vi.fn())
     render(
       <TopAppBar title="Shopping list">
-        <ShoppingListOnStore />
+        <ShoppingListOnLiveCatalogue />
         <SnackbarHost />
       </TopAppBar>,
     )
@@ -1562,7 +1568,7 @@ describe('ShoppingList empty state', () => {
   })
 })
 
-describe('ShoppingList reading the catalogue store', () => {
+describe('ShoppingList reading the live catalogue', () => {
   it('opens no listener of its own, and shows its data at once on a return from another route', () => {
     watchItems.mockImplementation((_db: unknown, cb: (items: ItemRecord[]) => void) => {
       cb([{ ...bandages, state: 'out' }])
@@ -1576,25 +1582,26 @@ describe('ShoppingList reading the catalogue store', () => {
       cb([pharmacy])
       return vi.fn()
     })
-    const listeners = [watchItems, watchCategories, watchShops, watchTags, watchAisles, watchStores, watchRecipeIngredientShop]
+    const watchRecipes = vi.spyOn(recipes, 'watch')
+    const listeners = [watchItems, watchCategories, watchShops, watchTags, watchAisles, watchStores, watchRecipeIngredientShop, watchRecipes]
     const opened = () => listeners.map((listener) => listener.mock.calls.length)
     function Routes({ route }: { route: 'list' | 'elsewhere' }) {
       return (
-        <LiveCatalogueProvider db={fakeDb} watchers={{ ...realWatchers, recipes: (db, callback) => recipes.watch(db, callback) }}>
+        <LiveCatalogueProvider db={fakeDb} watchers={testWatchers}>
           {route === 'list' ? <ShoppingList db={fakeDb} /> : <p>Elsewhere</p>}
         </LiveCatalogueProvider>
       )
     }
 
     const { rerender } = render(<Routes route="elsewhere" />)
-    const openedByStore = opened()
+    const openedByLiveCatalogue = opened()
     rerender(<Routes route="list" />)
-    expect(opened()).toEqual(openedByStore)
+    expect(opened()).toEqual(openedByLiveCatalogue)
     expect(screen.queryByText('Bandages')).toBeInTheDocument()
 
     rerender(<Routes route="elsewhere" />)
     rerender(<Routes route="list" />)
-    expect(opened()).toEqual(openedByStore)
+    expect(opened()).toEqual(openedByLiveCatalogue)
     expect(screen.queryByText('Bandages')).toBeInTheDocument()
   })
 })

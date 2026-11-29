@@ -56,6 +56,7 @@ export const realWatchers: CatalogueWatchers = {
     watchRecipeIngredientShop(
       db,
       (shopId) => callback(shopId === undefined ? [] : [shopId]),
+      // TODO[#1004]: report this failure through the live catalogue so the Shopping list can show it again
       (error) => console.error('Could not watch the Shop for Recipe Ingredients', error),
     ),
   tags: watchTags,
