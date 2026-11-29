@@ -39,6 +39,11 @@ export interface CarriedBarcode {
 /** An Item that carries a Barcode, live or soft-deleted: all a move needs to name it and to take the Barcode off it. */
 export type BarcodeHolder = Pick<ItemRecord, 'id' | 'name'>
 
+/** How to name `holder` in a sentence: by its name when it is among the live `items`, else as a deleted Item. */
+export function describeHolder(items: readonly { id: string }[], holder: BarcodeHolder): string {
+  return items.some((item) => item.id === holder.id) ? holder.name : `the deleted Item ${holder.name}`
+}
+
 /** Whether `text` contains `search`, ignoring case and surrounding whitespace; every text contains an empty search. */
 function containsSearch(text: string, search: string): boolean {
   return text.toLowerCase().includes(search.trim().toLowerCase())

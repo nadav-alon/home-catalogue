@@ -1869,7 +1869,7 @@ describe('a scanned barcode', () => {
 
     fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
     const search = within(chooser).getByRole('searchbox', { name: 'Find an Item' })
-    await waitFor(() => expect(search).toHaveFocus())
+    expect(search).toHaveAttribute('autofocus') // jsdom does not act on autofocus of an inserted element
     fireEvent.input(search, { target: { value: 'ban' } })
     fireEvent.click(within(chooser).getByRole('button', { name: 'Back' }))
 

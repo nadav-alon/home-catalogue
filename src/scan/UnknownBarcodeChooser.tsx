@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import type { core } from 'data-platform'
-import { matchesName, type BarcodeHolder, type ItemRecord } from '../catalogue/items.ts'
+import { describeHolder, matchesName, type BarcodeHolder, type ItemRecord } from '../catalogue/items.ts'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
@@ -55,15 +55,11 @@ function UnknownBarcodeChoice({
 }: Omit<UnknownBarcodeChooserProps, 'onClose'> & { barcode: core.Barcode; moving: Moving | undefined; setMoving: (moving: Moving | undefined) => void }) {
   const [picking, setPicking] = useState(false)
   const [search, setSearch] = useState('')
-  const searchRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (picking) searchRef.current?.querySelector('input')?.focus()
-  }, [picking])
   if (moving !== undefined) {
     return (
       <>
         <p>
-          {barcode} is on {moving.from.map((holder) => (items.some((item) => item.id === holder.id) ? holder.name : `the deleted Item ${holder.name}`)).join(', ')}. Move it to{' '}
+          {barcode} is on {moving.from.map((holder) => describeHolder(items, holder)).join(', ')}. Move it to{' '}
           {moving.item?.name ?? 'a new Item'}?
         </p>
         <DialogActions>
@@ -87,8 +83,8 @@ function UnknownBarcodeChoice({
         </div>
       ) : (
         <>
-          <div class="unknown-barcode-dialog__search" ref={searchRef}>
-            <TextField type="search" label="Find an Item" value={search} onInput={(event) => setSearch(event.currentTarget.value)} />
+          <div class="unknown-barcode-dialog__search">
+            <TextField autoFocus type="search" label="Find an Item" value={search} onInput={(event) => setSearch(event.currentTarget.value)} />
           </div>
           <ul class="unknown-barcode-dialog__list">
             {items
