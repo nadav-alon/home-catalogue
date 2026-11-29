@@ -1,3 +1,9 @@
+/* The kit's shell tokens are 0px until the app sets them; while this nav is mounted, the bar's height or the rail's width is its size and the other stays 0. */
+:root:has(.shell-nav) {
+  --shell-bar-height: calc(var(--shell-navigation-size) + env(safe-area-inset-bottom, 0px));
+  --shell-rail-width: 0px;
+}
+
 .shell-nav {
   position: fixed;
   z-index: 1;
@@ -43,6 +49,11 @@
 }
 
 @media (min-width: 600px) {
+  :root:has(.shell-nav) {
+    --shell-bar-height: 0px;
+    --shell-rail-width: var(--shell-navigation-size);
+  }
+
   .shell-nav {
     top: 0;
     right: auto;

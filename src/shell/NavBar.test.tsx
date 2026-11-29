@@ -45,6 +45,13 @@ describe('NavBar', () => {
     expect(css).toMatch(/\.shell-nav\s*{[^}]*position:\s*fixed;[^}]*bottom:\s*0/)
   })
 
+  it('sets the shell tokens the kit leaves at 0px: the bar height below 600px, the rail width from 600px', () => {
+    const css = read('src/shell/NavBar.css')
+    const start = css.indexOf('@media (min-width: 600px)')
+    expect(css.slice(0, start)).toMatch(/:root:has\(\.shell-nav\)\s*{[^}]*--shell-bar-height:\s*calc\(var\(--shell-navigation-size\)/)
+    expect(css.slice(start)).toMatch(/:root:has\(\.shell-nav\)\s*{[^}]*--shell-rail-width:\s*var\(--shell-navigation-size\)/)
+  })
+
   it('does not let rail labels wrap', () => {
     const css = read('src/shell/NavBar.css')
     const start = css.indexOf('@media (min-width: 600px)')
