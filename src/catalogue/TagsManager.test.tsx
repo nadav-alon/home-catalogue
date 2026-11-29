@@ -97,6 +97,12 @@ describe('TagsManager', () => {
       expect(screen.getByText('Organic')).toBeInTheDocument()
     })
 
+    it('focuses the Name field when Add Tag opens', () => {
+      renderWith([sweet])
+      fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
+      expect(document.activeElement).toBe(screen.getByLabelText('New Tag name'))
+    })
+
     it('refuses a duplicate name in any case or spacing, writing nothing', () => {
       renderWith([sweet])
       fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
