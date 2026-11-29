@@ -17,9 +17,8 @@ npm ci
 npm run dev
 ```
 
-To try the app against a local Household with seeded data, run `npm run ux -- --scenario <name>`
-(default `owner-with-items`); it needs Java on the PATH and serves
-`http://127.0.0.1:5183/home-catalogue/`.
+To try the app against a local Household with seeded data, run `npm run ux -- --scenario <name>`;
+see the UX mode section of [AGENTS.md](AGENTS.md) for the scenarios, ports and prerequisites.
 
 ## Test
 
