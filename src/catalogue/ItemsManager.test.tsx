@@ -1935,6 +1935,44 @@ describe('a scanned barcode', () => {
     await waitFor(() => expect(chooser).not.toHaveAttribute('open'))
   })
 
+  it('reports a failed attach in the alert banner and keeps the chooser open', async () => {
+    attachBarcode.mockRejectedValue(new Error('Could not add the barcode'))
+    renderWith([bandages], [medicine], [pharmacy])
+    scan()
+    const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
+
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    fireEvent.click(within(chooser).getByText('Bandages'))
+
+    expect(await screen.findByText('Could not add the barcode')).toHaveAttribute('role', 'alert')
+    expect(chooser).toHaveAttribute('open')
+    expect(window.location.hash).toBe('')
+  })
+
+  it('tells the Member the lists are still loading when Restore is pressed before Categories and Shops load', async () => {
+    findDeletedItemByBarcode.mockResolvedValue(bandages)
+    watchItems.mockImplementation((_db: unknown, cb: (items: ItemRecord[]) => void) => {
+      cb([])
+      return vi.fn()
+    })
+    watchCategories.mockReturnValue(vi.fn())
+    watchShops.mockReturnValue(vi.fn())
+    render(
+      <TopAppBar title="Items">
+        <ItemsManager db={fakeDb} />
+        <SnackbarHost />
+      </TopAppBar>,
+    )
+    scan()
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
+
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
+
+    expect(await screen.findByText('Categories and Shops are still loading, try again in a moment')).toBeInTheDocument()
+    expect(offer).toHaveAttribute('open')
+    expect(restoreItem).not.toHaveBeenCalled()
+  })
+
   describe('a barcode still on another Item', () => {
     const oldTape = { id: core.itemId('old-tape'), name: 'Old tape' }
 

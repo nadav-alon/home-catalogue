@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks'
 import type { Firestore } from 'firebase/firestore'
 import type { core } from 'data-platform'
 import { setIngredientBought } from 'data-platform/client'
-import { attachBarcode, createItem, findBarcodeHolders, findDeletedItemByBarcode, isLiveReference, itemsWithBarcode, restoreItem, restoreItemWithEdit, setItemState, type BarcodeHolder, type CarriedBarcode, type ItemRecord } from './items.ts'
+import { createItem, restoreItemWithEdit, setItemState, type CarriedBarcode, type ItemRecord } from './items.ts'
 import { createCategory } from './categories.ts'
 import { createAisle } from './aisles.ts'
 import { aisleSections, getChosenStoreIds, getSortByAisle, saveChosenStoreIds, saveSortByAisle, storesOfShop, storesToSortBy, withUnplacedExtras } from './aisleSort.ts'
@@ -14,6 +14,7 @@ import { AlertBanner } from './AlertBanner.tsx'
 import { ItemDialog } from './ItemDialog.tsx'
 import { RestoreDeletedItemOffer } from '../scan/RestoreDeletedItemOffer.tsx'
 import { UnknownBarcodeChooser } from '../scan/UnknownBarcodeChooser.tsx'
+import { useScanFlow } from '../scan/useScanFlow.ts'
 import { ScanEntry } from '../scan/ScanEntry.tsx'
 import { CalendarExport } from '../export/CalendarExport.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
@@ -56,12 +57,6 @@ export function ShoppingList({ db }: ShoppingListProps) {
   const selectedRecipeId = useRecipeFilter()
   const [error, setError] = useState<string | null>(null)
 
-  /** Set by a scan made before the Items arrived; shown only while they are still loading. */
-  const [scanWaiting, setScanWaiting] = useState(false)
-  /** The scanned Barcode no live Item carries, and the Items it still sits on, while the Member chooses what to do with it. */
-  const [unknownBarcode, setUnknownBarcode] = useState<{ barcode: core.Barcode; holders: BarcodeHolder[] }>()
-  /** The deleted Item a scanned Barcode belongs to, and that Barcode, while the Member is deciding whether to bring it back. */
-  const [deletedMatch, setDeletedMatch] = useState<{ item: ItemRecord; barcode: core.Barcode }>()
   /** The deleted Item whose Category or Shop is gone, while the Member picks live ones to restore it with. */
   const [itemToRestore, setItemToRestore] = useState<ItemRecord>()
   /** The Barcode a new Item carries from the start, while the Item dialog is open. */
@@ -103,72 +98,26 @@ export function ShoppingList({ db }: ShoppingListProps) {
   }
 
   /** A scanned Barcode sits on at most one Item; it is set `enough` whether or not it is on the Shopping list. */
-  function handleScan(barcode: core.Barcode) {
-    if (items === null) {
-      setScanWaiting(true)
-      return
-    }
-    setScanWaiting(false)
-    const [item] = itemsWithBarcode(items, barcode)
-    if (item?.state === 'enough') return showSnackbar({ text: `${item.name} is already enough` })
-    if (item !== undefined) return handleTick(item)
-    void lookUpUnknown(items, barcode)
-  }
-
-  async function lookUpUnknown(liveItems: readonly ItemRecord[], barcode: core.Barcode) {
-    try {
-      const deleted = await findDeletedItemByBarcode(db, barcode)
-      if (deleted !== undefined) return setDeletedMatch({ item: deleted, barcode })
-    } catch (err) {
-      return setError(err instanceof Error ? err.message : 'Could not look up the barcode')
-    }
-    await openChooser(liveItems, barcode)
-  }
-
-  async function openChooser(liveItems: readonly ItemRecord[], barcode: core.Barcode) {
-    try {
-      setUnknownBarcode({ barcode, holders: await findBarcodeHolders(db, liveItems, barcode) })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not look up the barcode')
-    }
-  }
-
-  async function handleRestore(item: ItemRecord) {
-    // Until both lists have loaded, a Category or Shop cannot be told from a deleted one; the offer stays open.
-    if (!categoriesLoaded || !shopsLoaded) {
-      return showSnackbar({ text: 'Categories and Shops are still loading, try again in a moment' })
-    }
-    setDeletedMatch(undefined)
-    if (!isLiveReference(categories, item.categoryId) || !isLiveReference(shops, item.shopId)) return setItemToRestore(item)
-    try {
-      await restoreItem(db, item, categories, shops)
-      setError(null)
-      showSnackbar({ text: `Restored ${item.name}` })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not restore the Item')
-    }
-  }
-
-  async function handleDeclineRestore() {
-    if (deletedMatch === undefined) return
-    const { barcode } = deletedMatch
-    setDeletedMatch(undefined)
-    await openChooser(items ?? [], barcode)
-  }
-
-  /** Attaching sets the picked Item `enough` with Undo, unless it already is; Undo reverts the State, not the attach. */
-  async function handleAttach(item: ItemRecord, holders: readonly BarcodeHolder[]) {
-    if (unknownBarcode === undefined) return
-    try {
-      await attachBarcode(db, item, unknownBarcode.barcode, holders)
-      setUnknownBarcode(undefined)
-      setError(null)
+  const scanFlow = useScanFlow({
+    db,
+    items: items ?? undefined,
+    categories,
+    shops,
+    listsLoaded: categoriesLoaded && shopsLoaded,
+    onError: setError,
+    onKnown: ([item]) => {
+      if (item.state === 'enough') showSnackbar({ text: `${item.name} is already enough` })
+      else handleTick(item)
+    },
+    onRestored: (item) => showSnackbar({ text: `Restored ${item.name}` }),
+    onRestoreNeedsEdit: setItemToRestore,
+    // Attaching sets the picked Item `enough` with Undo, unless it already is; Undo reverts the State, not the attach.
+    onAttached: (item) => {
       if (item.state === 'enough') showSnackbar({ text: `Added barcode to ${item.name}` })
       else handleTick(item, `Added barcode to ${item.name} and marked it enough`)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add the barcode')
-    }
-  }
+    },
+    onNewItem: setNewItemBarcode,
+  })
 
   function handleToggleSortByAisle(on: boolean) {
     setSortByAisle(on)
@@ -198,13 +147,13 @@ export function ShoppingList({ db }: ShoppingListProps) {
       <div class="shopping-list__sort">
         <FilterChip label="Sort by aisle" selected={sortByAisle} onToggle={() => handleToggleSortByAisle(!sortByAisle)} />
       </div>
-      <ScanEntry onScan={handleScan} />
+      <ScanEntry onScan={scanFlow.scan} />
       <RecipeFilter recipes={recipesOnList(allGroups, recipes ?? [], recipesByItem, selectedRecipe?.id)} selectedId={selectedRecipe?.id} onChange={setRecipeFilter} />
       <AlertBanner items={items ?? []} />
       {/* Export ignores the Recipe filter. */}
       <CalendarExport groups={allGroups} recipesByItem={recipesByItem} />
       {error !== null && <p role="alert">{error}</p>}
-      {scanWaiting && items === null && <p role="status">Items are still loading, scan again in a moment</p>}
+      {scanFlow.waiting && <p role="status">Items are still loading, scan again in a moment</p>}
       {items !== null && recipes !== null && groups.length === 0 &&
         (selectedRecipe !== undefined ? (
           <p>Nothing on the list is for {selectedRecipe.title}.</p>
@@ -261,18 +210,8 @@ export function ShoppingList({ db }: ShoppingListProps) {
           </div>
         )
       })}
-      <RestoreDeletedItemOffer item={deletedMatch?.item} onRestore={(item) => void handleRestore(item)} onDecline={() => void handleDeclineRestore()} />
-      <UnknownBarcodeChooser
-        barcode={unknownBarcode?.barcode}
-        items={items ?? []}
-        holders={unknownBarcode?.holders ?? []}
-        onAttach={(item, from) => void handleAttach(item, from)}
-        onNewItem={(from) => {
-          if (unknownBarcode !== undefined) setNewItemBarcode({ value: unknownBarcode.barcode, movedOff: from })
-          setUnknownBarcode(undefined)
-        }}
-        onClose={() => setUnknownBarcode(undefined)}
-      />
+      <RestoreDeletedItemOffer {...scanFlow.offer} />
+      <UnknownBarcodeChooser {...scanFlow.chooser} />
       <ItemDialog
         open={newItemBarcode !== undefined}
         barcode={newItemBarcode?.value}
