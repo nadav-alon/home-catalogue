@@ -23,6 +23,8 @@ import { resetPendingPop } from 'household-ui/ui/pendingPop.ts'
 import { declaration, mediaBlock, outsideMediaBlock, tokenUsage } from '../testing/css.ts'
 import { stubModalDialog } from '../testing/dialog.ts'
 
+const sheet = 'src/catalogue/ItemsManager.css'
+
 const leaveTo = vi.fn()
 vi.mock('../ui/useRoute.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../ui/useRoute.ts')>()),
@@ -328,10 +330,17 @@ describe('ItemsManager', () => {
     expect(screen.getByText('the waterproof ones · essential')).toBeInTheDocument()
   })
 
-  it('stacks the State control under the name on Item rows', () => {
+  it('lets an Item row wrap its State control instead of forcing it under the name', () => {
     renderWith([bandages], [medicine], [pharmacy])
 
-    expect(screen.getByRole('listitem')).toHaveClass('ui-list-row--stack-trailing')
+    expect(screen.getByRole('listitem')).not.toHaveClass('ui-list-row--stack-trailing')
+    expect(screen.getByRole('listitem').closest('.item-group__items')).not.toBeNull()
+    expect(declaration(sheet, '.item-group__items .ui-list-row', 'flex-wrap')).toBe('wrap')
+    expect(declaration(sheet, '.item-group__items .ui-list-row__text', 'flex')).toBe('1 0 auto')
+    expect(declaration(sheet, '.item-group__items .ui-list-row__text', 'max-width')).toBe('100%')
+    expect(declaration(sheet, '.item-group__items .ui-list-row__supporting', 'width')).toBe('0')
+    expect(declaration(sheet, '.item-group__items .ui-list-row__supporting', 'min-width')).toBe('100%')
+    expect(declaration(sheet, '.item-group__items .ui-list-row__headline', 'overflow-wrap')).toBe('anywhere')
   })
 
   it('has no inline edit form on a row', () => {
@@ -2861,8 +2870,6 @@ describe('the ItemsManager filter block', () => {
   })
 
   describe('the filter rows stylesheet', () => {
-    const sheet = 'src/catalogue/ItemsManager.css'
-
     it('puts 8dp between rows and 8dp above and below the block', () => {
       expect(declaration(sheet, '.items-manager__filters', 'gap')).toBe('var(--md-sys-spacing-2)')
       expect(declaration(sheet, '.items-manager__filters', 'padding-block')).toBe('var(--md-sys-spacing-2)')
@@ -3221,7 +3228,6 @@ describe('ItemsManager Recipe filter', () => {
   })
 
   describe('the unlinked Ingredients banner stylesheet', () => {
-    const sheet = 'src/catalogue/ItemsManager.css'
     const banner = '.items-manager__unlinked'
 
     it('sits on a container role with its on-colour and a shape corner', () => {
