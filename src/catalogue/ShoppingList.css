@@ -25,7 +25,7 @@
   gap: var(--md-sys-spacing-4);
 }
 
-/* Clear of the controls and the banner around it. */
+/* 8dp above the chip, clear of the screen header, and 8dp below it, clear of the scan entry that follows. */
 .shopping-list__sort {
-  margin-block-end: var(--md-sys-spacing-2);
+  margin-block: var(--md-sys-spacing-2);
 }

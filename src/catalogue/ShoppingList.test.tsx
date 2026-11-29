@@ -1470,8 +1470,8 @@ describe('ShoppingList "for <Recipe>" chip style', () => {
 describe('ShoppingList Sort by aisle chip', () => {
   const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
 
-  it('keeps 8dp between the chip and the banner below it', () => {
-    expect(css).toMatch(/\.shopping-list__sort\s*{[^}]*margin-block-end: var\(--md-sys-spacing-2\)/)
+  it('keeps 8dp above the chip and 8dp below it, before the scan entry', () => {
+    expect(css).toMatch(/\.shopping-list__sort\s*{[^}]*margin-block: var\(--md-sys-spacing-2\)/)
   })
 
   it('is a pressed-state button, not a native checkbox', () => {
