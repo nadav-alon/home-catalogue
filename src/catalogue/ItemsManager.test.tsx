@@ -20,7 +20,7 @@ import { choose } from '../testing/select.ts'
 import { nextTask } from '../testing/nextTask.ts'
 import { dialogField, saveNewItem } from '../testing/saveItem.ts'
 import { resetPendingPop } from 'household-ui/ui/pendingPop.ts'
-import { declaration, mediaBlock, outsideMediaBlock, read, tokenUsage } from '../testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock, tokenUsage } from '../testing/css.ts'
 import { stubModalDialog } from '../testing/dialog.ts'
 
 const sheet = 'src/catalogue/ItemsManager.css'
