@@ -78,6 +78,8 @@ export interface CatalogueStore {
 export function createCatalogueStore(db: Firestore, watchers: CatalogueWatchers = realWatchers): CatalogueStore {
   let snapshot = EMPTY
   let unwatchers: (() => void)[] | null = null
+  /** Identifies the current open, so a delivery queued before `close()` is dropped. */
+  let current: object | null = null
   const listeners = new Set<() => void>()
 
   const publish = (next: CatalogueSnapshot) => {
@@ -88,9 +90,12 @@ export function createCatalogueStore(db: Firestore, watchers: CatalogueWatchers 
   return {
     open() {
       if (unwatchers !== null) return
+      const token = {}
+      current = token
       unwatchers = COLLECTIONS.map((name) => {
         const watch = watchers[name] as Watch<unknown>
         return watch(db, (records) => {
+          if (current !== token) return
           publish({ ...snapshot, [name]: { records, loaded: true } })
         })
       })
@@ -99,6 +104,7 @@ export function createCatalogueStore(db: Firestore, watchers: CatalogueWatchers 
       if (unwatchers === null) return
       for (const unwatch of unwatchers) unwatch()
       unwatchers = null
+      current = null
       publish(EMPTY)
     },
     getSnapshot: () => snapshot,

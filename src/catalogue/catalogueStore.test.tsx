@@ -61,6 +61,15 @@ describe('createCatalogueStore', () => {
     store.close()
     expect(Object.values(fake.closed)).toEqual([1, 1, 1, 1, 1, 1])
   })
+
+  it('ignores a delivery that arrives after close', () => {
+    const fake = fakeWatchers()
+    const store = createCatalogueStore(db, fake.watchers)
+    store.open()
+    store.close()
+    fake.deliver('items', [{ id: 'late' }])
+    expect(store.getSnapshot().items).toEqual({ records: [], loaded: false })
+  })
 })
 
 describe('CatalogueStoreProvider', () => {
