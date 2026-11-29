@@ -50,12 +50,19 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
   // When `meta/household` fails its schema no Member is flagged Owner, so the real Owner sees none of the Owner's controls.
   const viewerIsOwner = members.some((member) => member.isOwner && member.uid === viewerUid)
 
+  const [revoking, setRevoking] = useState<core.Email | null>(null)
   const [removing, setRemoving] = useState<MemberRecord | null>(null)
 
   /** The row disappears when the Members watch reports the deletion, not on click. */
   function handleRemove(member: MemberRecord) {
     setRemoving(null)
     removeMember(db, member.uid).catch((err: unknown) => reportFailure(`Could not remove ${member.email}`, err))
+  }
+
+  function handleRevoke(email: core.Email) {
+    setRevoking(null)
+    if (qrInviteEmail === email) setQrInviteEmail(null)
+    void revokeInvite(db, email).then(() => showSnackbar({ text: `Revoked invite for ${email}` }))
   }
 
   useEffect(() => watchMembers(db, setMembers), [db])
@@ -113,10 +120,7 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
                         variant="text"
                         destructive
                         aria-label={`Revoke invite for ${email}`}
-                        onClick={() => {
-                          if (qrInviteEmail === email) setQrInviteEmail(null)
-                          void revokeInvite(db, email).then(() => showSnackbar({ text: `Revoked invite for ${email}` }))
-                        }}
+                        onClick={() => setRevoking(email)}
                       >
                         Revoke
                       </Button>
@@ -138,6 +142,25 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
               </Button>
               <Button destructive onClick={() => handleRemove(removing)}>
                 Remove
+              </Button>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
+      <Dialog
+        open={revoking !== null}
+        title={revoking === null ? 'Revoke invite?' : `Revoke the invite for ${revoking}?`}
+        onClose={() => setRevoking(null)}
+      >
+        {revoking !== null && (
+          <>
+            <p>The invite link stops working.</p>
+            <DialogActions>
+              <Button variant="text" onClick={() => setRevoking(null)}>
+                Cancel
+              </Button>
+              <Button destructive onClick={() => handleRevoke(revoking)}>
+                Revoke
               </Button>
             </DialogActions>
           </>
