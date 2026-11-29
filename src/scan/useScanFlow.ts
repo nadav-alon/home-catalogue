@@ -38,13 +38,14 @@ export interface ScanFlow {
   /** Props for `RestoreDeletedItemOffer`. */
   offer: RestoreDeletedItemOfferProps
   /** Props for `UnknownBarcodeChooser`. */
-  chooser: Omit<UnknownBarcodeChooserProps, 'items'> & { items: readonly ItemRecord[] }
+  chooser: UnknownBarcodeChooserProps
 }
 
 /**
  * The scan flow Items and the Shopping list share: look the Barcode up, offer to restore a deleted Item that carries it,
  * otherwise let the Member attach it to an Item or add a new one. What happens to the result is the caller's: it is given
- * as callbacks. Failures are reported through `onError`.
+ * as callbacks. Failures are reported through `onError`; the one message the hook shows itself is the
+ * restore-while-Categories-and-Shops-load snackbar.
  */
 export function useScanFlow({ db, items, categories, shops, listsLoaded, onError, onKnown, onRestored, onRestoreNeedsEdit, onAttached, onNewItem }: ScanFlowOptions): ScanFlow {
   const [scanWaiting, setScanWaiting] = useState(false)
@@ -53,11 +54,15 @@ export function useScanFlow({ db, items, categories, shops, listsLoaded, onError
   /** The deleted Item a scanned Barcode belongs to, and that Barcode, while the Member is deciding whether to bring it back. */
   const [deletedMatch, setDeletedMatch] = useState<{ item: ItemRecord; barcode: core.Barcode }>()
 
+  function reportFailure(err: unknown, fallback: string) {
+    onError(err instanceof Error ? err.message : fallback)
+  }
+
   async function openChooser(liveItems: readonly ItemRecord[], barcode: core.Barcode) {
     try {
       setUnknown({ barcode, holders: await findBarcodeHolders(db, liveItems, barcode) })
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Could not look up the barcode')
+      reportFailure(err, 'Could not look up the barcode')
     }
   }
 
@@ -66,7 +71,7 @@ export function useScanFlow({ db, items, categories, shops, listsLoaded, onError
       const deleted = await findDeletedItemByBarcode(db, barcode)
       if (deleted !== undefined) return setDeletedMatch({ item: deleted, barcode })
     } catch (err) {
-      return onError(err instanceof Error ? err.message : 'Could not look up the barcode')
+      return reportFailure(err, 'Could not look up the barcode')
     }
     await openChooser(liveItems, barcode)
   }
@@ -91,7 +96,7 @@ export function useScanFlow({ db, items, categories, shops, listsLoaded, onError
     try {
       await restoreItem(db, item, categories, shops)
     } catch (err) {
-      return onError(err instanceof Error ? err.message : `Could not restore ${item.name}`)
+      return reportFailure(err, `Could not restore ${item.name}`)
     }
     onError(null)
     onRestored(item)
@@ -109,7 +114,7 @@ export function useScanFlow({ db, items, categories, shops, listsLoaded, onError
     try {
       await attachBarcode(db, item, unknown.barcode, holders)
     } catch (err) {
-      return onError(err instanceof Error ? err.message : 'Could not add the barcode')
+      return reportFailure(err, 'Could not add the barcode')
     }
     setUnknown(undefined)
     onError(null)

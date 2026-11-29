@@ -97,7 +97,6 @@ export function ShoppingList({ db }: ShoppingListProps) {
     })
   }
 
-  /** A scanned Barcode sits on at most one Item; it is set `enough` whether or not it is on the Shopping list. */
   const scanFlow = useScanFlow({
     db,
     items: items ?? undefined,
@@ -105,6 +104,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
     shops,
     listsLoaded: categoriesLoaded && shopsLoaded,
     onError: setError,
+    // A scanned Barcode sits on at most one Item; it is set `enough` whether or not it is on the Shopping list.
     onKnown: ([item]) => {
       if (item.state === 'enough') showSnackbar({ text: `${item.name} is already enough` })
       else handleTick(item)
