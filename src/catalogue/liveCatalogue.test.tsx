@@ -29,7 +29,7 @@ function fakeWatchers() {
 }
 
 describe('createLiveCatalogue', () => {
-  it('reports a failed listener on its own collection and clears it when the listener delivers again', () => {
+  it('reports a failed listener on its own collection and keeps it for the open session', () => {
     const fake = fakeWatchers()
     const live = createLiveCatalogue(db, fake.watchers)
     live.open()
@@ -40,8 +40,8 @@ describe('createLiveCatalogue', () => {
     expect(live.getSnapshot().tags).toEqual({ records: [{ id: 't' }], loaded: true, error: failure })
     expect(live.getSnapshot().items.error).toBeNull()
 
-    fake.deliver('tags', [])
-    expect(live.getSnapshot().tags).toEqual({ records: [], loaded: true, error: null })
+    live.close()
+    expect(live.getSnapshot().tags).toEqual({ records: [], loaded: false, error: null })
   })
 
   it('keeps a collection that failed before delivering not loaded', () => {

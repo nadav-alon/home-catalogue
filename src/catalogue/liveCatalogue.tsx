@@ -36,8 +36,9 @@ type CollectionName = keyof CatalogueRecords
 /**
  * One collection of the catalogue: its live records, and whether its listener has delivered yet.
  * `loaded` is false while `records` is only the empty initial list. `error` is the failure of the
- * collection's listener, kept until the listener delivers again; `records` and `loaded` stay as
- * they were when it failed, so a failed listener never reads as loaded.
+ * collection's listener. A failed listener never delivers again, so the error is sticky for the
+ * open session and goes only when the catalogue is closed; `records` and `loaded` stay as they
+ * were when it failed, so a failed listener never reads as loaded.
  */
 export interface LiveCollection<R> {
   records: readonly R[]
@@ -58,7 +59,8 @@ export const realWatchers: CatalogueWatchers = {
   categories: watchCategories,
   shops: watchShops,
   stores: watchStores,
-  recipeIngredientShop: (db, callback, onError) => watchRecipeIngredientShop(db, (shopId) => callback(shopId === undefined ? [] : [shopId]), onError),
+  recipeIngredientShop: (db, callback, onError) =>
+    watchRecipeIngredientShop(db, (shopId) => callback(shopId === undefined ? [] : [shopId]), onError),
   tags: watchTags,
   aisles: watchAisles,
   recipes: watchRecipes,
@@ -103,6 +105,7 @@ export function createLiveCatalogue(db: Firestore, watchers: CatalogueWatchers =
       },
       (error) => {
         if (current !== token) return
+        console.error(`Could not watch the ${name} collection of the live catalogue`, error)
         publish({ ...snapshot, [name]: { ...snapshot[name], error } })
       },
     )

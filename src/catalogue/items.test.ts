@@ -38,7 +38,7 @@ vi.mock('firebase/firestore', () => ({
   doc: (...args: unknown[]) => doc(...args),
   query: (ref: unknown, ...constraints: unknown[]) => query(ref, ...constraints),
   orderBy: (field: string) => orderBy(field),
-  onSnapshot: (q: unknown, cb: unknown) => onSnapshot(q, cb),
+  onSnapshot: (q: unknown, cb: unknown, onError?: unknown) => onSnapshot(q, cb, onError),
   writeBatch: (db: unknown) => writeBatch(db),
   deleteField: () => deleteField(),
   serverTimestamp: () => serverTimestamp(),
@@ -232,6 +232,36 @@ describe('watchItems with soft-deleted Items', () => {
     )
 
     expect(records.map((record) => record.id)).toEqual(['sponge'])
+  })
+})
+
+describe('watchItems when a listener fails', () => {
+  it('stays failed: a later change to the other half emits nothing', async () => {
+    const { watchItems } = await import('./items.ts')
+    const callbacks: Record<string, (snapshot: unknown) => void> = {}
+    const errors: Record<string, (error: Error) => void> = {}
+    onSnapshot.mockImplementation(
+      (source: { path?: string; ref?: { path: string } }, cb: (snapshot: unknown) => void, onError: (error: Error) => void) => {
+        const path = (source.ref?.path ?? source.path) as string
+        callbacks[path] = cb
+        errors[path] = onError
+        return vi.fn()
+      },
+    )
+    const callback = vi.fn()
+    const onError = vi.fn()
+    watchItems(fakeDb, callback, onError)
+    const docs = (data: object) => ({ docs: [{ id: 'sponge', data: () => data }] })
+    callbacks[core.ITEMS_COLLECTION](docs({ name: 'Sponge', state: 'out' }))
+    callbacks[catalogue.CATALOGUE_ITEMS_COLLECTION](docs({ categoryId: 'cleaning', necessity: 'essential' }))
+    expect(callback).toHaveBeenCalledTimes(1)
+
+    const failure = new Error('permission-denied')
+    errors[catalogue.CATALOGUE_ITEMS_COLLECTION](failure)
+    callbacks[core.ITEMS_COLLECTION](docs({ name: 'Sponge', state: 'enough' }))
+
+    expect(onError).toHaveBeenCalledWith(failure)
+    expect(callback).toHaveBeenCalledTimes(1)
   })
 })
 

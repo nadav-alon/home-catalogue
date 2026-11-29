@@ -12,6 +12,7 @@ vi.mock('firebase/firestore', async (importOriginal) => ({
 }))
 
 describe('the real watchers of the live catalogue', () => {
+  // recipeIngredientShop goes through the mocked watchRecipeIngredientShop, not onSnapshot; liveCatalogueRecipeShop.test.tsx covers it.
   it.each(COLLECTIONS.filter((name) => name !== 'recipeIngredientShop'))('%s reports a failed listener to onError', (name) => {
     onSnapshot.mockReset().mockImplementation(() => vi.fn())
     const onError = vi.fn()
