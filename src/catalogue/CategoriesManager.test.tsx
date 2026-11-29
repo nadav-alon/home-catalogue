@@ -213,7 +213,7 @@ describe('CategoriesManager', () => {
     choose(screen.getByLabelText('Default Shop'), '+new')
     fireEvent.click(screen.getByRole('button', { name: 'Create Shop' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('A Shop needs a name.')
+    expect(screen.getByLabelText('New Shop name')).toHaveAccessibleDescription('A Shop needs a name.')
     expect(createShop).not.toHaveBeenCalled()
   })
 
@@ -223,7 +223,9 @@ describe('CategoriesManager', () => {
     fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'Snacks' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Choose a default Shop.')
+    expect(screen.getByLabelText('Default Shop')).toBeInvalid()
+    expect(screen.getByLabelText('Default Shop')).toHaveAccessibleDescription('Choose a default Shop.')
+    expect(within(screen.getByRole('dialog')).getAllByRole('alert')).toHaveLength(1)
     expect(createCategory).not.toHaveBeenCalled()
   })
 
@@ -235,7 +237,9 @@ describe('CategoriesManager', () => {
     choose(screen.getByLabelText('Default Shop'), pharmacy.id)
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
-    expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent('A Category needs a name.')
+    expect(screen.getByLabelText('New Category name')).toBeInvalid()
+    expect(screen.getByLabelText('New Category name')).toHaveAccessibleDescription('A Category needs a name.')
+    expect(within(screen.getByRole('dialog')).getAllByRole('alert')).toHaveLength(1)
     expect(createCategory).not.toHaveBeenCalled()
   })
 
