@@ -10,13 +10,13 @@ app adds to it (Category, Necessity, Shop override, Tags, Aisle) is the Catalogu
 
 Each Item is stored as two documents keyed by the same generated id:
 
-- a core `items` document, validated by `core.itemSchema`: name, brand note, State, Barcodes, the
-  State history, `deletedAt`;
+- a core `items` document, validated by `core.itemSchema`: name, brand note, State, Barcodes,
+  `deletedAt`; its State history is a subcollection under it;
 - a `catalogueItems` document, validated by `catalogue.catalogueItemSchema`: Category, Necessity,
   Shop override, Tags, Aisle, `deletedAt`.
 
 `ItemRecord` joins the two. Every write that touches both goes through one batch: creating an Item,
-editing it, and soft-deleting or restoring it.
+editing it, and soft-deleting or restoring it (with the one exception below).
 
 ## Consequences
 
