@@ -6,12 +6,14 @@ import type { CategoryRecord } from './categories.ts'
 import type { ItemRecord } from './items.ts'
 import type { RecipeRecord } from './recipes.ts'
 import type { ShopRecord } from './shops.ts'
+import type { StoreRecord } from './stores.ts'
 import type { TagRecord } from './tags.ts'
 import { watchAisles } from './aisles.ts'
 import { watchCategories } from './categories.ts'
 import { watchItems } from './items.ts'
 import { watchRecipes } from './recipes.ts'
 import { watchShops } from './shops.ts'
+import { watchStores } from './stores.ts'
 import { watchTags } from './tags.ts'
 
 /** The record type of each live collection; the one place the collections are listed with their types. */
@@ -19,6 +21,7 @@ interface CatalogueRecords {
   items: ItemRecord
   categories: CategoryRecord
   shops: ShopRecord
+  stores: StoreRecord
   tags: TagRecord
   aisles: AisleRecord
   recipes: RecipeRecord
@@ -44,6 +47,7 @@ const realWatchers: CatalogueWatchers = {
   items: watchItems,
   categories: watchCategories,
   shops: watchShops,
+  stores: watchStores,
   tags: watchTags,
   aisles: watchAisles,
   recipes: watchRecipes,
