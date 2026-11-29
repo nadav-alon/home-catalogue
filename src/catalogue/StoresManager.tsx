@@ -37,6 +37,7 @@ interface StoreDialogProps {
 function StoreDialog({ db, shopId, store, onClose }: StoreDialogProps) {
   const [name, setName] = useState(store?.name ?? '')
   const [error, setError] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   async function handleSubmit(event: JSX.TargetedEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -60,15 +61,15 @@ function StoreDialog({ db, shopId, store, onClose }: StoreDialogProps) {
       })
       onClose()
     } catch {
-      setError('Could not delete Store')
+      setDeleteError('Could not delete Store')
     }
   }
 
   return (
     <Dialog open title={store === undefined ? 'Add Store' : 'Edit Store'} onClose={onClose} hasUnsavedEdits={name !== (store?.name ?? '')} closable>
       <form class={DIALOG_FORM_CLASS} onSubmit={(event) => void handleSubmit(event)}>
-        {error !== null && <p role="alert">{error}</p>}
-        <TextField label="Store name" value={name} onInput={(event) => setName(event.currentTarget.value)} />
+        {deleteError !== null && <p role="alert">{deleteError}</p>}
+        <TextField label="Store name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
         <DialogActions
           destructive={
             store === undefined ? undefined : (

@@ -603,7 +603,10 @@ describe('ShopsManager Stores', () => {
     fireEvent.input(screen.getByLabelText('Store name'), { target: { value: '  ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('A Store needs a name.')
+    const field = screen.getByLabelText('Store name')
+    expect(field).toBeInvalid()
+    expect(field).toHaveAccessibleDescription('A Store needs a name.')
+    expect(within(screen.getByRole('dialog')).getAllByRole('alert')).toHaveLength(1)
     expect(createStore).not.toHaveBeenCalled()
   })
 
