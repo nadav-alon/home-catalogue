@@ -1665,6 +1665,19 @@ describe('a scanned barcode', () => {
     expect(findDeletedItemByBarcode).toHaveBeenCalledWith(fakeDb, '4006381333931')
   })
 
+  it('lays the restore offer actions out in DialogActions, Not now before Restore', async () => {
+    findDeletedItemByBarcode.mockResolvedValue(bandages)
+    renderWith([], [medicine], [pharmacy])
+    scan()
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
+
+    const notNow = within(offer).getByRole('button', { name: 'Not now' })
+    const restore = within(offer).getByRole('button', { name: 'Restore' })
+    expect(notNow.parentElement).toHaveClass('ui-dialog-actions__main')
+    expect(restore.parentElement).toBe(notNow.parentElement)
+    expect(notNow.nextElementSibling).toBe(restore)
+  })
+
   it('restores the deleted Item on Restore, then opens its filter', async () => {
     findDeletedItemByBarcode.mockResolvedValue(bandages)
     renderWith([], [medicine], [pharmacy])
