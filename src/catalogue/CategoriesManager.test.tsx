@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { CategoriesManager } from './CategoriesManager.tsx'
-import { CATEGORY_IN_USE_MESSAGE, type CategoryRecord } from './categories.ts'
+import { type CategoryRecord } from './categories.ts'
 import type { ShopRecord } from './shops.ts'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { actionLabels } from '../testing/dialog.ts'
@@ -321,13 +321,13 @@ describe('CategoriesManager', () => {
   })
 
   it('disables Delete for an in-use Category and says why before any press', () => {
-    renderWith([{ ...medicine, referenceCount: 2 }], [pharmacy])
+    renderWith([{ ...medicine, referenceCount: 4 }], [pharmacy])
     openEditor('Medicine')
 
     const deleteButton = screen.getByRole('button', { name: 'Delete' })
     expect(deleteButton).toBeDisabled()
-    expect(deleteButton).toHaveAccessibleDescription(CATEGORY_IN_USE_MESSAGE)
-    expect(screen.getByText(CATEGORY_IN_USE_MESSAGE)).toBeVisible()
+    expect(deleteButton).toHaveAccessibleDescription('Used by 4 Items, so it cannot be deleted.')
+    expect(screen.getByText('Used by 4 Items, so it cannot be deleted.')).toBeVisible()
   })
 
   it('keeps Delete enabled, with no in-use note, for an unused Category', () => {

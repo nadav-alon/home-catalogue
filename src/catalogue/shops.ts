@@ -12,6 +12,7 @@ import {
   type Firestore,
 } from 'firebase/firestore'
 import { catalogue } from 'data-platform'
+import { inUseMessage } from './inUse.ts'
 import { reportWriteRejection } from './writeRejections.ts'
 
 export interface ShopRecord extends catalogue.Shop {
@@ -26,7 +27,9 @@ export function shopName(shops: ShopRecord[], shopId: catalogue.ShopId): string 
 }
 
 /** The wording for both the {@link ShopInUseError} refusal and the Edit Shop dialog's up-front note. */
-export const SHOP_IN_USE_MESSAGE = 'This Shop is in use, and cannot be deleted.'
+export function shopInUseMessage(shop: ShopRecord): string {
+  return inUseMessage(shop.referenceCount, { singular: 'Category or Item', plural: 'Categories and Items' })
+}
 
 /** Whether the cached `referenceCount` says something still points at the Shop, so it cannot be deleted. */
 export function isShopInUse(shop: ShopRecord): boolean {
@@ -91,7 +94,7 @@ export async function renameShop(db: Firestore, shop: ShopRecord, name: string):
  * a write the rules refuse is reported through {@link reportWriteRejection}.
  */
 export async function deleteShop(db: Firestore, shop: ShopRecord): Promise<void> {
-  if (isShopInUse(shop)) throw new ShopInUseError(SHOP_IN_USE_MESSAGE)
+  if (isShopInUse(shop)) throw new ShopInUseError(shopInUseMessage(shop))
   commitShopDeletion(db, shop, serverTimestamp(), 'deleted')
 }
 

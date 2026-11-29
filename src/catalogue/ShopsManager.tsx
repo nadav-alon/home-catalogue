@@ -24,7 +24,7 @@ import {
   renameShop,
   restoreShop,
   watchShops,
-  SHOP_IN_USE_MESSAGE,
+  shopInUseMessage,
   type ShopRecord,
 } from './shops.ts'
 
@@ -141,7 +141,7 @@ function EditShopDialog({ db, opened, live, onClose }: EditShopDialogProps) {
       <form class={DIALOG_FORM_CLASS} onSubmit={handleRename}>
         {error !== null && <p role="alert">{error}</p>}
         <TextField label="Shop name" value={name} onInput={(event) => setName(event.currentTarget.value)} />
-        {inUse && <p id={inUseNoteId}>{SHOP_IN_USE_MESSAGE}</p>}
+        {inUse && <p id={inUseNoteId}>{shopInUseMessage(shop)}</p>}
         <DialogActions
           destructive={
             <Button

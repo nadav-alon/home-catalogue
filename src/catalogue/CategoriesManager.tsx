@@ -11,7 +11,7 @@ import {
   isCategoryInUse,
   validateCategoryDraft,
   watchCategories,
-  CATEGORY_IN_USE_MESSAGE,
+  categoryInUseMessage,
   type CategoryDraft,
   type CategoryRecord,
 } from './categories.ts'
@@ -262,7 +262,7 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
           >
             {error !== null && <p role="alert">{error}</p>}
             <CategoryFields nameLabel="Category name" draft={draft} shops={shops} onChange={setDraft} newShopName={newShopName} onNewShopNameChange={setNewShopName} onCreateShop={handleCreateShop} />
-            {editingInUse && <p id={inUseNoteId}>{CATEGORY_IN_USE_MESSAGE}</p>}
+            {editingInUse && <p id={inUseNoteId}>{categoryInUseMessage(editing)}</p>}
             <DialogActions
               destructive={
                 <Button

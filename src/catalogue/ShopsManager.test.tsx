@@ -6,7 +6,7 @@ import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { actionLabels } from '../testing/dialog.ts'
 import { resetSnackbar, SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { ShopsManager, SHOP_DELETED_MESSAGE } from './ShopsManager.tsx'
-import { SHOP_IN_USE_MESSAGE, type ShopRecord } from './shops.ts'
+import { type ShopRecord } from './shops.ts'
 import type { StoreRecord } from './stores.ts'
 import type { AisleRecord } from './aisles.ts'
 import { grocery, pharmacy } from './testFixtures.ts'
@@ -321,13 +321,13 @@ describe('ShopsManager', () => {
   })
 
   it('disables Delete for an in-use Shop and says why before any press', () => {
-    renderWithShops([{ ...pharmacy, referenceCount: 2 }])
+    renderWithShops([{ ...pharmacy, referenceCount: 3 }])
     openEditor('Pharmacy')
 
     const deleteButton = screen.getByRole('button', { name: 'Delete' })
     expect(deleteButton).toBeDisabled()
-    expect(deleteButton).toHaveAccessibleDescription(SHOP_IN_USE_MESSAGE)
-    expect(screen.getByText(SHOP_IN_USE_MESSAGE)).toBeVisible()
+    expect(deleteButton).toHaveAccessibleDescription('Used by 3 Categories and Items, so it cannot be deleted.')
+    expect(screen.getByText('Used by 3 Categories and Items, so it cannot be deleted.')).toBeVisible()
   })
 
   it('keeps Delete enabled, with no in-use note, for an unused Shop', () => {
@@ -346,7 +346,7 @@ describe('ShopsManager', () => {
     act(() => push([{ ...pharmacy, referenceCount: 1 }]))
 
     expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
-    expect(screen.getByText(SHOP_IN_USE_MESSAGE)).toBeVisible()
+    expect(screen.getByText('Used by 1 Category or Item, so it cannot be deleted.')).toBeVisible()
   })
 
   it('enables Delete and removes the in-use note when the open Shop is freed', () => {
@@ -357,7 +357,7 @@ describe('ShopsManager', () => {
     act(() => push([{ ...pharmacy, referenceCount: 0 }]))
 
     expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled()
-    expect(screen.queryByText(SHOP_IN_USE_MESSAGE)).toBeNull()
+    expect(screen.queryByText(/so it cannot be deleted/)).toBeNull()
   })
 
   it('hands the live record, not the one opened, to deleteShop once the Shop is freed', () => {
