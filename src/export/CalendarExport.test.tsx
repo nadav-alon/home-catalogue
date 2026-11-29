@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { act, fireEvent, render, screen, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { catalogue, core, recipes } from 'data-platform'
-import { declaration, read, tokenUsage } from '../testing/css.ts'
+import { declaration, tokenUsage } from '../testing/css.ts'
 import { CalendarExport } from './CalendarExport.tsx'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { wantedRecipesByItem, type RecipeRecord } from '../catalogue/recipes.ts'
@@ -123,11 +123,11 @@ describe('CalendarExport', () => {
     expect(buttons.map((button) => button.textContent)).toEqual(['Cancel', 'Export'])
   })
 
-  it('renders the date input in the TextField style at a 56px touch height', () => {
+  it('renders the date input in the TextField style at the 56px (3.5rem) TextField height', () => {
     renderWith([outBandages], [medicine], [pharmacy])
 
     expect(screen.getByLabelText('Date')).toHaveClass('ui-field__control')
-    expect(read(fileURLToPath(import.meta.resolve('household-ui/ui/Field.css')))).toMatch(/\.ui-field__control\s*{[^}]*min-height: 3.5rem/)
+    expect(declaration(fileURLToPath(import.meta.resolve('household-ui/ui/Field.css')), '.ui-field__control', 'min-height')).toBe('3.5rem')
   })
 
   it('closes from the title-row Close icon', () => {
