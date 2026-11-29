@@ -1000,6 +1000,21 @@ describe('ShoppingList sorted by aisle', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
     expect(headings()).toEqual([])
   })
+
+  it('lists a Recipe row, which has no Aisle, under one trailing "No aisle" heading even when every Item is placed', () => {
+    watchRecipeIngredientShop.mockImplementation((_db: unknown, cb: (shopId: catalogue.ShopId) => void) => {
+      cb(grocery.id)
+      return vi.fn()
+    })
+    withStores([osher])
+    recipes = fakeRecipes([{ id: recipesApi.recipeId('noodles'), title: 'Noodles', ingredients: [{ name: 'Sriracha' }], prepSteps: [], steps: [], wanted: true }])
+    renderWith([rice, milk], [cleaning], [grocery])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
+
+    expect(headings()).toEqual([aisleB, aisleA, 'No aisle'])
+    expect(screen.getByRole('heading', { name: 'No aisle' }).nextElementSibling?.textContent).toContain('Sriracha')
+  })
 })
 
 describe('ShoppingList optional Items', () => {
