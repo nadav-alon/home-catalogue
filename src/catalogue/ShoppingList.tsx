@@ -5,7 +5,7 @@ import { setIngredientBought, watchRecipeIngredientShop } from 'data-platform/cl
 import { attachBarcode, createItem, findBarcodeHolders, findDeletedItemByBarcode, isLiveReference, itemsWithBarcode, restoreItem, restoreItemWithEdit, setItemState, watchItems, type BarcodeHolder, type CarriedBarcode, type ItemRecord } from './items.ts'
 import { createCategory, watchCategories, type CategoryRecord } from './categories.ts'
 import { createAisle, watchAisles, type AisleRecord } from './aisles.ts'
-import { aisleSections, type AisleSection, getChosenStoreIds, getSortByAisle, saveChosenStoreIds, saveSortByAisle, storesOfShop, storesToSortBy } from './aisleSort.ts'
+import { aisleSections, getChosenStoreIds, getSortByAisle, saveChosenStoreIds, saveSortByAisle, storesOfShop, storesToSortBy, withUnplacedExtras } from './aisleSort.ts'
 import { watchStores, type StoreRecord } from './stores.ts'
 import { Select } from 'household-ui/ui/Select.tsx'
 import { createTag, watchTags, type TagRecord } from './tags.ts'
@@ -252,14 +252,14 @@ export function ShoppingList({ db, watchRecipes = watchLiveRecipes }: ShoppingLi
                 {groupRecipeRows.map(renderRecipeRow)}
               </ul>
             ) : (
-              aisleSectionsWithRecipeRows(aisleSections(groupItems, sortingStore, aisles), groupRecipeRows).map(({ aisle, items: sectionItems, recipeRows }) => (
-                <div key={aisle?.id ?? NO_AISLE}>
+              withUnplacedExtras(aisleSections(groupItems, sortingStore, aisles), groupRecipeRows).map((section) => (
+                <div key={section.kind === 'aisle' ? section.aisle.id : 'unplaced'}>
                   <SectionHeading level={3} subhead>
-                    {aisle?.name ?? NO_AISLE}
+                    {section.kind === 'aisle' ? section.aisle.name : NO_AISLE_HEADING}
                   </SectionHeading>
                   <ul>
-                    {sectionItems.map(renderItem)}
-                    {recipeRows.map(renderRecipeRow)}
+                    {section.items.map(renderItem)}
+                    {section.extras.map(renderRecipeRow)}
                   </ul>
                 </div>
               ))
@@ -315,21 +315,7 @@ export function ShoppingList({ db, watchRecipes = watchLiveRecipes }: ShoppingLi
 }
 
 /** The heading over Items with no placed Aisle. */
-const NO_AISLE = 'No aisle'
-
-interface AisleSectionWithRecipeRows extends AisleSection {
-  recipeRows: RecipeRow[]
-}
-
-/** `sections` with the Recipe rows, which have no Aisle, in the last "No aisle" section, made if the Items left none. */
-function aisleSectionsWithRecipeRows(sections: AisleSection[], recipeRows: RecipeRow[]): AisleSectionWithRecipeRows[] {
-  const withRows = sections.map((section) => ({ ...section, recipeRows: [] as RecipeRow[] }))
-  if (recipeRows.length === 0) return withRows
-  const last = withRows.at(-1)
-  if (last !== undefined && last.aisle === undefined) last.recipeRows = recipeRows
-  else withRows.push({ items: [], recipeRows })
-  return withRows
-}
+const NO_AISLE_HEADING = 'No aisle'
 
 /** What an empty list says: a Recipe filter that matches nothing listed is named; Items not enough yet unlisted are optional ones no Wanted Recipe needs; otherwise every Item is enough. */
 function emptyMessage(selectedRecipe: RecipeRecord | undefined, items: readonly ItemRecord[]): string {
