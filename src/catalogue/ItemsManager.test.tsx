@@ -1817,6 +1817,18 @@ describe('a scanned barcode', () => {
     expect(restoreItem).not.toHaveBeenCalled()
   })
 
+  it('declines the restore offer on Escape, leaving the Item deleted and opening the unknown-barcode chooser', async () => {
+    findDeletedItemByBarcode.mockResolvedValue(bandages)
+    renderWith([], [medicine], [pharmacy])
+    scan()
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
+
+    fireEvent(offer, new Event('cancel', { cancelable: true }))
+
+    expect(await screen.findByRole('dialog', { name: 'Unknown barcode' })).toHaveTextContent('4006381333931')
+    expect(restoreItem).not.toHaveBeenCalled()
+  })
+
   it('leaves the Item deleted on Not now and opens the unknown-barcode chooser', async () => {
     findDeletedItemByBarcode.mockResolvedValue(bandages)
     renderWith([], [medicine], [pharmacy])
