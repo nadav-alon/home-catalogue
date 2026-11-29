@@ -828,4 +828,23 @@ describe('ShopsManager aisle order', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Order aisles of Rami Levy' }))
     expect(rowNames(within(screen.getByRole('dialog')))).toEqual(['Bakery', 'Dairy'])
   })
+
+  it('focuses the Name field when Add Shop, Edit Shop, Add Store and Edit Store open', () => {
+    renderWithShops([grocery], { stores: [osherAd] })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Shop' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('New Shop name'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    openEditor('Grocery')
+    expect(document.activeElement).toBe(screen.getByLabelText('Shop name'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('Store name'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    openEditor('Osher Ad')
+    expect(document.activeElement).toBe(screen.getByLabelText('Store name'))
+  })
 })

@@ -48,6 +48,7 @@ function AddAisleDialog({ db, aisles, onClose }: AddAisleDialogProps) {
     <Dialog open title="Add Aisle" onClose={onClose} hasUnsavedEdits={name !== ''} closable>
       <form class={DIALOG_FORM_CLASS} onSubmit={(event) => void handleSubmit(event)}>
         <TextField
+          autoFocus
           label="New Aisle name"
           value={name}
           error={error ?? undefined}
@@ -140,6 +141,7 @@ export function AislesManager({ db }: AislesManagerProps) {
         {editing !== null && (
           <form class={DIALOG_FORM_CLASS} onSubmit={(event) => void handleSave(event, editing)}>
             <TextField
+              autoFocus
               label="Aisle name"
               value={name}
               error={error ?? undefined}

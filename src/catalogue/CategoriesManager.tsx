@@ -104,6 +104,7 @@ function CategoryFields({ nameLabel, error, draft, shops, onChange, newShopName,
   return (
     <>
       <TextField
+        autoFocus
         label={nameLabel}
         value={draft.name}
         error={error?.field === 'name' ? error.message : undefined}

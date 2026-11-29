@@ -562,4 +562,15 @@ describe('closing a Category dialog over unsaved edits', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(confirmSpy).not.toHaveBeenCalled()
   })
+
+  it('focuses the Name field when Add Category and Edit Category open', () => {
+    renderWith([medicine], [pharmacy])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Category' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('New Category name'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    openEditor('Medicine')
+    expect(document.activeElement).toBe(screen.getByLabelText('Category name'))
+  })
 })

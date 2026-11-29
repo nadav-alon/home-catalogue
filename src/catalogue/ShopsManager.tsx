@@ -65,7 +65,7 @@ function AddShopDialog({ db, onClose }: AddShopDialogProps) {
   return (
     <Dialog open title="Add Shop" onClose={onClose} hasUnsavedEdits={name !== ''} closable>
       <form class={DIALOG_FORM_CLASS} onSubmit={handleSubmit}>
-        <TextField label="New Shop name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
+        <TextField autoFocus label="New Shop name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
         <DialogActions>
           <Button variant="text" onClick={onClose}>
             Cancel
@@ -140,7 +140,7 @@ function EditShopDialog({ db, opened, live, onClose }: EditShopDialogProps) {
     <Dialog open title="Edit Shop" onClose={onClose} hasUnsavedEdits={name !== opened.name} closable>
       <form class={DIALOG_FORM_CLASS} onSubmit={handleRename}>
         {deleteError !== null && <p role="alert">{deleteError}</p>}
-        <TextField label="Shop name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
+        <TextField autoFocus label="Shop name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
         {inUse && <p id={inUseNoteId}>{shopInUseMessage(shop)}</p>}
         <DialogActions
           destructive={

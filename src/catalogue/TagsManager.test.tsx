@@ -274,4 +274,10 @@ describe('TagsManager', () => {
 
     expect(restoreTag).toHaveBeenCalledWith(fakeDb, sweet, [sweet, savoury])
   })
+
+  it('focuses the Name field when Edit Tag opens', () => {
+    renderWith([sweet])
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('Tag name'))
+  })
 })

@@ -227,4 +227,15 @@ describe('AislesManager', () => {
 
     expect(restoreAisle).toHaveBeenCalledWith(fakeDb, sweet, [sweet, savoury])
   })
+
+  it('focuses the Name field when Add Aisle and Edit Aisle open', () => {
+    renderWith([sweet])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Aisle' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('New Aisle name'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('Aisle name'))
+  })
 })
