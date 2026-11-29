@@ -203,6 +203,8 @@ describe('ShopsManager', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(screen.getByRole('alert')).toHaveTextContent('A Shop needs a name.')
+    expect(screen.getByLabelText(/Shop name/)).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(/Shop name/)).toHaveAccessibleDescription('A Shop needs a name.')
     expect(createShop).not.toHaveBeenCalled()
   })
 
@@ -213,6 +215,8 @@ describe('ShopsManager', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(screen.getByRole('alert')).toHaveTextContent('A Shop needs a name.')
+    expect(screen.getByLabelText(/Shop name/)).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(/Shop name/)).toHaveAccessibleDescription('A Shop needs a name.')
     expect(renameShop).not.toHaveBeenCalled()
   })
 
