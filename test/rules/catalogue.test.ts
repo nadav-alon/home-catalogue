@@ -11,7 +11,7 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { catalogue, core } from 'data-platform'
 import { deleteShop, restoreShop } from '../../src/catalogue/shops.ts'
-import { createItem, updateItem, restoreItem, restoreItemWithEdit, softDeleteItem, type ItemRecord } from '../../src/catalogue/items.ts'
+import { createItem, setItemState, updateItem, restoreItem, restoreItemWithEdit, softDeleteItem, type ItemRecord } from '../../src/catalogue/items.ts'
 import { resetWriteRejections, watchWriteRejections } from '../../src/catalogue/writeRejections.ts'
 import { useRejectedMessages } from './rejectedMessages.ts'
 import { CategoryInUseError, deleteCategory, restoreCategory, type CategoryRecord } from '../../src/catalogue/categories.ts'
@@ -604,5 +604,41 @@ describe('Item writes through src/catalogue/items.ts against the real rules', ()
     expect((await serverDoc(`${catalogue.CATALOGUE_ITEMS_COLLECTION}/${bandages.id}`))?.categoryId).toBe(medicine)
     expect((await serverDoc(`${catalogue.CATEGORIES_COLLECTION}/${medicine}`))?.referenceCount).toBe(1)
     expect((await serverDoc(`${catalogue.CATEGORIES_COLLECTION}/${cleaning}`))?.referenceCount).toBe(0)
+  })
+
+  /** The `bandages` Item's `stateHistory` entries as the server holds them, bypassing the rules and the client's cache. */
+  async function serverStateHistory(): Promise<Record<string, unknown>[]> {
+    let entries: Record<string, unknown>[] = []
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      entries = (
+        await context.firestore().collection(core.stateHistoryCollectionPath(bandages.id)).get()
+      ).docs.map((entry) => entry.data())
+    })
+    return entries
+  }
+
+  it('has a Member mark an Item out, changing its state and appending a stateHistory entry', async () => {
+    const db = dbFor(testEnv.authenticatedContext(alice))
+    await seedPharmacyAndMedicine({ shopReferences: 0, categoryReferences: 1 })
+    await seedItem(bandages)
+
+    await setItemState(db, bandages, 'out')
+    await vi.waitFor(async () => expect(await serverStateHistory()).toHaveLength(1))
+
+    expect((await serverDoc(`${core.ITEMS_COLLECTION}/${bandages.id}`))?.state).toBe('out')
+    expect(await serverStateHistory()).toMatchObject([{ state: 'out' }])
+    expect(rejected()).toEqual([])
+  })
+
+  it('reports a write rejection and leaves the state and history alone when a non-member marks an Item out', async () => {
+    const db = dbFor(testEnv.authenticatedContext(mallory))
+    await seedPharmacyAndMedicine({ shopReferences: 0, categoryReferences: 1 })
+    await seedItem(bandages)
+
+    await setItemState(db, bandages, 'out')
+
+    await vi.waitFor(() => expect(rejected()).toEqual(['Could not save State change for Bandages']))
+    expect((await serverDoc(`${core.ITEMS_COLLECTION}/${bandages.id}`))?.state).toBe('enough')
+    expect(await serverStateHistory()).toEqual([])
   })
 })
