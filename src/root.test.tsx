@@ -341,25 +341,50 @@ describe('Root', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('keeps the app usable when the platform version read fails, and settles once a retry succeeds', async () => {
+  describe('when the platform version read fails', () => {
     const unhandled = vi.fn()
-    process.on('unhandledRejection', unhandled)
-    const realSetTimeout = globalThis.setTimeout
-    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms?: number) =>
-      realSetTimeout(fn, ms === 5000 ? 0 : ms)) as typeof setTimeout)
-    readDeployedPlatformVersion.mockRejectedValueOnce(new Error('offline'))
-    checkPlatform.mockReturnValue('outdated')
-    saveFirebaseWebConfig(validConfig)
 
-    render(<Root />)
+    beforeEach(() => {
+      unhandled.mockClear()
+      process.on('unhandledRejection', unhandled)
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+    })
 
-    await screen.findByRole('navigation', { name: 'Main' })
-    expect(await screen.findByRole('alert')).toHaveTextContent('update your platform deploy')
-    expect(readDeployedPlatformVersion).toHaveBeenCalledTimes(2)
-    expect(checkPlatform).toHaveBeenCalledTimes(1)
-    expect(unhandled).not.toHaveBeenCalled()
-    setTimeoutSpy.mockRestore()
-    process.off('unhandledRejection', unhandled)
+    afterEach(() => {
+      vi.useRealTimers()
+      process.off('unhandledRejection', unhandled)
+    })
+
+    it('keeps the app usable while the read keeps rejecting', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      readDeployedPlatformVersion.mockRejectedValue(new Error('offline'))
+      checkPlatform.mockReturnValue('outdated')
+      saveFirebaseWebConfig(validConfig)
+
+      render(<Root />)
+
+      await screen.findByRole('navigation', { name: 'Main' })
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(checkPlatform).not.toHaveBeenCalled()
+      expect(unhandled).not.toHaveBeenCalled()
+    })
+
+    it('settles once a retry succeeds', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      readDeployedPlatformVersion.mockRejectedValueOnce(new Error('offline'))
+      checkPlatform.mockReturnValue('outdated')
+      saveFirebaseWebConfig(validConfig)
+
+      render(<Root />)
+
+      await screen.findByRole('navigation', { name: 'Main' })
+      await vi.advanceTimersByTimeAsync(60000)
+      expect(await screen.findByRole('alert')).toHaveTextContent('update your platform deploy')
+      expect(readDeployedPlatformVersion).toHaveBeenCalledTimes(2)
+      expect(checkPlatform).toHaveBeenCalledTimes(1)
+      expect(unhandled).not.toHaveBeenCalled()
+    })
   })
 
   it('shows a blocking banner once checkPlatform resolves outdated', async () => {
