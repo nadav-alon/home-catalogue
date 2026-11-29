@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { catalogue } from 'data-platform'
-import { getChosenStoreIds, getSortByAisle, saveChosenStoreIds, saveSortByAisle, storesToSortBy } from './aisleSort.ts'
+import { aisleSections, getChosenStoreIds, getSortByAisle, saveChosenStoreIds, saveSortByAisle, storesToSortBy, withUnplacedExtras } from './aisleSort.ts'
 import type { AisleRecord } from './aisles.ts'
+import type { ItemRecord } from './items.ts'
 import type { StoreRecord } from './stores.ts'
 import { grocery, pharmacy } from './testFixtures.ts'
 
@@ -70,5 +71,32 @@ describe('storesToSortBy', () => {
     const live = { id: catalogue.aisleId('live'), name: 'Live' } as AisleRecord
     const placing = { ...osher, aisleOrder: [catalogue.aisleId('deleted'), live.id] }
     expect(storesToSortBy(true, [grocery], [placing], [live], none).get(grocery.id)?.aisleOrder).toEqual([live.id])
+  })
+})
+
+describe('aisleSections', () => {
+  const dairy = { id: catalogue.aisleId('dairy'), name: 'Dairy' } as AisleRecord
+  const itemIn = (aisleId?: catalogue.AisleId) => ({ aisleId }) as ItemRecord
+
+  it('puts an Item whose Aisle has no record in the unplaced section rather than dropping it', () => {
+    const orphan = itemIn(catalogue.aisleId('gone'))
+    const milk = itemIn(dairy.id)
+    const placing = { ...store('osher'), aisleOrder: [catalogue.aisleId('gone'), dairy.id] }
+    expect(aisleSections([orphan, milk], placing, [dairy])).toEqual([
+      { kind: 'aisle', aisle: dairy, items: [milk] },
+      { kind: 'unplaced', items: [orphan] },
+    ])
+  })
+})
+
+describe('withUnplacedExtras', () => {
+  it('adds a last unplaced section for extras when no Item is unplaced', () => {
+    const sections = withUnplacedExtras([{ kind: 'aisle', aisle: { name: 'Dairy' } as AisleRecord, items: [] }], ['row'])
+    expect(sections.map((s) => [s.kind, s.extras])).toEqual([['aisle', []], ['unplaced', ['row']]])
+  })
+
+  it('puts extras in the existing unplaced section', () => {
+    const sections = withUnplacedExtras([{ kind: 'unplaced', items: [] }], ['row'])
+    expect(sections.map((s) => [s.kind, s.extras])).toEqual([['unplaced', ['row']]])
   })
 })

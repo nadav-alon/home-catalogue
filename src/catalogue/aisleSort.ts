@@ -96,3 +96,37 @@ export function sortByAisleOrder(items: ItemRecord[], store: StoreRecord): ItemR
   }
   return [...items].sort((a, b) => rank(a) - rank(b))
 }
+
+/** One run of a sorted group: the Items of one Aisle, or those of no placed Aisle. */
+export type AisleSection = { kind: 'aisle'; aisle: AisleRecord; items: ItemRecord[] } | { kind: 'unplaced'; items: ItemRecord[] }
+
+/**
+ * `items`, already in `store`'s walking order, split into one section per Aisle that has Items, in that order;
+ * every Item no such section claimed (no Aisle, one the Store has not placed, or one with no record in `aisles`)
+ * forms a last unplaced section.
+ */
+export function aisleSections(items: readonly ItemRecord[], store: StoreRecord, aisles: readonly AisleRecord[]): AisleSection[] {
+  const claimed = new Set<ItemRecord>()
+  const sections: AisleSection[] = store.aisleOrder.flatMap((id) => {
+    const aisle = aisles.find((candidate) => candidate.id === id)
+    const placed = items.filter((item) => item.aisleId === id)
+    if (aisle === undefined || placed.length === 0) return []
+    placed.forEach((item) => claimed.add(item))
+    return [{ kind: 'aisle' as const, aisle, items: placed }]
+  })
+  const unplaced = items.filter((item) => !claimed.has(item))
+  return unplaced.length === 0 ? sections : [...sections, { kind: 'unplaced', items: unplaced }]
+}
+
+/** An `AisleSection` with the rows of another kind (Recipe rows) that belong in it. */
+export type AisleSectionWith<R> = AisleSection & { extras: R[] }
+
+/** `sections` with `extras`, which have no Aisle, in the last unplaced section, made if the Items left none. */
+export function withUnplacedExtras<R>(sections: readonly AisleSection[], extras: readonly R[]): AisleSectionWith<R>[] {
+  const withExtras: AisleSectionWith<R>[] = sections.map((section) => ({ ...section, extras: [] }))
+  if (extras.length === 0) return withExtras
+  const last = withExtras.at(-1)
+  if (last !== undefined && last.kind === 'unplaced') last.extras = [...extras]
+  else withExtras.push({ kind: 'unplaced', items: [], extras: [...extras] })
+  return withExtras
+}
