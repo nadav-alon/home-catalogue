@@ -25,9 +25,9 @@ export interface PendingItemsByShop {
  * Ingredient to it); pass an empty set for none.
  */
 export function groupPendingItemsByShop(
-  items: ItemRecord[],
-  categories: CategoryRecord[],
-  shops: ShopRecord[],
+  items: readonly ItemRecord[],
+  categories: readonly CategoryRecord[],
+  shops: readonly ShopRecord[],
   sortingStores: SortingStores,
   neededItemIds: ReadonlySet<core.ItemId>,
 ): PendingItemsByShop {

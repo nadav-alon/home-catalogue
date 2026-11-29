@@ -31,12 +31,12 @@ export interface ItemDialogProps {
   initialState?: core.State
   /** The scanned Barcode the new Item will carry, shown read-only; ignored when editing. */
   barcode?: core.Barcode
-  categories: CategoryRecord[]
-  shops: ShopRecord[]
+  categories: readonly CategoryRecord[]
+  shops: readonly ShopRecord[]
   /** The live Tags; an id on the Item that names none of them is a deleted Tag and shows no chip. */
-  tags: TagRecord[]
+  tags: readonly TagRecord[]
   /** The live Aisles; an id on the Item that names none of them is a deleted Aisle and shows no chip. */
-  aisles: AisleRecord[]
+  aisles: readonly AisleRecord[]
   /** Creates a Category and resolves with its id; a rejection is shown in the dialog's Category prompt. */
   onCreateCategory: (name: string, defaultShopId: catalogue.ShopId) => Promise<catalogue.CategoryId>
   /** Creates a Tag named `name` and resolves with its id; a rejection is shown under the Tags field. */

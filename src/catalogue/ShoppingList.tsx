@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useState } from 'preact/hooks'
 import type { Firestore } from 'firebase/firestore'
-import type { catalogue, core } from 'data-platform'
-import { setIngredientBought, watchRecipeIngredientShop } from 'data-platform/client'
-import { attachBarcode, createItem, findBarcodeHolders, findDeletedItemByBarcode, isLiveReference, itemsWithBarcode, restoreItem, restoreItemWithEdit, setItemState, watchItems, type BarcodeHolder, type CarriedBarcode, type ItemRecord } from './items.ts'
-import { createCategory, watchCategories, type CategoryRecord } from './categories.ts'
-import { createAisle, watchAisles, type AisleRecord } from './aisles.ts'
+import type { core } from 'data-platform'
+import { setIngredientBought } from 'data-platform/client'
+import { attachBarcode, createItem, findBarcodeHolders, findDeletedItemByBarcode, isLiveReference, itemsWithBarcode, restoreItem, restoreItemWithEdit, setItemState, type BarcodeHolder, type CarriedBarcode, type ItemRecord } from './items.ts'
+import { createCategory } from './categories.ts'
+import { createAisle } from './aisles.ts'
 import { aisleSections, getChosenStoreIds, getSortByAisle, saveChosenStoreIds, saveSortByAisle, storesOfShop, storesToSortBy, withUnplacedExtras } from './aisleSort.ts'
-import { watchStores, type StoreRecord } from './stores.ts'
+import type { StoreRecord } from './stores.ts'
 import { Select } from 'household-ui/ui/Select.tsx'
-import { createTag, watchTags, type TagRecord } from './tags.ts'
-import { watchShops, type ShopRecord } from './shops.ts'
+import { createTag } from './tags.ts'
+import type { ShopRecord } from './shops.ts'
 import { AlertBanner } from './AlertBanner.tsx'
 import { ItemDialog } from './ItemDialog.tsx'
 import { RestoreDeletedItemOffer } from '../scan/RestoreDeletedItemOffer.tsx'
@@ -29,54 +29,32 @@ import { navigate, setRecipeFilter, useRecipeFilter } from '../ui/useRoute.ts'
 import { route } from '../ui/route.ts'
 import './ShoppingList.css'
 import { RecipeFilter } from './RecipeFilter.tsx'
-import { chosenRecipe, recipeChipLabels, wantedRecipesByItem, watchRecipes as watchLiveRecipes, type RecipeRecord, type RecipeRow, type WatchRecipes } from './recipes.ts'
+import { chosenRecipe, recipeChipLabels, wantedRecipesByItem, type RecipeRecord, type RecipeRow } from './recipes.ts'
+import { useCatalogue } from './liveCatalogue.tsx'
 
 export interface ShoppingListProps {
   db: Firestore
-  /** Where the Recipes come from; the Household's live Recipes unless a test supplies a fake. */
-  watchRecipes?: WatchRecipes
 }
 
-export function ShoppingList({ db, watchRecipes = watchLiveRecipes }: ShoppingListProps) {
-  const [items, setItems] = useState<ItemRecord[] | null>(null)
-  const [categories, setCategories] = useState<CategoryRecord[]>([])
-  const [shops, setShops] = useState<ShopRecord[]>([])
-  const [tags, setTags] = useState<TagRecord[]>([])
-  const [aisles, setAisles] = useState<AisleRecord[]>([])
-  const [stores, setStores] = useState<StoreRecord[]>([])
+/** The Shopping list: reads the live catalogue from the live catalogue mounted above the router and opens no listener of its own; `db` is for writes. */
+export function ShoppingList({ db }: ShoppingListProps) {
+  const catalogueNow = useCatalogue()
+  const { records: categories, loaded: categoriesLoaded } = catalogueNow.categories
+  const { records: shops, loaded: shopsLoaded } = catalogueNow.shops
+  const { records: tags } = catalogueNow.tags
+  const { records: aisles } = catalogueNow.aisles
+  const { records: stores } = catalogueNow.stores
+  /** `null` until the Items have delivered. */
+  const items = catalogueNow.items.loaded ? catalogueNow.items.records : null
+  /** `null` until the Recipes have delivered. */
+  const recipes = catalogueNow.recipes.loaded ? catalogueNow.recipes.records : null
+  /** The Household's Shop for Recipe Ingredients: `undefined` when unset or not live, `null` until the setting has loaded. */
+  const recipeShopId = catalogueNow.recipeIngredientShop.loaded ? catalogueNow.recipeIngredientShop.records[0] : null
   const [sortByAisle, setSortByAisle] = useState(getSortByAisle)
   const [chosenStoreIds, setChosenStoreIds] = useState(getChosenStoreIds)
-  const [recipes, setRecipes] = useState<RecipeRecord[] | null>(null)
-  /** The Household's Shop for Recipe Ingredients: `undefined` when unset or not live, `null` until the setting has loaded. */
-  const [recipeShopId, setRecipeShopId] = useState<catalogue.ShopId | undefined | null>(null)
   /** The Recipe the list is narrowed to, kept in the route as `recipe=<id>`; one that is deleted stops filtering. */
   const selectedRecipeId = useRecipeFilter()
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => watchItems(db, setItems), [db])
-  useEffect(() => watchRecipes(db, setRecipes), [db, watchRecipes])
-  useEffect(() => watchRecipeIngredientShop(db, setRecipeShopId, (err) => setError(err.message)), [db])
-  useEffect(() => watchTags(db, setTags), [db])
-  useEffect(() => watchAisles(db, setAisles), [db])
-  useEffect(() => watchStores(db, setStores), [db])
-  /** Whether `watchCategories` and `watchShops` have delivered, so a missing Category or Shop means deleted, not not-yet-loaded. */
-  const [listsLoaded, setListsLoaded] = useState({ categories: false, shops: false })
-  useEffect(
-    () =>
-      watchCategories(db, (records) => {
-        setCategories(records)
-        setListsLoaded((current) => ({ ...current, categories: true }))
-      }),
-    [db],
-  )
-  useEffect(
-    () =>
-      watchShops(db, (records) => {
-        setShops(records)
-        setListsLoaded((current) => ({ ...current, shops: true }))
-      }),
-    [db],
-  )
 
   /** Set by a scan made before the Items arrived; shown only while they are still loading. */
   const [scanWaiting, setScanWaiting] = useState(false)
@@ -157,7 +135,7 @@ export function ShoppingList({ db, watchRecipes = watchLiveRecipes }: ShoppingLi
 
   async function handleRestore(item: ItemRecord) {
     // Until both lists have loaded, a Category or Shop cannot be told from a deleted one; the offer stays open.
-    if (!listsLoaded.categories || !listsLoaded.shops) {
+    if (!categoriesLoaded || !shopsLoaded) {
       return showSnackbar({ text: 'Categories and Shops are still loading, try again in a moment' })
     }
     setDeletedMatch(undefined)
@@ -207,7 +185,7 @@ export function ShoppingList({ db, watchRecipes = watchLiveRecipes }: ShoppingLi
   const recipesByItem = wantedRecipesByItem(recipes ?? [])
   const selected = chosenRecipe(recipes ?? [], selectedRecipeId)
   const selectedRecipe = selected?.recipe
-  const allGroups = shoppingListGroups(items ?? [], categories, shops, sortingStores, recipes ?? [], listsLoaded.shops ? recipeShopId : null)
+  const allGroups = shoppingListGroups(items ?? [], categories, shops, sortingStores, recipes ?? [], shopsLoaded ? recipeShopId : null)
   const groups = selected === undefined ? allGroups : narrowedToRecipe(allGroups, selected.recipe.id, selected.itemIds)
 
   const renderItem = (item: ItemRecord) => (

@@ -1,17 +1,21 @@
 import { createContext, type ComponentChildren } from 'preact'
 import { useContext, useEffect, useState } from 'preact/hooks'
 import type { Firestore } from 'firebase/firestore'
+import type { catalogue } from 'data-platform'
+import { watchRecipeIngredientShop } from 'data-platform/client'
 import type { AisleRecord } from './aisles.ts'
 import type { CategoryRecord } from './categories.ts'
 import type { ItemRecord } from './items.ts'
 import type { RecipeRecord } from './recipes.ts'
 import type { ShopRecord } from './shops.ts'
+import type { StoreRecord } from './stores.ts'
 import type { TagRecord } from './tags.ts'
 import { watchAisles } from './aisles.ts'
 import { watchCategories } from './categories.ts'
 import { watchItems } from './items.ts'
 import { watchRecipes } from './recipes.ts'
 import { watchShops } from './shops.ts'
+import { watchStores } from './stores.ts'
 import { watchTags } from './tags.ts'
 
 /** The record type of each live collection; the one place the collections are listed with their types. */
@@ -19,6 +23,9 @@ interface CatalogueRecords {
   items: ItemRecord
   categories: CategoryRecord
   shops: ShopRecord
+  stores: StoreRecord
+  /** The Household's Shop for Recipe Ingredients: no record while none is set or the one named is not live, otherwise the one Shop. */
+  recipeIngredientShop: catalogue.ShopId
   tags: TagRecord
   aisles: AisleRecord
   recipes: RecipeRecord
@@ -40,10 +47,18 @@ type Watch<R> = (db: Firestore, callback: (records: R[]) => void) => () => void
 /** The listener behind each collection, so a test can pass fakes where the app passes the real `watch…` functions. */
 export type CatalogueWatchers = { [N in CollectionName]: Watch<CatalogueRecords[N]> }
 
-const realWatchers: CatalogueWatchers = {
+export const realWatchers: CatalogueWatchers = {
   items: watchItems,
   categories: watchCategories,
   shops: watchShops,
+  stores: watchStores,
+  recipeIngredientShop: (db, callback) =>
+    watchRecipeIngredientShop(
+      db,
+      (shopId) => callback(shopId === undefined ? [] : [shopId]),
+      // TODO[#1004]: report this failure through the live catalogue so the Shopping list can show it again
+      (error) => console.error('Could not watch the Shop for Recipe Ingredients', error),
+    ),
   tags: watchTags,
   aisles: watchAisles,
   recipes: watchRecipes,
