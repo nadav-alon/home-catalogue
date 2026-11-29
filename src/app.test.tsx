@@ -11,8 +11,9 @@ import { firebaseWebConfig } from 'data-platform/client'
 import { resetSnackbar, showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { resetHash } from './testing/hash.ts'
 import { stubModalDialog } from './testing/dialog.ts'
-import { announceNewBuild, registerSW } from './testing/pwa.ts'
-import { resetUpdateWatch, startUpdateWatch } from 'household-ui/ui/updates.ts'
+import { announceNewBuild, stubServiceWorker, unstubServiceWorker } from './testing/pwa.ts'
+import { resetUpdateWatch } from 'household-ui/ui/updates.ts'
+import { registerUpdates } from './registerUpdates.ts'
 
 vi.mock('virtual:pwa-register', async () => (await import('./testing/pwa.ts')).pwaRegisterModule)
 
@@ -99,6 +100,7 @@ beforeEach(stubModalDialog)
 
 afterEach(() => {
   resetUpdateWatch()
+  unstubServiceWorker()
   resetSnackbar()
   resetHash()
   vi.unstubAllGlobals()
@@ -131,9 +133,8 @@ describe('App', () => {
   })
 
   it('tells the user on any screen when a new version is available', () => {
-    registerSW.mockReset()
-    resetUpdateWatch()
-    startUpdateWatch(registerSW)
+    stubServiceWorker()
+    registerUpdates()
     render(<AppOnLiveCatalogue />)
 
     act(() => announceNewBuild())
