@@ -11,7 +11,7 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { catalogue, core } from 'data-platform'
 import { deleteShop, restoreShop } from '../../src/catalogue/shops.ts'
-import { createItem, setItemState, updateItem, restoreItem, restoreItemWithEdit, softDeleteItem, type ItemRecord } from '../../src/catalogue/items.ts'
+import { attachBarcode, createItem, setItemState, updateItem, restoreItem, restoreItemWithEdit, softDeleteItem, type ItemRecord } from '../../src/catalogue/items.ts'
 import { resetWriteRejections, watchWriteRejections } from '../../src/catalogue/writeRejections.ts'
 import { useRejectedMessages } from './rejectedMessages.ts'
 import { CategoryInUseError, deleteCategory, restoreCategory, type CategoryRecord } from '../../src/catalogue/categories.ts'
@@ -640,5 +640,38 @@ describe('Item writes through src/catalogue/items.ts against the real rules', ()
     await vi.waitFor(() => expect(rejected()).toEqual(['Could not save State change for Bandages']))
     expect((await serverDoc(`${core.ITEMS_COLLECTION}/${bandages.id}`))?.state).toBe('enough')
     expect(await serverStateHistory()).toEqual([])
+  })
+
+  const holder: ItemRecord = { ...bandages, id: core.itemId('plasters'), name: 'Plasters' }
+
+  /** The Barcodes the server holds on an Item's core doc, bypassing the rules and the client's cache. */
+  async function serverBarcodes(id: core.ItemId): Promise<unknown> {
+    return (await serverDoc(`${core.ITEMS_COLLECTION}/${id}`))?.barcodes
+  }
+
+  it('has a Member attach a Barcode, taking it off the Item that held it', async () => {
+    const db = dbFor(testEnv.authenticatedContext(alice))
+    await seedPharmacyAndMedicine({ shopReferences: 0, categoryReferences: 2 })
+    await seedItem(bandages)
+    await seedItem(holder, ['5012345678900', '4006381333931'])
+
+    await attachBarcode(db, bandages, '5012345678900', [holder])
+    await vi.waitFor(async () => expect(await serverBarcodes(bandages.id)).toEqual(['5012345678900']))
+
+    expect(await serverBarcodes(holder.id)).toEqual(['4006381333931'])
+    expect(rejected()).toEqual([])
+  })
+
+  it('reports a write rejection and leaves both Items alone when a non-member attaches a Barcode held elsewhere', async () => {
+    const db = dbFor(testEnv.authenticatedContext(mallory))
+    await seedPharmacyAndMedicine({ shopReferences: 0, categoryReferences: 2 })
+    await seedItem(bandages)
+    await seedItem(holder, ['5012345678900', '4006381333931'])
+
+    await attachBarcode(db, bandages, '5012345678900', [holder])
+
+    await vi.waitFor(() => expect(rejected()).toEqual(['Could not save barcode change for Bandages']))
+    expect(await serverBarcodes(bandages.id)).toBeUndefined()
+    expect(await serverBarcodes(holder.id)).toEqual(['5012345678900', '4006381333931'])
   })
 })
