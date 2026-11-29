@@ -96,3 +96,23 @@ export function sortByAisleOrder(items: ItemRecord[], store: StoreRecord): ItemR
   }
   return [...items].sort((a, b) => rank(a) - rank(b))
 }
+
+/** One run of a sorted group: the Items of one Aisle, or of no placed Aisle when `aisle` is unset. */
+export interface AisleSection {
+  aisle?: AisleRecord
+  items: ItemRecord[]
+}
+
+/**
+ * `items`, already in `store`'s walking order, split into one section per Aisle that has Items, in that order;
+ * Items with no Aisle, or one the Store has not placed, form a last section with no `aisle`.
+ */
+export function aisleSections(items: readonly ItemRecord[], store: StoreRecord, aisles: readonly AisleRecord[]): AisleSection[] {
+  const sections: AisleSection[] = store.aisleOrder.flatMap((id) => {
+    const aisle = aisles.find((candidate) => candidate.id === id)
+    const placed = items.filter((item) => item.aisleId === id)
+    return aisle === undefined || placed.length === 0 ? [] : [{ aisle, items: placed }]
+  })
+  const unplaced = items.filter((item) => item.aisleId === undefined || !store.aisleOrder.includes(item.aisleId))
+  return unplaced.length === 0 ? sections : [...sections, { items: unplaced }]
+}

@@ -980,6 +980,26 @@ describe('ShoppingList sorted by aisle', () => {
 
     expect(rowNames()).toEqual(['Soap', 'Rice', 'Milk'])
   })
+
+  const headings = () => screen.queryAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
+
+  it('groups rows under Aisle headings in the Store order, unplaced Items under "No aisle"', () => {
+    withStores([osher])
+    renderWith([soap, milk, rice], [cleaning], [grocery])
+    expect(headings()).toEqual([])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
+
+    expect(headings()).toEqual([aisleB, aisleA, 'No aisle'])
+    expect(screen.getByRole('heading', { name: aisleA }).nextElementSibling?.textContent).toBe('Rice')
+    expect(screen.getByRole('heading', { name: 'No aisle' }).nextElementSibling?.textContent).toBe('Soap')
+  })
+
+  it('renders no Aisle heading for a Shop with no Store', () => {
+    renderWith([soap, rice, milk], [cleaning], [grocery])
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
+    expect(headings()).toEqual([])
+  })
 })
 
 describe('ShoppingList optional Items', () => {

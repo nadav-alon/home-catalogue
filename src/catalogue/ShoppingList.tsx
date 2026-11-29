@@ -5,7 +5,7 @@ import { setIngredientBought, watchRecipeIngredientShop } from 'data-platform/cl
 import { attachBarcode, createItem, findBarcodeHolders, findDeletedItemByBarcode, isLiveReference, itemsWithBarcode, restoreItem, restoreItemWithEdit, setItemState, watchItems, type BarcodeHolder, type CarriedBarcode, type ItemRecord } from './items.ts'
 import { createCategory, watchCategories, type CategoryRecord } from './categories.ts'
 import { createAisle, watchAisles, type AisleRecord } from './aisles.ts'
-import { getChosenStoreIds, getSortByAisle, saveChosenStoreIds, saveSortByAisle, storesOfShop, storesToSortBy } from './aisleSort.ts'
+import { aisleSections, type AisleSection, getChosenStoreIds, getSortByAisle, saveChosenStoreIds, saveSortByAisle, storesOfShop, storesToSortBy } from './aisleSort.ts'
 import { watchStores, type StoreRecord } from './stores.ts'
 import { Select } from 'household-ui/ui/Select.tsx'
 import { createTag, watchTags, type TagRecord } from './tags.ts'
@@ -18,6 +18,7 @@ import { ScanEntry } from '../scan/ScanEntry.tsx'
 import { CalendarExport } from '../export/CalendarExport.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { FilterChip } from 'household-ui/ui/FilterChip.tsx'
+import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { narrowedToRecipe, recipesOnList, shoppingListGroups } from './shoppingListGroups.ts'
@@ -205,6 +206,11 @@ export function ShoppingList({ db, watchRecipes = watchLiveRecipes }: ShoppingLi
   const allGroups = shoppingListGroups(items ?? [], categories, shops, sortingStores, recipes ?? [], listsLoaded.shops ? recipeShopId : null)
   const groups = selected === undefined ? allGroups : narrowedToRecipe(allGroups, selected.recipe.id, selected.itemIds)
 
+  const renderItem = (item: ItemRecord) => (
+    <ShoppingListRow key={item.id} item={item} neededBy={recipesByItem.get(item.id) ?? []} onTick={() => handleTick(item)} />
+  )
+  const renderRecipeRow = (row: RecipeRow) => <ShoppingListRecipeRow key={`${row.recipe.id}:${row.position}`} row={row} onTick={() => handleTickRecipeRow(row)} />
+
   return (
     <section>
       <div class="shopping-list__sort">
@@ -240,14 +246,24 @@ export function ShoppingList({ db, watchRecipes = watchLiveRecipes }: ShoppingLi
                 ))}
               </Select>
             )}
-            <ul>
-              {groupItems.map((item) => (
-                <ShoppingListRow key={item.id} item={item} neededBy={recipesByItem.get(item.id) ?? []} onTick={() => handleTick(item)} />
-              ))}
-              {groupRecipeRows.map((row) => (
-                <ShoppingListRecipeRow key={`${row.recipe.id}:${row.position}`} row={row} onTick={() => handleTickRecipeRow(row)} />
-              ))}
-            </ul>
+            {sortingStore === undefined ? (
+              <ul>
+                {groupItems.map(renderItem)}
+                {groupRecipeRows.map(renderRecipeRow)}
+              </ul>
+            ) : (
+              aisleSectionsWithRecipeRows(aisleSections(groupItems, sortingStore, aisles), groupRecipeRows).map(({ aisle, items: sectionItems, recipeRows }) => (
+                <div key={aisle?.id ?? NO_AISLE}>
+                  <SectionHeading level={3} subhead>
+                    {aisle?.name ?? NO_AISLE}
+                  </SectionHeading>
+                  <ul>
+                    {sectionItems.map(renderItem)}
+                    {recipeRows.map(renderRecipeRow)}
+                  </ul>
+                </div>
+              ))
+            )}
           </div>
         )
       })}
@@ -296,6 +312,23 @@ export function ShoppingList({ db, watchRecipes = watchLiveRecipes }: ShoppingLi
       />
     </section>
   )
+}
+
+/** The heading over Items with no placed Aisle. */
+const NO_AISLE = 'No aisle'
+
+interface AisleSectionWithRecipeRows extends AisleSection {
+  recipeRows: RecipeRow[]
+}
+
+/** `sections` with the Recipe rows, which have no Aisle, in the last "No aisle" section, made if the Items left none. */
+function aisleSectionsWithRecipeRows(sections: AisleSection[], recipeRows: RecipeRow[]): AisleSectionWithRecipeRows[] {
+  const withRows = sections.map((section) => ({ ...section, recipeRows: [] as RecipeRow[] }))
+  if (recipeRows.length === 0) return withRows
+  const last = withRows.at(-1)
+  if (last !== undefined && last.aisle === undefined) last.recipeRows = recipeRows
+  else withRows.push({ items: [], recipeRows })
+  return withRows
 }
 
 /** What an empty list says: a Recipe filter that matches nothing listed is named; Items not enough yet unlisted are optional ones no Wanted Recipe needs; otherwise every Item is enough. */
