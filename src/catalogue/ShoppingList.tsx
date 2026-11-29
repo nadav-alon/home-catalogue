@@ -20,11 +20,13 @@ import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { FilterChip } from 'household-ui/ui/FilterChip.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
+import { Button } from 'household-ui/ui/Button.tsx'
+import { Icon } from 'household-ui/ui/Icon.tsx'
+import CheckIcon from '~icons/material-symbols/check'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { narrowedToRecipe, recipesOnList, shoppingListGroups } from './shoppingListGroups.ts'
 import { navigate, setRecipeFilter, useRecipeFilter } from '../ui/useRoute.ts'
 import { route } from '../ui/route.ts'
-import { Button } from 'household-ui/ui/Button.tsx'
 import './ShoppingList.css'
 import { RecipeFilter } from './RecipeFilter.tsx'
 import { chosenRecipe, recipeChipLabels, wantedRecipesByItem, watchRecipes as watchLiveRecipes, type RecipeRecord, type RecipeRow, type WatchRecipes } from './recipes.ts'
@@ -230,12 +232,10 @@ export function ShoppingList({ db, watchRecipes = watchLiveRecipes }: ShoppingLi
           <p>Nothing on the list is for {selectedRecipe.title}.</p>
         ) : (
           <div class="shopping-list__empty">
-            <svg class="shopping-list__empty-icon" aria-hidden="true" viewBox="0 0 24 24" width="48" height="48" fill="currentColor">
-              <path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
-            </svg>
-            <h2 class="shopping-list__empty-headline">You have enough of everything</h2>
-            {items.some((item) => item.state !== 'enough' && item.necessity === 'optional') && <p>Only optional Items are left, and no Wanted Recipe needs them.</p>}
-            <Button variant="text" onClick={() => navigate(route('/items'))}>
+            <Icon symbol={CheckIcon} size="48px" />
+            <h2>You have enough of everything</h2>
+            {onlyOptionalLeft(items) && <p>Only optional Items are left, and no Wanted Recipe needs them.</p>}
+            <Button variant="text" onClick={() => navigate(ITEMS)}>
               Go to Items
             </Button>
           </div>
@@ -332,6 +332,13 @@ export function ShoppingList({ db, watchRecipes = watchLiveRecipes }: ShoppingLi
 
 /** The heading over Items with no placed Aisle. */
 const NO_AISLE_HEADING = 'No aisle'
+
+const ITEMS = route('/items')
+
+/** Whether the list is empty of Items to buy only because the Items not enough yet are optional ones no Wanted Recipe needs; otherwise every Item is enough. */
+function onlyOptionalLeft(items: readonly ItemRecord[]): boolean {
+  return items.some((item) => item.state !== 'enough' && item.necessity === 'optional')
+}
 
 interface ShoppingListRowProps {
   item: ItemRecord

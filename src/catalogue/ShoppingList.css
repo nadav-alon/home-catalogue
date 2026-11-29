@@ -35,19 +35,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: var(--md-sys-spacing-2);
-  padding-block: var(--md-sys-spacing-6);
-  text-align: center;
-}
-
-/* The empty state sits centred in the content area, icon over headline over action. */
-.shopping-list__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--md-sys-spacing-2);
-  padding-block: var(--md-sys-spacing-6);
+  gap: var(--md-sys-spacing-4);
+  padding: var(--md-sys-spacing-8) var(--md-sys-spacing-4);
   text-align: center;
 }
