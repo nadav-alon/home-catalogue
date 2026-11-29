@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { act, fireEvent, render, screen } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { announceNewBuild, registerSW } from '../testing/pwa.ts'
-import { declaration, mediaBlock, tokenUsage } from '../testing/css.ts'
+import { declaration, tokenUsage } from '../testing/css.ts'
 import { UpdateNotice } from './UpdateNotice.tsx'
 import { resetUpdateWatch, startUpdateWatch } from './updates.ts'
 
@@ -96,15 +97,18 @@ describe('UpdateNotice', () => {
       expect(declaration(sheet, '.update-notice', 'border-radius')).toBe('var(--md-sys-shape-corner-medium)')
     })
 
-    it('sets its actions in on-secondary-container, with an on-secondary-container hover layer', () => {
+    it('sets its actions in on-secondary-container, leaving the hover layer to the state layer', () => {
       const action = '.update-notice .ui-button--text'
 
       expect(declaration(sheet, action, 'color')).toBe('var(--md-sys-color-on-secondary-container)')
-      const selector = `${action}:hover:not(:disabled)`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      const rule = new RegExp(`${selector}\\s*\\{[^}]*?\\bbackground:\\s*([^;}]+)`)
-      expect(mediaBlock(sheet, '(hover: hover)').match(rule)?.[1]).toBe(
-        'color-mix(in srgb, var(--md-sys-color-on-secondary-container) 8%, transparent)',
-      )
+      expect(readFileSync(sheet, 'utf8')).not.toMatch(/:hover[^{]*\{[^}]*\bbackground\b/)
+    })
+
+    it('carries the state layer on its actions', () => {
+      render(<UpdateNotice />)
+      act(() => announceNewBuild())
+
+      expect(screen.getByRole('button', { name: 'Reload' })).toHaveClass('ui-state-layer')
     })
   })
 
