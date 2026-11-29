@@ -7,6 +7,8 @@ import { reportFailure } from '../catalogue/writeRejections.ts'
 import { TopAppBarNavigation } from 'household-ui/shell/TopAppBar.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
+import { Dialog } from 'household-ui/ui/Dialog.tsx'
+import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
@@ -48,9 +50,11 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
   // When `meta/household` fails its schema no Member is flagged Owner, so the real Owner sees none of the Owner's controls.
   const viewerIsOwner = members.some((member) => member.isOwner && member.uid === viewerUid)
 
+  const [removing, setRemoving] = useState<MemberRecord | null>(null)
+
   /** The row disappears when the Members watch reports the deletion, not on click. */
   function handleRemove(member: MemberRecord) {
-    if (!confirm(`Remove ${member.email} from the Household?`)) return
+    setRemoving(null)
     removeMember(db, member.uid).catch((err: unknown) => reportFailure(`Could not remove ${member.email}`, err))
   }
 
@@ -74,7 +78,7 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
                   variant="text"
                   destructive
                   aria-label={`Remove ${member.email}`}
-                  onClick={() => handleRemove(member)}
+                  onClick={() => setRemoving(member)}
                 >
                   Remove
                 </Button>
@@ -124,6 +128,21 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
           )}
         </>
       )}
+      <Dialog open={removing !== null} title={removing === null ? 'Remove Member?' : `Remove ${removing.email}?`} onClose={() => setRemoving(null)}>
+        {removing !== null && (
+          <>
+            <p>They lose access to this Household on every device.</p>
+            <DialogActions>
+              <Button variant="text" onClick={() => setRemoving(null)}>
+                Cancel
+              </Button>
+              <Button destructive onClick={() => handleRemove(removing)}>
+                Remove
+              </Button>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
       {qrInviteEmail !== null && (
         <div ref={qrBlock} className="members-qr-block">
           <DeviceTransferQrCode
