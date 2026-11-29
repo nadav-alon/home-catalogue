@@ -15,7 +15,7 @@ export interface RestoreDeletedItemOfferProps {
 /** Offers to bring back the deleted Item a scanned Barcode belongs to, rather than treating the Barcode as unknown. */
 export function RestoreDeletedItemOffer({ item, onRestore, onDecline }: RestoreDeletedItemOfferProps) {
   return (
-    <Dialog open={item !== undefined} title={item === undefined ? 'Restore Item' : `Restore ${item.name}?`} onClose={onDecline}>
+    <Dialog open={item !== undefined} title={item === undefined ? 'Restore deleted Item' : `Restore ${item.name}?`} onClose={onDecline}>
       {item !== undefined && (
         <>
           <p>{item.name} was deleted. Restore it with its barcode?</p>
