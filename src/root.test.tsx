@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/preact'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Root } from './root.tsx'
 import {
@@ -14,6 +14,24 @@ import { resetHash } from './testing/hash.ts'
 
 // These tests are about the Firebase config lifecycle, not auth, so the auth gate is
 // stubbed as an already-signed-in member throughout.
+/** Counts how many collection listeners the catalogue opened and how many were unsubscribed, per collection. */
+const listenerCalls = vi.hoisted(() => {
+  const opened: Record<string, number> = {}
+  const closed: Record<string, number> = {}
+  return {
+    opened: (name: string, ..._args: unknown[]) => {
+      opened[name] = (opened[name] ?? 0) + 1
+      return () => {
+        closed[name] = (closed[name] ?? 0) + 1
+      }
+    },
+    counts: { opened, closed },
+    reset: () => {
+      for (const key of Object.keys(opened)) delete opened[key]
+      for (const key of Object.keys(closed)) delete closed[key]
+    },
+  }
+})
 const member: AuthUser = { uid: 'owner-uid', email: 'owner@example.com' } as unknown as AuthUser
 const onAuthChange = vi.fn()
 const signOut = vi.fn()
@@ -42,26 +60,26 @@ vi.mock('./catalogue/stores.ts', () => ({
   watchStores: () => vi.fn(),
 }))
 vi.mock('./catalogue/shops.ts', () => ({
-  watchShops: () => vi.fn(),
+  watchShops: (...args: unknown[]) => listenerCalls.opened('Shops', ...args),
 }))
 vi.mock('./catalogue/aisles.ts', () => ({
-  watchAisles: () => vi.fn(),
+  watchAisles: (...args: unknown[]) => listenerCalls.opened('Aisles', ...args),
 }))
 vi.mock('./catalogue/stores.ts', () => ({
   watchStores: () => vi.fn(),
 }))
 vi.mock('./catalogue/tags.ts', () => ({
-  watchTags: () => vi.fn(),
+  watchTags: (...args: unknown[]) => listenerCalls.opened('Tags', ...args),
 }))
 vi.mock('./catalogue/categories.ts', () => ({
-  watchCategories: () => vi.fn(),
+  watchCategories: (...args: unknown[]) => listenerCalls.opened('Categories', ...args),
 }))
 vi.mock('./catalogue/recipes.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./catalogue/recipes.ts')>()),
-  watchRecipes: () => vi.fn(),
+  watchRecipes: (...args: unknown[]) => listenerCalls.opened('Recipes', ...args),
 }))
 vi.mock('./catalogue/items.ts', () => ({
-  watchItems: () => vi.fn(),
+  watchItems: (...args: unknown[]) => listenerCalls.opened('Items', ...args),
   createItem: vi.fn(),
   updateItem: vi.fn(),
 }))
@@ -138,6 +156,7 @@ beforeEach(() => {
   initFirebase.mockReturnValue(fakeClient)
   terminateFirebase.mockClear()
   terminateFirebase.mockResolvedValue(undefined)
+  listenerCalls.reset()
   onAuthChange.mockReset()
   onAuthChange.mockImplementation((_app: unknown, cb: (user: AuthUser | null) => void) => {
     cb(member)
@@ -265,6 +284,29 @@ describe('Root', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
 
     expect(signOut).toHaveBeenCalledWith(fakeClient.app)
+  })
+
+  it('unsubscribes every catalogue listener when the member signs out', async () => {
+    let report!: (user: AuthUser | null) => void
+    onAuthChange.mockImplementation((_app: unknown, cb: (user: AuthUser | null) => void) => {
+      report = cb
+      cb(member)
+      return vi.fn()
+    })
+    saveFirebaseWebConfig(validConfig)
+    render(<Root />)
+    await screen.findByRole('navigation', { name: 'Main' })
+    const names = ['Items', 'Categories', 'Shops', 'Tags', 'Aisles', 'Recipes']
+    await waitFor(() => {
+      for (const name of names) expect(listenerCalls.counts.opened[name]).toBeGreaterThan(0)
+    })
+
+    act(() => report(null))
+
+    await screen.findByRole('button', { name: 'Sign in with Google' })
+    await waitFor(() => {
+      for (const name of names) expect(listenerCalls.counts.closed[name]).toBe(listenerCalls.counts.opened[name])
+    })
   })
 
   it('checks the deployed platform version against the connected client', async () => {
