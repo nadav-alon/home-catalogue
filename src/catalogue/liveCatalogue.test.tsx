@@ -11,22 +11,57 @@ function fakeWatchers() {
   const opened = Object.fromEntries(NAMES.map((n) => [n, 0])) as Record<(typeof NAMES)[number], number>
   const closed = { ...opened }
   const callbacks: Record<string, (records: unknown[]) => void> = {}
+  const errorCallbacks: Record<string, (error: Error) => void> = {}
   const watchers = Object.fromEntries(
     NAMES.map((name) => [
       name,
-      (_db: Firestore, callback: (records: unknown[]) => void) => {
+      (_db: Firestore, callback: (records: unknown[]) => void, onError: (error: Error) => void) => {
         opened[name]++
         callbacks[name] = callback
+        errorCallbacks[name] = onError
         return () => {
           closed[name]++
         }
       },
     ]),
   ) as unknown as CatalogueWatchers
-  return { watchers, opened, closed, deliver: (name: string, records: unknown[]) => callbacks[name](records) }
+  return { watchers, opened, closed, deliver: (name: string, records: unknown[]) => callbacks[name](records), fail: (name: string, error: Error) => errorCallbacks[name](error) }
 }
 
 describe('createLiveCatalogue', () => {
+  it('reports a failed listener on its own collection and clears it when the listener delivers again', () => {
+    const fake = fakeWatchers()
+    const live = createLiveCatalogue(db, fake.watchers)
+    live.open()
+    fake.deliver('tags', [{ id: 't' }])
+    const failure = new Error('permission-denied')
+
+    fake.fail('tags', failure)
+    expect(live.getSnapshot().tags).toEqual({ records: [{ id: 't' }], loaded: true, error: failure })
+    expect(live.getSnapshot().items.error).toBeNull()
+
+    fake.deliver('tags', [])
+    expect(live.getSnapshot().tags).toEqual({ records: [], loaded: true, error: null })
+  })
+
+  it('keeps a collection that failed before delivering not loaded', () => {
+    const fake = fakeWatchers()
+    const live = createLiveCatalogue(db, fake.watchers)
+    live.open()
+    const failure = new Error('unavailable')
+    fake.fail('items', failure)
+    expect(live.getSnapshot().items).toEqual({ records: [], loaded: false, error: failure })
+  })
+
+  it('drops a failure reported after close', () => {
+    const fake = fakeWatchers()
+    const live = createLiveCatalogue(db, fake.watchers)
+    live.open()
+    live.close()
+    fake.fail('items', new Error('late'))
+    expect(live.getSnapshot().items.error).toBeNull()
+  })
+
   it('opens each listener once however many times it is opened', () => {
     const fake = fakeWatchers()
     const live = createLiveCatalogue(db, fake.watchers)
@@ -44,10 +79,10 @@ describe('createLiveCatalogue', () => {
     live.subscribe(listener)
     fake.deliver('tags', [{ id: 't' }])
     expect(listener).toHaveBeenCalledTimes(1)
-    expect(live.getSnapshot().tags).toEqual({ records: [{ id: 't' }], loaded: true })
+    expect(live.getSnapshot().tags).toEqual({ records: [{ id: 't' }], loaded: true, error: null })
     expect(live.getSnapshot().items.loaded).toBe(false)
     fake.deliver('recipes', [])
-    expect(live.getSnapshot().recipes).toEqual({ records: [], loaded: true })
+    expect(live.getSnapshot().recipes).toEqual({ records: [], loaded: true, error: null })
   })
 
   it('unsubscribes every listener on close and forgets what was loaded', () => {
@@ -57,7 +92,7 @@ describe('createLiveCatalogue', () => {
     fake.deliver('items', [{ id: 'i' }])
     live.close()
     expect(Object.values(fake.closed)).toEqual([1, 1, 1, 1, 1, 1, 1, 1])
-    expect(live.getSnapshot().items).toEqual({ records: [], loaded: false })
+    expect(live.getSnapshot().items).toEqual({ records: [], loaded: false, error: null })
     live.close()
     expect(Object.values(fake.closed)).toEqual([1, 1, 1, 1, 1, 1, 1, 1])
   })
@@ -68,7 +103,7 @@ describe('createLiveCatalogue', () => {
     live.open()
     live.close()
     fake.deliver('items', [{ id: 'late' }])
-    expect(live.getSnapshot().items).toEqual({ records: [], loaded: false })
+    expect(live.getSnapshot().items).toEqual({ records: [], loaded: false, error: null })
   })
 })
 

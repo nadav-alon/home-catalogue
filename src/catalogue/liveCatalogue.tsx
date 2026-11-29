@@ -33,16 +33,22 @@ interface CatalogueRecords {
 
 type CollectionName = keyof CatalogueRecords
 
-/** One collection of the catalogue: its live records, and whether its listener has delivered yet. `loaded` is false while `records` is only the empty initial list. */
+/**
+ * One collection of the catalogue: its live records, and whether its listener has delivered yet.
+ * `loaded` is false while `records` is only the empty initial list. `error` is the failure of the
+ * collection's listener, kept until the listener delivers again; `records` and `loaded` stay as
+ * they were when it failed, so a failed listener never reads as loaded.
+ */
 export interface LiveCollection<R> {
   records: readonly R[]
   loaded: boolean
+  error: Error | null
 }
 
 /** Everything the live catalogue exposes: each collection with its own loaded flag. */
 export type CatalogueSnapshot = { [N in CollectionName]: LiveCollection<CatalogueRecords[N]> }
 
-type Watch<R> = (db: Firestore, callback: (records: R[]) => void) => () => void
+type Watch<R> = (db: Firestore, callback: (records: R[]) => void, onError: (error: Error) => void) => () => void
 
 /** The listener behind each collection, so a test can pass fakes where the app passes the real `watch…` functions. */
 export type CatalogueWatchers = { [N in CollectionName]: Watch<CatalogueRecords[N]> }
@@ -52,13 +58,7 @@ export const realWatchers: CatalogueWatchers = {
   categories: watchCategories,
   shops: watchShops,
   stores: watchStores,
-  recipeIngredientShop: (db, callback) =>
-    watchRecipeIngredientShop(
-      db,
-      (shopId) => callback(shopId === undefined ? [] : [shopId]),
-      // TODO[#1004]: report this failure through the live catalogue so the Shopping list can show it again
-      (error) => console.error('Could not watch the Shop for Recipe Ingredients', error),
-    ),
+  recipeIngredientShop: (db, callback, onError) => watchRecipeIngredientShop(db, (shopId) => callback(shopId === undefined ? [] : [shopId]), onError),
   tags: watchTags,
   aisles: watchAisles,
   recipes: watchRecipes,
@@ -67,7 +67,7 @@ export const realWatchers: CatalogueWatchers = {
 /** Every collection name, in the order the listeners are opened. */
 export const COLLECTIONS = Object.keys(realWatchers) as CollectionName[]
 
-const EMPTY = Object.fromEntries(COLLECTIONS.map((name) => [name, { records: [], loaded: false }])) as unknown as CatalogueSnapshot
+const EMPTY = Object.fromEntries(COLLECTIONS.map((name) => [name, { records: [], loaded: false, error: null }])) as unknown as CatalogueSnapshot
 
 /**
  * Owns one listener per collection for as long as it is open. Opening twice is a no-op, so the
@@ -95,10 +95,17 @@ export function createLiveCatalogue(db: Firestore, watchers: CatalogueWatchers =
   }
 
   const watchCollection = <N extends CollectionName>(name: N, token: object) =>
-    watchers[name](db, (records) => {
-      if (current !== token) return
-      publish({ ...snapshot, [name]: { records, loaded: true } })
-    })
+    watchers[name](
+      db,
+      (records) => {
+        if (current !== token) return
+        publish({ ...snapshot, [name]: { records, loaded: true, error: null } })
+      },
+      (error) => {
+        if (current !== token) return
+        publish({ ...snapshot, [name]: { ...snapshot[name], error } })
+      },
+    )
 
   return {
     open() {
