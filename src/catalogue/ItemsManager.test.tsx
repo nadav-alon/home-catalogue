@@ -1882,7 +1882,7 @@ describe('a scanned barcode', () => {
   it('pins the dialog body to one height and a gap under the search field in its stylesheet', () => {
     const css = readFileSync('src/scan/UnknownBarcodeChooser.css', 'utf8')
 
-    expect(css).toMatch(/\.unknown-barcode-dialog__body\s*{[^}]*\bheight:\s*\d/)
+    expect(css).toMatch(/\.unknown-barcode-dialog__body\s*{[^}]*[^-]height:\s*\d/)
     expect(css).toMatch(/\.unknown-barcode-dialog__search\s*{[^}]*margin-block-end:\s*var\(--md-sys-spacing-4\)/)
     expect(css).toMatch(/\.unknown-barcode-dialog__list\s*{[^}]*overflow-y:\s*auto/)
   })
@@ -1933,6 +1933,7 @@ describe('a scanned barcode', () => {
 
     it('names a live holder by its name alone', async () => {
       const tape: ItemRecord = { ...bandages, id: core.itemId('tape'), name: 'Tape' }
+      // Not reachable in the app (a live carrier sends the scan to that Item); the fixture borrows the holder's id and stubs `findBarcodeHolders` only to drive the live-holder wording.
       const liveTape: ItemRecord = { ...bandages, id: oldTape.id, name: oldTape.name }
       findBarcodeHolders.mockResolvedValue([oldTape])
       renderWith([bandages, tape, liveTape], [medicine], [pharmacy])
