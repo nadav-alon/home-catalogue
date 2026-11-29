@@ -210,7 +210,7 @@ describe('ShopsManager', () => {
     renderWithShops([pharmacy])
     openEditor('Pharmacy')
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: '   ' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(screen.getByRole('alert')).toHaveTextContent('A Shop needs a name.')
     expect(renameShop).not.toHaveBeenCalled()
@@ -221,7 +221,7 @@ describe('ShopsManager', () => {
     openEditor('Pharmacy')
 
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: 'Pharmacy & Health' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(renameShop).toHaveBeenCalledWith(fakeDb, pharmacy, 'Pharmacy & Health')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -255,7 +255,7 @@ describe('ShopsManager', () => {
     openEditor('Pharmacy')
 
     const labels = actionLabels(screen.getByRole('dialog'))
-    expect(labels).toEqual(['Delete', 'Cancel', 'Rename'])
+    expect(labels).toEqual(['Delete', 'Cancel', 'Save'])
   })
 
   it('sets Delete apart from Cancel and Rename in the Edit Shop dialog', () => {
@@ -265,7 +265,7 @@ describe('ShopsManager', () => {
     const dialog = screen.getByRole('dialog')
     const del = within(dialog).getByRole('button', { name: 'Delete' })
     expect(del.parentElement).toHaveClass('ui-dialog-actions__destructive')
-    expect(within(dialog).getByRole('button', { name: 'Rename' }).closest('.ui-dialog-actions')).toBe(
+    expect(within(dialog).getByRole('button', { name: 'Save' }).closest('.ui-dialog-actions')).toBe(
       del.closest('.ui-dialog-actions'),
     )
   })
@@ -375,7 +375,7 @@ describe('ShopsManager', () => {
     openEditor('Pharmacy')
     act(() => push([{ ...pharmacy, referenceCount: 3 }]))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(renameShop).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ referenceCount: 3 }), 'Pharmacy')
   })
@@ -528,7 +528,7 @@ describe('closing a Shop dialog over unsaved edits', () => {
     renderWithShops([pharmacy])
     openEditor('Pharmacy')
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: 'Market' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(confirmSpy).not.toHaveBeenCalled()
@@ -612,7 +612,7 @@ describe('ShopsManager Stores', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit Osher Ad' }))
 
     fireEvent.input(screen.getByLabelText('Store name'), { target: { value: 'Osher Ad Dizengoff' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(renameStore).toHaveBeenCalledWith(fakeDb, osherAd, 'Osher Ad Dizengoff')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

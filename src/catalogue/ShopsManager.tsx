@@ -157,7 +157,7 @@ function EditShopDialog({ db, opened, live, onClose }: EditShopDialogProps) {
           <Button variant="text" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit">Rename</Button>
+          <Button type="submit">Save</Button>
         </DialogActions>
       </form>
     </Dialog>
