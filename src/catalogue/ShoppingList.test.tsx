@@ -1,4 +1,3 @@
-import { declaration, read, tokenUsage } from '../testing/css.ts'
 import { readFileSync } from 'node:fs'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +6,7 @@ import { catalogue, core, recipes as recipesApi } from 'data-platform'
 import { ShoppingList } from './ShoppingList.tsx'
 import { LiveCatalogueProvider, realWatchers, type CatalogueWatchers } from './liveCatalogue.tsx'
 import { choose } from '../testing/select.ts'
+import { declaration, tokenUsage, tokenValue } from '../testing/css.ts'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
@@ -214,9 +214,9 @@ describe('ShoppingList', () => {
       tagIds: [],
     }
     renderWith([bandages], [medicine], [pharmacy])
+
     expect(screen.getByRole('heading', { level: 2, name: 'Pharmacy' })).toHaveClass('ui-section-heading')
-    expect(screen.getByRole('heading', { name: 'Pharmacy' })).not.toHaveClass('ui-section-heading--subhead')
-    expect(screen.getByRole('heading', { level: 2, name: 'Pharmacy' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Pharmacy' })).not.toHaveClass('ui-section-heading--subhead')
   })
 
   it('groups an Item under its own Shop override instead of its Category default', () => {
@@ -1091,6 +1091,30 @@ describe('ShoppingList sorted by aisle', () => {
     expect(headings()).toEqual([aisleB, aisleA, 'No aisle'])
   })
 
+  it('sets each Aisle heading through SectionHeading, in the title-medium type role of the Item names or larger', () => {
+    withStores([osher])
+    renderWith([soap, milk, rice], [cleaning], [grocery])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
+
+    for (const heading of screen.getAllByRole('heading', { level: 3 })) expect(heading).toHaveClass('ui-section-heading')
+    expect(tokenValue('--md-sys-typescale-title-medium-size')).toBe(tokenValue('--md-sys-typescale-body-large-size'))
+    expect(Number(tokenValue('--md-sys-typescale-title-medium-weight'))).toBeGreaterThanOrEqual(Number(tokenValue('--md-sys-typescale-body-large-weight')))
+  })
+
+  it('wraps each Aisle group in a section that the divider rule targets', () => {
+    withStores([osher])
+    renderWith([soap, milk, rice], [cleaning], [grocery])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
+
+    const groups = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.parentElement)
+    expect(groups).toHaveLength(3)
+    for (const group of groups) expect(group).toHaveClass('shopping-list__aisle')
+    expect(declaration('src/catalogue/ShoppingList.css', '.shopping-list__aisle + .shopping-list__aisle', 'border-top')).toBe('1px solid var(--md-sys-color-outline-variant)')
+    expect(declaration('src/catalogue/ShoppingList.css', '.shopping-list__aisle + .shopping-list__aisle', 'padding-block-start')).toBe('var(--md-sys-spacing-2)')
+  })
+
   it('renders no Aisle heading for a Shop with no Store', () => {
     renderWith([soap, rice, milk], [cleaning], [grocery])
     fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
@@ -1684,10 +1708,11 @@ describe('ShoppingList empty state', () => {
     expect(screen.queryByText(/Only optional Items/)).toBeNull()
   })
 
-  it('sets the headline in a type role of the scale, at weight 400 or 500, not the browser h2 default', () => {
+  it('sets the headline in headline-small, not the browser h2 default', () => {
     renderWith([], [], [])
     expect(screen.getByRole('heading', { name: 'You have enough of everything' })).toHaveClass('shopping-list__empty-headline')
     expect(declaration('src/catalogue/ShoppingList.css', '.shopping-list__empty-headline', 'font-weight')).toBe('var(--md-sys-typescale-headline-small-weight)')
+    expect(['400', '500']).toContain(tokenValue('--md-sys-typescale-headline-small-weight'))
     expect(tokenUsage('src/catalogue/ShoppingList.css').undefinedTokens).toEqual([])
   })
 
@@ -1733,18 +1758,5 @@ describe('ShoppingList reading the live catalogue', () => {
     rerender(<Routes route="list" />)
     expect(opened()).toEqual(openedByLiveCatalogue)
     expect(screen.queryByText('Bandages')).toBeInTheDocument()
-  })
-})
-
-describe('ShoppingList Aisle groups', () => {
-  const css = 'src/catalogue/ShoppingList.css'
-
-  it('divides one Aisle group from the next, and sets each Aisle heading in title-medium, no smaller or lighter than the Item names', () => {
-    expect(declaration(css, '.shopping-list__aisle + .shopping-list__aisle', 'border-top')).toBe('1px solid var(--md-sys-color-outline-variant)')
-    expect(tokenUsage(css).undefinedTokens).toEqual([])
-    const tokens = read('node_modules/household-ui/src/ui/tokens.css')
-    const value = (name: string) => tokens.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1]
-    expect(value('--md-sys-typescale-title-medium-size')).toBe(value('--md-sys-typescale-body-large-size'))
-    expect(Number(value('--md-sys-typescale-title-medium-weight'))).toBeGreaterThanOrEqual(Number(value('--md-sys-typescale-body-large-weight')))
   })
 })

@@ -78,7 +78,7 @@
   }
 }
 
-/* Headline-small, replacing the browser's bold h2. */
+/* Headline-small: a type role from the scale, not the browser's bold h2 default. */
 .shopping-list__empty-headline {
   margin: 0;
   font-size: var(--md-sys-typescale-headline-small-size);
@@ -89,5 +89,6 @@
 
 /* A divider between one Aisle's group and the next within a Shop. */
 .shopping-list__aisle + .shopping-list__aisle {
+  padding-block-start: var(--md-sys-spacing-2);
   border-top: 1px solid var(--md-sys-color-outline-variant);
 }

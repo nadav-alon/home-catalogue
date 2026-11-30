@@ -33,3 +33,9 @@ export function declaration(stylesheet: string, selector: string, property: stri
   )
   return values.at(-1)
 }
+
+/** The value `tokens.css` gives the custom property `name` (e.g. `--md-sys-typescale-body-large-size`), or undefined when it defines none. */
+export function tokenValue(name: string): string | undefined {
+  const tokens = read(fileURLToPath(import.meta.resolve('household-ui/ui/tokens.css')))
+  return tokens.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1]?.trim()
+}
