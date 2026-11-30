@@ -1590,6 +1590,67 @@ describe('adding a Category from the Item dialog', () => {
   })
 })
 
+describe('the Added snackbar', () => {
+  const waterproofBandages: ItemRecord = { ...bandages, brandNote: 'the waterproof ones', shopId: grocery.id }
+
+  function openDialog() {
+    fireEvent.click(screen.getByRole('button', { name: 'Add Item' }))
+  }
+
+  function openRow(name: string) {
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}`) }))
+  }
+
+  it('shows "Added <Item>" once a new Item is saved', async () => {
+    renderWith([], [medicine], [pharmacy])
+    render(<SnackbarHost />)
+    openDialog()
+
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Bleach' } })
+    saveNewItem(createItem, core.itemId('bleach'), medicine.id)
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Added Bleach'))
+  })
+
+  it('shows no Added snackbar for an edit to an existing Item', async () => {
+    renderWith([waterproofBandages], [medicine, cleaning], [pharmacy, grocery])
+    render(<SnackbarHost />)
+
+    openRow('Bandages')
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('status')).not.toHaveTextContent('Added')
+  })
+
+  it('shows no Added snackbar when validation refuses the save', () => {
+    renderWith([], [medicine], [pharmacy])
+    render(<SnackbarHost />)
+    openDialog()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByRole('status')).not.toHaveTextContent('Added')
+  })
+
+  it('shows no Added snackbar when the write is refused', async () => {
+    createItem.mockRejectedValue(new Error('refused'))
+    renderWith([], [medicine], [pharmacy])
+    render(<SnackbarHost />)
+    openDialog()
+
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Bleach' } })
+    choose(dialogField('Category'), medicine.id)
+    choose(screen.getByLabelText('Necessity'), 'essential')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await nextTask()
+    expect(createItem).toHaveBeenCalled()
+    expect(screen.getByRole('status')).not.toHaveTextContent('Added')
+  })
+})
+
 describe('an add-Item hand-off', () => {
   const back = returnUrl('https://example.test/recipes/', 'https://example.test')
   const newId = core.itemId('new-item')

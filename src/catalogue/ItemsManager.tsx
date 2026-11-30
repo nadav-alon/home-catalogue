@@ -441,6 +441,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
             if (pendingBarcode !== undefined) filterOnClose.current = id
             if (dialogHandoff !== undefined) handoffSavedId.current = id
             if (dialog?.kind === 'add' && dialog.link !== undefined) void linkIngredients(dialog.link, id)
+            showSnackbar({ text: `Added ${input.name}` })
             return
           }
           if (!editedItem) return
