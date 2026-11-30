@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { act, fireEvent, render, screen } from '@testing-library/preact'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WriteRejectionBanner } from './WriteRejectionBanner.tsx'
@@ -5,7 +6,7 @@ import { declaration, defined, read, tokenUsage } from '../testing/css.ts'
 import { reportWriteRejection, resetWriteRejections } from './writeRejections.ts'
 
 const css = read('src/catalogue/WriteRejectionBanner.css')
-const kitAlertBannerCss = read('node_modules/household-ui/src/ui/AlertBanner.css')
+const kitAlertBannerCss = read(fileURLToPath(import.meta.resolve('household-ui/ui/AlertBanner.css')))
 
 afterEach(() => {
   resetWriteRejections()

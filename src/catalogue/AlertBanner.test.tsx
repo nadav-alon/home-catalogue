@@ -29,6 +29,7 @@ describe('AlertBanner', () => {
     const banner = screen.getByRole('alert')
     expect(banner).toHaveTextContent('2 Items to buy soon (not urgent)')
     expect(banner).toHaveClass('ui-alert-banner--advisory')
+    expect(banner.querySelector('svg')).not.toBeNull()
     expect(within(banner).queryByRole('link')).toBeNull()
   })
 
@@ -65,6 +66,7 @@ describe('AlertBanner', () => {
     const banner = screen.getByRole('alert')
     expect(banner).toHaveTextContent('2 urgent Items')
     expect(banner).toHaveClass('ui-alert-banner--urgent')
+    expect(banner.querySelector('svg')).not.toBeNull()
     expect(within(banner).queryByRole('link')).toBeNull()
   })
 

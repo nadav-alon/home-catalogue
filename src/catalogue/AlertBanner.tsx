@@ -1,4 +1,5 @@
 import { catalogue, core } from 'data-platform'
+import type { AlertBannerProps as KitAlertBannerProps } from 'household-ui/ui/AlertBanner.tsx'
 import { AlertBanner as KitAlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { alertLevel, type AlertLevel } from './alerts.ts'
 
@@ -17,7 +18,7 @@ function itemNoun(count: number): string {
 
 const BANNERS: Record<
   Exclude<AlertLevel, 'none'>,
-  { tone: 'urgent' | 'advisory'; text: (count: number) => string }
+  { tone: NonNullable<KitAlertBannerProps['tone']>; text: (count: number) => string }
 > = {
   now: { tone: 'urgent', text: (count) => `${count} urgent ${itemNoun(count)}` },
   soon: { tone: 'advisory', text: (count) => `${count} ${itemNoun(count)} to buy soon (not urgent)` },
