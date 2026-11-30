@@ -1,13 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue } from 'data-platform'
 import { BLANK_AISLE_NAME_MESSAGE, AislesManager } from './AislesManager.tsx'
 import { AISLE_NAME_TAKEN_MESSAGE, AisleNameTakenError, type AisleRecord } from './aisles.ts'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
-import { SnackbarHost, resetSnackbar } from 'household-ui/ui/Snackbar.tsx'
+import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
+import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { resetHash } from '../testing/hash.ts'
-import { stubModalDialog } from '../testing/dialog.ts'
+import { stubModalDialog, keepEditing } from '../testing/dialog.ts'
 
 const watchAisles = vi.fn()
 const createAisle = vi.fn()
@@ -32,16 +33,9 @@ const savoury: AisleRecord = { id: catalogue.aisleId('savoury-id'), name: 'Savou
 
 afterEach(resetHash)
 
-// Closing over unsaved edits asks; tests agree to discard unless they refuse.
-let confirmSpy: MockInstance<typeof window.confirm>
-
-afterEach(() => {
-  cleanup()
-  confirmSpy.mockRestore()
-})
+afterEach(cleanup)
 
 beforeEach(() => {
-  confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
   stubModalDialog()
   createAisle.mockReset().mockResolvedValue('new-id')
   renameAisle.mockReset().mockResolvedValue(undefined)
@@ -150,46 +144,44 @@ describe('AislesManager', () => {
   })
 
   describe('closing the Edit dialog', () => {
-    it('asks before the Close button discards an edited name, and stays open when declined', () => {
-      confirmSpy.mockReturnValue(false)
+    it('asks before Cancel discards an edited name, and stays open when Keep editing is chosen', () => {
       renderWith([sweet])
       fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
       fireEvent.input(screen.getByLabelText('Aisle name'), { target: { value: 'Sugary' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-      expect(confirmSpy).toHaveBeenCalledOnce()
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      keepEditing()
+      expect(screen.getByRole('dialog', { name: 'Edit Aisle' })).toBeInTheDocument()
       expect(screen.getByLabelText('Aisle name')).toHaveValue('Sugary')
     })
 
     it('closes without asking when the name is unchanged', () => {
       renderWith([sweet])
       fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-      expect(confirmSpy).not.toHaveBeenCalled()
+      expect(screen.queryByText('Discard changes?')).toBeNull()
       expect(screen.queryByRole('dialog')).toBeNull()
     })
 
-    it('discards an edited name at once from Cancel', () => {
+    it('discards an edited name from Cancel once Discard is chosen', () => {
       renderWith([sweet])
       fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
       fireEvent.input(screen.getByLabelText('Aisle name'), { target: { value: 'Sugary' } })
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
 
-      expect(confirmSpy).not.toHaveBeenCalled()
       expect(screen.queryByRole('dialog')).toBeNull()
     })
 
-    it('asks on Escape over an edit, and stays open when declined', () => {
-      confirmSpy.mockReturnValue(false)
+    it('asks on Escape over an edit, and stays open when Keep editing is chosen', () => {
       renderWith([sweet])
       fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
       fireEvent.input(screen.getByLabelText('Aisle name'), { target: { value: 'Sugary' } })
       fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
 
-      expect(confirmSpy).toHaveBeenCalledOnce()
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      keepEditing()
+      expect(screen.getByRole('dialog', { name: 'Edit Aisle' })).toBeInTheDocument()
     })
 
     it('saves an edit without asking', async () => {
@@ -199,7 +191,7 @@ describe('AislesManager', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-      expect(confirmSpy).not.toHaveBeenCalled()
+      expect(screen.queryByText('Discard changes?')).toBeNull()
     })
 
     it('deletes over an edit without asking', async () => {
@@ -209,7 +201,7 @@ describe('AislesManager', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-      expect(confirmSpy).not.toHaveBeenCalled()
+      expect(screen.queryByText('Discard changes?')).toBeNull()
     })
   })
 

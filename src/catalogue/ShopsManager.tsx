@@ -63,16 +63,18 @@ function AddShopDialog({ db, onClose }: AddShopDialogProps) {
   }
 
   return (
-    <Dialog open title="Add Shop" onClose={onClose} hasUnsavedEdits={name !== ''} closable>
-      <form class={DIALOG_FORM_CLASS} onSubmit={handleSubmit}>
-        <TextField autoFocus label="New Shop name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
-        <DialogActions>
-          <Button variant="text" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit">Add</Button>
-        </DialogActions>
-      </form>
+    <Dialog open title="Add Shop" onClose={onClose} hasUnsavedEdits={name !== ''}>
+      {(close) => (
+        <form class={DIALOG_FORM_CLASS} onSubmit={handleSubmit}>
+          <TextField autoFocus label="New Shop name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
+          <DialogActions>
+            <Button variant="text" onClick={close}>
+              Cancel
+            </Button>
+            <Button type="submit">Add</Button>
+          </DialogActions>
+        </form>
+      )}
     </Dialog>
   )
 }
@@ -137,29 +139,31 @@ function EditShopDialog({ db, opened, live, onClose }: EditShopDialogProps) {
   }
 
   return (
-    <Dialog open title="Edit Shop" onClose={onClose} hasUnsavedEdits={name !== opened.name} closable>
-      <form class={DIALOG_FORM_CLASS} onSubmit={handleRename}>
-        {deleteError !== null && <p role="alert">{deleteError}</p>}
-        <TextField autoFocus label="Shop name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
-        {inUse && <p id={inUseNoteId}>{shopInUseMessage(shop)}</p>}
-        <DialogActions
-          destructive={
-            <Button
-              variant="text"
-              disabled={inUse}
-              aria-describedby={inUse ? inUseNoteId : undefined}
-              onClick={() => void handleDelete()}
-            >
-              Delete
+    <Dialog open title="Edit Shop" onClose={onClose} hasUnsavedEdits={name !== opened.name}>
+      {(close) => (
+        <form class={DIALOG_FORM_CLASS} onSubmit={handleRename}>
+          {deleteError !== null && <p role="alert">{deleteError}</p>}
+          <TextField autoFocus label="Shop name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
+          {inUse && <p id={inUseNoteId}>{shopInUseMessage(shop)}</p>}
+          <DialogActions
+            destructive={
+              <Button
+                variant="text"
+                disabled={inUse}
+                aria-describedby={inUse ? inUseNoteId : undefined}
+                onClick={() => void handleDelete()}
+              >
+                Delete
+              </Button>
+            }
+          >
+            <Button variant="text" onClick={close}>
+              Cancel
             </Button>
-          }
-        >
-          <Button variant="text" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit">Save</Button>
-        </DialogActions>
-      </form>
+            <Button type="submit">Save</Button>
+          </DialogActions>
+        </form>
+      )}
     </Dialog>
   )
 }

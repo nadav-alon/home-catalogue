@@ -45,25 +45,27 @@ function AddTagDialog({ db, tags, onClose }: AddTagDialogProps) {
   }
 
   return (
-    <Dialog open title="Add Tag" onClose={onClose} hasUnsavedEdits={name !== ''} closable>
-      <form class={DIALOG_FORM_CLASS} onSubmit={(event) => void handleSubmit(event)}>
-        <TextField
-          autoFocus
-          label="New Tag name"
-          value={name}
-          error={error ?? undefined}
-          onInput={(event) => {
-            setName(event.currentTarget.value)
-            setError(null)
-          }}
-        />
-        <DialogActions>
-          <Button variant="text" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit">Add</Button>
-        </DialogActions>
-      </form>
+    <Dialog open title="Add Tag" onClose={onClose} hasUnsavedEdits={name !== ''}>
+      {(close) => (
+        <form class={DIALOG_FORM_CLASS} onSubmit={(event) => void handleSubmit(event)}>
+          <TextField
+            autoFocus
+            label="New Tag name"
+            value={name}
+            error={error ?? undefined}
+            onInput={(event) => {
+              setName(event.currentTarget.value)
+              setError(null)
+            }}
+          />
+          <DialogActions>
+            <Button variant="text" onClick={close}>
+              Cancel
+            </Button>
+            <Button type="submit">Add</Button>
+          </DialogActions>
+        </form>
+      )}
     </Dialog>
   )
 }
@@ -140,8 +142,8 @@ export function TagsManager({ db }: TagsManagerProps) {
           />
         ))}
       </ul>
-      <Dialog open={editing !== null} title="Edit Tag" onClose={closeDialog} hasUnsavedEdits={editing !== null && name !== editing.name} closable>
-        {editing !== null && (
+      <Dialog open={editing !== null} title="Edit Tag" onClose={closeDialog} hasUnsavedEdits={editing !== null && name !== editing.name}>
+        {(close) => editing !== null && (
           <form class={DIALOG_FORM_CLASS} onSubmit={(event) => void handleSave(event, editing)}>
             <TextField
               autoFocus
@@ -160,7 +162,7 @@ export function TagsManager({ db }: TagsManagerProps) {
                 </Button>
               }
             >
-              <Button variant="text" onClick={closeDialog}>
+              <Button variant="text" onClick={close}>
                 Cancel
               </Button>
               <Button type="submit">Save</Button>

@@ -30,10 +30,12 @@ export function UnknownBarcodeChooser({ barcode, items, holders, onAttach, onNew
   }, [barcode])
   const title = moving === undefined ? 'Unknown barcode' : 'Move barcode?'
   return (
-    <Dialog open={barcode !== undefined} title={title} class="unknown-barcode-dialog" onClose={onClose} closable>
-      {barcode !== undefined && (
-        <UnknownBarcodeChoice barcode={barcode} items={items} holders={holders} moving={moving} setMoving={setMoving} onAttach={onAttach} onNewItem={onNewItem} />
-      )}
+    <Dialog open={barcode !== undefined} title={title} class="unknown-barcode-dialog" onClose={onClose}>
+      {(close) =>
+        barcode !== undefined && (
+          <UnknownBarcodeChoice barcode={barcode} items={items} holders={holders} moving={moving} setMoving={setMoving} onAttach={onAttach} onNewItem={onNewItem} onCancel={close} />
+        )
+      }
     </Dialog>
   )
 }
@@ -52,7 +54,14 @@ function UnknownBarcodeChoice({
   setMoving,
   onAttach,
   onNewItem,
-}: Omit<UnknownBarcodeChooserProps, 'onClose'> & { barcode: core.Barcode; moving: Moving | undefined; setMoving: (moving: Moving | undefined) => void }) {
+  onCancel,
+}: Omit<UnknownBarcodeChooserProps, 'onClose'> & {
+  barcode: core.Barcode
+  moving: Moving | undefined
+  setMoving: (moving: Moving | undefined) => void
+  /** Dismisses the chooser from its first step. */
+  onCancel: () => void
+}) {
   const [picking, setPicking] = useState(false)
   const [search, setSearch] = useState('')
   if (moving !== undefined) {
@@ -75,12 +84,19 @@ function UnknownBarcodeChoice({
     <div class="unknown-barcode-dialog__body">
       <p>No {holders.length > 0 ? 'live ' : ''}Item carries {barcode}.</p>
       {!picking ? (
-        <div class="unknown-barcode-dialog__choices">
-          <Button variant="tonal" onClick={() => setPicking(true)}>Add to existing Item</Button>
-          <Button variant="tonal" onClick={() => (holders.length === 0 ? onNewItem([]) : setMoving({ item: undefined, from: holders }))}>
-            New Item
-          </Button>
-        </div>
+        <>
+          <div class="unknown-barcode-dialog__choices">
+            <Button variant="tonal" onClick={() => setPicking(true)}>Add to existing Item</Button>
+            <Button variant="tonal" onClick={() => (holders.length === 0 ? onNewItem([]) : setMoving({ item: undefined, from: holders }))}>
+              New Item
+            </Button>
+          </div>
+          <DialogActions>
+            <Button variant="text" onClick={onCancel}>
+              Cancel
+            </Button>
+          </DialogActions>
+        </>
       ) : (
         <>
           <div class="unknown-barcode-dialog__search">

@@ -7,7 +7,8 @@ import { ShoppingList } from './ShoppingList.tsx'
 import { LiveCatalogueProvider, realWatchers, type CatalogueWatchers } from './liveCatalogue.tsx'
 import { choose } from '../testing/select.ts'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
-import { SnackbarHost, resetSnackbar } from 'household-ui/ui/Snackbar.tsx'
+import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
+import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import type { ItemRecord } from './items.ts'
 import type { CategoryRecord } from './categories.ts'
 import type { ShopRecord } from './shops.ts'
@@ -958,7 +959,7 @@ describe('a scanned barcode', () => {
     scan()
     const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
 
-    fireEvent.click(within(chooser).getByRole('button', { name: 'Close' }))
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Cancel' }))
 
     expect(attachBarcode).not.toHaveBeenCalled()
     expect(setItemState).not.toHaveBeenCalled()

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'preact/hooks'
 import { core } from 'data-platform'
+import { Button } from 'household-ui/ui/Button.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
+import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { nativeBarcodeDetector, type BarcodeFormat } from './barcodeDetector.ts'
 import './ScannerDialog.css'
 
@@ -12,7 +14,7 @@ export interface ScannerDialogProps {
   onDenied: () => void
   /** Called instead of `onScan` when the camera cannot be opened or read for any reason other than denial; the caller closes the dialog. */
   onUnavailable: () => void
-  /** The Member dismissed the dialog (✕ or browser back); nothing was scanned. */
+  /** The Member dismissed the dialog (Cancel, Escape or browser back); nothing was scanned. */
   onClose: () => void
 }
 
@@ -30,8 +32,19 @@ const DETECT_INTERVAL_MS = 150
  */
 export function ScannerDialog({ open, onScan, onDenied, onUnavailable, onClose }: ScannerDialogProps) {
   return (
-    <Dialog open={open} title="Scan barcode" class="scan-dialog" onClose={onClose} closable>
-      {open && <CameraReader onScan={onScan} onDenied={onDenied} onUnavailable={onUnavailable} />}
+    <Dialog open={open} title="Scan barcode" class="scan-dialog" onClose={onClose}>
+      {(close) =>
+        open && (
+          <>
+            <CameraReader onScan={onScan} onDenied={onDenied} onUnavailable={onUnavailable} />
+            <DialogActions>
+              <Button variant="text" onClick={close}>
+                Cancel
+              </Button>
+            </DialogActions>
+          </>
+        )
+      }
     </Dialog>
   )
 }

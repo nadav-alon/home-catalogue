@@ -1,10 +1,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue } from 'data-platform'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
-import { actionLabels } from '../testing/dialog.ts'
-import { resetSnackbar, SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
+import { actionLabels, keepEditing } from '../testing/dialog.ts'
+import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
+import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { ShopsManager, SHOP_DELETED_MESSAGE } from './ShopsManager.tsx'
 import { type ShopRecord } from './shops.ts'
 import type { StoreRecord } from './stores.ts'
@@ -57,16 +58,9 @@ const osherAd: StoreRecord = { id: catalogue.storeId('osher-ad'), name: 'Osher A
 const fakeDb = { name: 'fake-db' } as unknown as Firestore
 const unsubscribe = vi.fn()
 
-// Closing over unsaved edits asks; tests agree to discard unless they refuse.
-let confirmSpy: MockInstance<typeof window.confirm>
-
-afterEach(() => {
-  cleanup()
-  confirmSpy.mockRestore()
-})
+afterEach(cleanup)
 
 beforeEach(() => {
-  confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
   stubModalDialog()
   createShop.mockReset().mockResolvedValue(catalogue.shopId('new-shop'))
   renameShop.mockReset().mockResolvedValue(undefined)
@@ -160,16 +154,17 @@ describe('ShopsManager', () => {
 
     fireEvent.input(screen.getByLabelText('New Shop name'), { target: { value: 'Hardware' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
 
     expect(createShop).not.toHaveBeenCalled()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
-  it('closes Add Shop from the title-row Close icon without creating a Shop', async () => {
+  it('closes Add Shop from Cancel without creating a Shop', async () => {
     renderWithShops([])
     fireEvent.click(screen.getByRole('button', { name: 'Add Shop' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(createShop).not.toHaveBeenCalled()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -237,17 +232,18 @@ describe('ShopsManager', () => {
 
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: 'Changed' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
 
     expect(renameShop).not.toHaveBeenCalled()
     expect(deleteShop).not.toHaveBeenCalled()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
-  it('closes Edit Shop from the title-row Close icon without renaming or deleting the Shop', async () => {
+  it('closes Edit Shop from Cancel without renaming or deleting the Shop', async () => {
     renderWithShops([pharmacy])
     openEditor('Pharmacy')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(renameShop).not.toHaveBeenCalled()
     expect(deleteShop).not.toHaveBeenCalled()
@@ -438,6 +434,7 @@ describe('ShopsManager', () => {
     fireEvent.input(screen.getByLabelText('New Shop name'), { target: { value: 'Hard' } })
 
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add Shop' }))
 
     expect(screen.getByLabelText('New Shop name')).toHaveValue('')
@@ -467,65 +464,62 @@ describe('ShopsManager', () => {
 })
 
 describe('closing a Shop dialog over unsaved edits', () => {
-  it('asks before the Close button discards a typed new Shop name, and stays open when declined', () => {
-    confirmSpy.mockReturnValue(false)
+  it('asks before Cancel discards a typed new Shop name, and stays open when Keep editing is chosen', () => {
     renderWithShops([])
     fireEvent.click(screen.getByRole('button', { name: 'Add Shop' }))
     fireEvent.input(screen.getByLabelText('New Shop name'), { target: { value: 'Hardware' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).toHaveBeenCalledOnce()
+    keepEditing()
     expect(screen.getByLabelText('New Shop name')).toHaveValue('Hardware')
   })
 
   it('closes the Add dialog without asking while the name is empty', () => {
     renderWithShops([])
     fireEvent.click(screen.getByRole('button', { name: 'Add Shop' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(screen.queryByText('Discard changes?')).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('asks before the Close button discards a changed Shop name, and stays open when declined', () => {
-    confirmSpy.mockReturnValue(false)
+  it('asks before Cancel discards a changed Shop name, and stays open when Keep editing is chosen', () => {
     renderWithShops([grocery])
     fireEvent.click(screen.getByRole('button', { name: `Edit ${grocery.name}` }))
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: 'Market' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).toHaveBeenCalledOnce()
+    keepEditing()
     expect(screen.getByLabelText('Shop name')).toHaveValue('Market')
   })
 
   it('closes the Edit dialog without asking while the name is as it opened', () => {
     renderWithShops([grocery])
     fireEvent.click(screen.getByRole('button', { name: `Edit ${grocery.name}` }))
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(screen.queryByText('Discard changes?')).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('discards an edited name at once from Cancel', () => {
+  it('discards an edited name from Cancel once Discard is chosen', () => {
     renderWithShops([grocery])
     fireEvent.click(screen.getByRole('button', { name: `Edit ${grocery.name}` }))
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: 'Market' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
 
-    expect(confirmSpy).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('asks on Escape over an edit, and stays open when declined', () => {
-    confirmSpy.mockReturnValue(false)
+  it('asks on Escape over an edit, and stays open when Keep editing is chosen', () => {
     renderWithShops([pharmacy])
     openEditor('Pharmacy')
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: 'Market' } })
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
 
-    expect(confirmSpy).toHaveBeenCalledOnce()
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    keepEditing()
+    expect(screen.getByRole('dialog', { name: 'Edit Shop' })).toBeInTheDocument()
   })
 
   it('saves an edit without asking', async () => {
@@ -535,7 +529,7 @@ describe('closing a Shop dialog over unsaved edits', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(screen.queryByText('Discard changes?')).toBeNull()
   })
 
   it('deletes over an edit without asking', async () => {
@@ -545,7 +539,7 @@ describe('closing a Shop dialog over unsaved edits', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(screen.queryByText('Discard changes?')).toBeNull()
   })
 })
 
@@ -598,6 +592,31 @@ describe('ShopsManager Stores', () => {
 
     expect(createStore).toHaveBeenCalledWith(fakeDb, grocery.id, 'Osher Ad')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('closes Add Store from Cancel without asking while the name is empty', () => {
+    renderWithShops([grocery])
+    fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByText('Discard changes?')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(createStore).not.toHaveBeenCalled()
+  })
+
+  it('asks before Cancel discards a typed Store name, keeps it on Keep editing, and closes on Discard', () => {
+    renderWithShops([grocery])
+    fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
+    fireEvent.input(screen.getByLabelText('Store name'), { target: { value: 'Osher Ad' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    keepEditing()
+    expect(screen.getByLabelText('Store name')).toHaveValue('Osher Ad')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(createStore).not.toHaveBeenCalled()
   })
 
   it('refuses a blank Store name', () => {
@@ -660,6 +679,15 @@ describe('ShopsManager aisle order', () => {
   function rowNames(dialog: ReturnType<typeof within>) {
     return dialog.getAllByRole('listitem').map((row: HTMLElement) => row.textContent?.replace(/Move .*/, '').trim())
   }
+
+  it('closes from its Cancel without asking', () => {
+    const dialog = openOrder(osherAd, [bakery, dairy])
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByText('Discard changes?')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
 
   it('lists the saved order, then the unplaced Aisles under a heading', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [produce.id, dairy.id] }, [bakery, dairy, produce])

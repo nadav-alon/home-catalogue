@@ -130,11 +130,11 @@ describe('CalendarExport', () => {
     expect(declaration(fileURLToPath(import.meta.resolve('household-ui/ui/Field.css')), '.ui-field__control', 'min-height')).toBe('3.5rem')
   })
 
-  it('closes from the title-row Close icon', () => {
+  it('closes from Cancel', () => {
     renderWith([outBandages], [medicine], [pharmacy])
     fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -507,7 +507,7 @@ describe('CalendarExport', () => {
     exportShoppingList.mockResolvedValueOnce({ status: 'popup-blocked' })
     renderWith([outBandages], [medicine], [pharmacy])
     await submit('2026-03-05')
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
 
