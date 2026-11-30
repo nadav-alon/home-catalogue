@@ -2742,6 +2742,44 @@ describe('Tags in the Item dialog', () => {
     expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ tagIds: [sweet.id] }), expect.anything())
   })
 
+  it('has no full-width Add Tag button, only the inline one, disabled while the field is empty', () => {
+    renderWithTags([sweet])
+    openEdit()
+
+    expect(screen.getAllByRole('button', { name: 'Add Tag' })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Add Tag' })).toBeDisabled()
+    fireEvent.input(screen.getByLabelText('Tags'), { target: { value: 's' } })
+    expect(screen.getByRole('button', { name: 'Add Tag' })).toBeEnabled()
+  })
+
+  it('suggests existing Tags containing the text and attaches a chosen one without creating a Tag', async () => {
+    const organic: TagRecord = { id: catalogue.tagId('organic'), name: 'Organic' }
+    renderWithTags([sweet, organic])
+    openEdit()
+
+    fireEvent.input(screen.getByLabelText('Tags'), { target: { value: 'org' } })
+    expect(screen.queryByRole('option', { name: 'sweet' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('option', { name: 'Organic' }))
+
+    expect(await screen.findByRole('button', { name: 'Remove Tag Organic' })).toBeInTheDocument()
+    expect(createTag).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Tags')).toHaveValue('')
+    save()
+    expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ tagIds: [organic.id] }), expect.anything())
+  })
+
+  it('attaches the existing Tag on Enter for a name with a trailing space and other case', async () => {
+    const organic: TagRecord = { id: catalogue.tagId('organic'), name: 'Organic' }
+    renderWithTags([organic])
+    openEdit()
+
+    fireEvent.input(screen.getByLabelText('Tags'), { target: { value: 'organic ' } })
+    fireEvent.keyDown(screen.getByLabelText('Tags'), { key: 'Enter' })
+
+    expect(await screen.findByRole('button', { name: 'Remove Tag Organic' })).toBeInTheDocument()
+    expect(createTag).not.toHaveBeenCalled()
+  })
+
   it('confirms a name with Enter without saving the Item', async () => {
     renderWithTags([sweet])
     openEdit()
@@ -3024,7 +3062,7 @@ describe('Aisle in the Item dialog', () => {
 
     setAisle('  Frozen ')
 
-    expect(await screen.findByRole('button', { name: 'Clear Aisle Frozen' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText('Aisle')).toHaveValue('Frozen'))
     expect(createAisle).toHaveBeenCalledWith(fakeDb, 'Frozen')
     save()
     expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ aisleId: frozen.id }), expect.anything())
@@ -3036,7 +3074,49 @@ describe('Aisle in the Item dialog', () => {
 
     setAisle('frozen')
 
-    expect(await screen.findByRole('button', { name: 'Clear Aisle Frozen' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText('Aisle')).toHaveValue('Frozen'))
+    expect(createAisle).not.toHaveBeenCalled()
+  })
+
+  it('has no full-width Set Aisle button; the inline one shows only once text is typed', () => {
+    renderWithAisles([frozen])
+    openEdit()
+
+    expect(screen.queryByRole('button', { name: 'Set Aisle' })).not.toBeInTheDocument()
+    fireEvent.input(screen.getByLabelText('Aisle'), { target: { value: 'Fro' } })
+    expect(screen.getAllByRole('button', { name: 'Set Aisle' })).toHaveLength(1)
+  })
+
+  it('opens with the Item\'s Aisle name in the field and no chip', () => {
+    renderWithAisles([frozen], [{ ...bandages, aisleId: frozen.id }])
+    openEdit()
+
+    expect(screen.getByLabelText('Aisle')).toHaveValue('Frozen')
+    expect(screen.queryByRole('button', { name: 'Clear Aisle Frozen' })).not.toBeInTheDocument()
+  })
+
+  it('suggests existing Aisles and sets a chosen one without creating an Aisle', async () => {
+    renderWithAisles([frozen, dairy])
+    openEdit()
+
+    fireEvent.input(screen.getByLabelText('Aisle'), { target: { value: 'fro' } })
+    expect(screen.queryByRole('option', { name: 'Dairy' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('option', { name: 'Frozen' }))
+
+    expect(screen.getByLabelText('Aisle')).toHaveValue('Frozen')
+    expect(createAisle).not.toHaveBeenCalled()
+    save()
+    expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ aisleId: frozen.id }), expect.anything())
+  })
+
+  it('sets the existing Aisle on Enter for a name with a trailing space and other case', async () => {
+    renderWithAisles([frozen])
+    openEdit()
+
+    fireEvent.input(screen.getByLabelText('Aisle'), { target: { value: 'frozen ' } })
+    fireEvent.keyDown(screen.getByLabelText('Aisle'), { key: 'Enter' })
+
+    await waitFor(() => expect(screen.getByLabelText('Aisle')).toHaveValue('Frozen'))
     expect(createAisle).not.toHaveBeenCalled()
   })
 
@@ -3046,8 +3126,7 @@ describe('Aisle in the Item dialog', () => {
 
     setAisle('Dairy')
 
-    expect(await screen.findByRole('button', { name: 'Clear Aisle Dairy' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Clear Aisle Frozen' })).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText('Aisle')).toHaveValue('Dairy'))
     save()
     expect(updateItem).toHaveBeenCalledWith(fakeDb, expect.anything(), expect.objectContaining({ aisleId: dairy.id }), expect.anything())
   })
@@ -3056,16 +3135,54 @@ describe('Aisle in the Item dialog', () => {
     renderWithAisles([frozen], [{ ...bandages, aisleId: frozen.id }])
     openEdit()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear Aisle Frozen' }))
+    expect(screen.getByLabelText('Aisle')).toHaveValue('Frozen')
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Aisle' }))
+    expect(screen.getByLabelText('Aisle')).toHaveValue('')
     save()
 
     expect(updateItem).toHaveBeenCalledWith(fakeDb, expect.anything(), expect.objectContaining({ aisleId: null }), expect.anything())
+  })
+
+  it('treats backspacing the Aisle to empty as clearing it', () => {
+    renderWithAisles([frozen], [{ ...bandages, aisleId: frozen.id }])
+    openEdit()
+
+    fireEvent.input(screen.getByLabelText('Aisle'), { target: { value: '' } })
+    save()
+
+    expect(updateItem).toHaveBeenCalledWith(fakeDb, expect.anything(), expect.objectContaining({ aisleId: null }), expect.anything())
+  })
+
+  it('resolves Aisle text typed but never confirmed when saving', async () => {
+    renderWithAisles([frozen, dairy])
+    openEdit()
+
+    fireEvent.input(screen.getByLabelText('Aisle'), { target: { value: 'dairy' } })
+    save()
+
+    await waitFor(() => expect(updateItem).toHaveBeenCalledWith(fakeDb, expect.anything(), expect.objectContaining({ aisleId: dairy.id }), expect.anything()))
+  })
+
+  it('chooses a suggestion from the keyboard with ArrowDown and Enter', () => {
+    renderWithAisles([frozen, dairy])
+    openEdit()
+
+    const field = screen.getByLabelText('Aisle')
+    fireEvent.input(field, { target: { value: 'r' } })
+    fireEvent.keyDown(field, { key: 'ArrowDown' })
+    fireEvent.keyDown(field, { key: 'ArrowDown' })
+    expect(field).toHaveAttribute('aria-activedescendant', within(screen.getByRole('listbox', { name: 'Aisle suggestions' })).getByRole('option', { selected: true }).id)
+    fireEvent.keyDown(field, { key: 'Enter' })
+
+    expect(field).toHaveValue('Dairy')
+    expect(createAisle).not.toHaveBeenCalled()
   })
 
   it('leaves the Aisle out of a save that did not touch it, so a deleted Aisle keeps its id', () => {
     renderWithAisles([], [{ ...bandages, aisleId: frozen.id }])
     openEdit()
 
+    expect(screen.getByLabelText('Aisle')).toHaveValue('')
     expect(screen.queryByRole('button', { name: /Clear Aisle/ })).not.toBeInTheDocument()
     save()
 

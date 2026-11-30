@@ -12,7 +12,9 @@ import { Chip } from 'household-ui/ui/Chip.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { Select } from 'household-ui/ui/Select.tsx'
+import { SuggestField, suggestByName } from './SuggestField.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
+import AddIcon from '~icons/material-symbols/add'
 import CloseIcon from '~icons/material-symbols/close'
 import './ItemDialog.css'
 
@@ -185,7 +187,8 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
   const [tagError, setTagError] = useState<string | null>(null)
   /** The one Aisle the Item sits in, a deleted one included: it has no chip but comes back with its Aisle. */
   const [aisleId, setAisleId] = useState<catalogue.AisleId | null>(item?.aisleId ?? null)
-  const [aisleName, setAisleName] = useState('')
+  /** What the Member has typed into the Aisle field; null while they have not, when the field shows the chosen Aisle's name. */
+  const [aisleText, setAisleText] = useState<string | null>(null)
   const [aisleError, setAisleError] = useState<string | null>(null)
   const [removedBarcodes, setRemovedBarcodes] = useState<core.Barcode[]>([])
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -257,6 +260,13 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
     }
   }
 
+  /** Attaches the Tag `id` and empties the Tags field. */
+  function attachTag(id: catalogue.TagId) {
+    setTagIds((current) => (current.includes(id) ? current : [...current, id]))
+    setTagName('')
+    setTagError(null)
+  }
+
   /** Attaches the live Tag named `tagName`, ignoring case and surrounding spaces, creating it when there is none. */
   async function handleAddTag() {
     const name = tagName.trim()
@@ -264,8 +274,7 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
     setTagError(null)
     try {
       const id = findTagByName(tags, name)?.id ?? (await onCreateTag(name))
-      setTagIds((current) => (current.includes(id) ? current : [...current, id]))
-      setTagName('')
+      attachTag(id)
     } catch (err) {
       setTagError(err instanceof Error ? err.message : 'Could not add Tag')
     }
@@ -278,14 +287,24 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
     void handleAddTag()
   }
 
-  /** Sets the Item's Aisle to the live Aisle named `aisleName`, ignoring case and surrounding spaces, creating it when there is none; it replaces any Aisle the Item had. */
+  /** Sets the Item's Aisle to `id` and has the field show its name. */
+  function chooseAisle(id: catalogue.AisleId | null) {
+    setAisleId(id)
+    setAisleText(null)
+    setAisleError(null)
+  }
+
+  /** The id of the live Aisle named `name`, creating it when there is none. */
+  async function resolveAisle(name: string): Promise<catalogue.AisleId> {
+    return findAisleByName(aisles, name)?.id ?? (await onCreateAisle(name))
+  }
+
+  /** Sets the Item's Aisle to the live Aisle named `aisleText`, ignoring case and surrounding spaces, creating it when there is none; it replaces any Aisle the Item had. */
   async function handleSetAisle() {
-    const name = aisleName.trim()
-    if (name === '') return
+    if (typedAisle === '') return
     setAisleError(null)
     try {
-      setAisleId(findAisleByName(aisles, name)?.id ?? (await onCreateAisle(name)))
-      setAisleName('')
+      chooseAisle(await resolveAisle(typedAisle))
     } catch (err) {
       setAisleError(err instanceof Error ? err.message : 'Could not set Aisle')
     }
@@ -315,7 +334,9 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
     setErrors({})
     setSaveError(null)
     try {
-      const withTags = { ...result.input, tagIds, ...(aisleId !== (item?.aisleId ?? null) ? { aisleId } : {}) }
+      // Aisle text typed but never confirmed is resolved now, so Save keeps what the field shows.
+      const savedAisleId = typedAisle === '' ? aisleId : await resolveAisle(typedAisle)
+      const withTags = { ...result.input, tagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
       const input = removedBarcodes.length > 0 ? { ...withTags, removedBarcodes } : withTags
       await onSave(item ? input : { ...input, state: values.state })
       onClose()
@@ -335,7 +356,7 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
     !sameTagIds(tagIds, item?.tagIds ?? []) ||
     tagName !== '' ||
     aisleId !== (item?.aisleId ?? null) ||
-    aisleName !== '' ||
+    aisleText !== null ||
     removedBarcodes.length > 0 ||
     categoryDraft !== null
   useLayoutEffect(() => {
@@ -344,7 +365,14 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
   }, [hasUnsavedEdits, onUnsavedEditsChange])
 
   const attachedTags = tags.filter((tag) => tagIds.includes(tag.id))
+  const tagSuggestions = suggestByName(
+    tags.filter((tag) => !tagIds.includes(tag.id)),
+    tagName,
+  )
+  const typedAisle = (aisleText ?? '').trim()
   const currentAisle = aisles.find((aisle) => aisle.id === aisleId)
+  const aisleFieldValue = aisleText ?? currentAisle?.name ?? ''
+  const aisleSuggestions = suggestByName(aisles, typedAisle)
 
   return (
     <form id={ITEM_FORM_ID} ref={formRef} class="item-form" onSubmit={handleSubmit}>
@@ -430,19 +458,19 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
             </option>
           ))}
         </Select>
-        <TextField
+        <SuggestField
           label="Tags"
           error={tagError ?? undefined}
           value={tagName}
-          onInput={(event) => {
-            setTagName(event.currentTarget.value)
+          onInput={(value) => {
+            setTagName(value)
             setTagError(null)
           }}
           onKeyDown={handleTagKeyDown}
+          suggestions={tagSuggestions}
+          onChoose={(tag) => attachTag(tag.id)}
+          trailing={<IconButton symbol={AddIcon} label="Add Tag" disabled={tagName.trim() === ''} onClick={handleAddTag} />}
         />
-        <Button variant="text" onClick={handleAddTag}>
-          Add Tag
-        </Button>
         {attachedTags.length > 0 && (
           <div class="item-form__chips">
             {attachedTags.map((tag) => (
@@ -455,24 +483,28 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
             ))}
           </div>
         )}
-        <TextField
+        <SuggestField
           label="Aisle"
           error={aisleError ?? undefined}
-          value={aisleName}
-          onInput={(event) => {
-            setAisleName(event.currentTarget.value)
+          value={aisleFieldValue}
+          onInput={(value) => {
+            if (value.trim() === '') {
+              chooseAisle(null)
+              return
+            }
+            setAisleText(value)
             setAisleError(null)
           }}
           onKeyDown={handleAisleKeyDown}
+          suggestions={aisleSuggestions}
+          onChoose={(aisle) => chooseAisle(aisle.id)}
+          trailing={
+            <>
+              {typedAisle !== '' && <IconButton symbol={AddIcon} label="Set Aisle" onClick={handleSetAisle} />}
+              {aisleFieldValue !== '' && <IconButton symbol={CloseIcon} label="Clear Aisle" onClick={() => chooseAisle(null)} />}
+            </>
+          }
         />
-        <Button variant="text" onClick={handleSetAisle}>
-          Set Aisle
-        </Button>
-        {currentAisle !== undefined && (
-          <div class="item-form__chips">
-            <Chip label={currentAisle.name} dismissLabel={`Clear Aisle ${currentAisle.name}`} onDismiss={() => setAisleId(null)} />
-          </div>
-        )}
         {!item && barcode !== undefined && <TextField label="Barcode" readOnly value={barcode} />}
         {keptBarcodes.length > 0 && (
           <section aria-labelledby="item-barcodes-heading">
