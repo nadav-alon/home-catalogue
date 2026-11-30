@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { describe, expect, it } from 'vitest'
 import { AddDeviceQrCode } from './AddDeviceQrCode.tsx'
+import { declaration, tokenValue } from '../testing/css.ts'
 import { firebaseWebConfig } from 'data-platform/client'
 
 const config = firebaseWebConfig({
@@ -39,5 +40,16 @@ describe('AddDeviceQrCode', () => {
 
     const qrCode = await screen.findByRole('img')
     expect(qrCode.innerHTML).toContain('<svg')
+  })
+})
+
+describe('AddDeviceQrCode spacing', () => {
+  it('puts 16dp around the section and around the QR block', () => {
+    const { container } = render(<AddDeviceQrCode config={config} />)
+
+    expect(container.querySelector('section')).toHaveClass('add-device-qr-code')
+    expect(declaration('src/setup/AddDeviceQrCode.css', '.add-device-qr-code', 'margin-block')).toBe('var(--md-sys-spacing-4)')
+    expect(declaration('src/setup/AddDeviceQrCode.css', '.add-device-qr-code > .device-transfer-qr-code', 'margin-block')).toBe('var(--md-sys-spacing-4)')
+    expect(tokenValue('--md-sys-spacing-4')).toBe('1rem')
   })
 })
