@@ -161,14 +161,17 @@ function openingValues({ item, restoring, categories, shops, initialName, initia
   return {
     name: item?.name ?? initialName ?? '',
     brandNote: item?.brandNote ?? '',
-    categoryId:
-      item === undefined
-        ? initialCategoryId !== undefined && categories.some((category) => category.id === initialCategoryId) ? initialCategoryId : ''
-        : restoring && !isLiveReference(categories, item.categoryId) ? '' : item.categoryId,
+    categoryId: openingCategoryId({ item, restoring, categories, initialCategoryId }),
     necessity: item?.necessity ?? '',
     state: initialState ?? 'enough',
     shopId: restoring && !isLiveReference(shops, item?.shopId) ? NO_SHOP_OVERRIDE : (item?.shopId ?? NO_SHOP_OVERRIDE),
   }
+}
+
+/** Add opens on the prefilled Category when it is live, Edit on the Item's own, and Restore on it unless it has since gone. */
+function openingCategoryId({ item, restoring, categories, initialCategoryId }: Pick<ItemDialogProps, 'item' | 'restoring' | 'categories' | 'initialCategoryId'>): ItemFormValues['categoryId'] {
+  if (item === undefined) return initialCategoryId !== undefined && isLiveReference(categories, initialCategoryId) ? initialCategoryId : ''
+  return restoring && !isLiveReference(categories, item.categoryId) ? '' : item.categoryId
 }
 
 function sameTagIds(a: catalogue.TagId[], b: catalogue.TagId[]) {
