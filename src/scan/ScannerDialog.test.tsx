@@ -135,10 +135,74 @@ describe('ScannerDialog', () => {
   })
 })
 
+describe('ScannerDialog preview', () => {
+  it('hints at what to do while the camera runs', async () => {
+    render(<ScannerDialog open onScan={() => {}} onDenied={() => {}} onUnavailable={() => {}} onClose={() => {}} />)
+    await waitFor(() => expect(screen.queryByText('Starting the camera…')).toBeNull())
+    expect(screen.getByText('Point the camera at a barcode')).toBeTruthy()
+  })
+
+  it('shows a loading state until the stream is playing, then drops it', async () => {
+    let started: () => void = () => {}
+    vi.mocked(HTMLMediaElement.prototype.play).mockReturnValueOnce(new Promise<void>((resolve) => (started = resolve)))
+    render(<ScannerDialog open onScan={() => {}} onDenied={() => {}} onUnavailable={() => {}} onClose={() => {}} />)
+    expect(screen.getByText('Starting the camera…')).toBeTruthy()
+    await waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalled())
+    expect(screen.getByText('Starting the camera…')).toBeTruthy()
+    started()
+    await waitFor(() => expect(screen.queryByText('Starting the camera…')).toBeNull())
+  })
+})
+
+describe('ScannerDialog typed barcode', () => {
+  async function openTyping(onScan: (barcode: string) => void) {
+    render(<ScannerDialog open onScan={onScan} onDenied={() => {}} onUnavailable={() => {}} onClose={() => {}} />)
+    await waitFor(() => expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('button', { name: 'Type the barcode' }))
+    return screen.getByLabelText('Barcode') as HTMLInputElement
+  }
+
+  it('scans a typed Barcode once and releases the camera, as a detection does', async () => {
+    const onScan = vi.fn()
+    const field = await openTyping(onScan)
+    fireEvent.input(field, { target: { value: '4006381333931' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Use barcode' }))
+    expect(onScan).toHaveBeenCalledExactlyOnceWith('4006381333931')
+    await waitFor(() => expect(track.stop).toHaveBeenCalled())
+  })
+
+  it('ignores a second submit after a typed Barcode was scanned', async () => {
+    const onScan = vi.fn()
+    const field = await openTyping(onScan)
+    fireEvent.input(field, { target: { value: '4006381333931' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Use barcode' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Use barcode' }))
+    expect(onScan).toHaveBeenCalledExactlyOnceWith('4006381333931')
+  })
+
+  it('shows "Not a barcode" for an invalid value and does not scan', async () => {
+    const onScan = vi.fn()
+    const field = await openTyping(onScan)
+    fireEvent.input(field, { target: { value: '12345' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Use barcode' }))
+    expect(await screen.findByText('Not a barcode')).toBeTruthy()
+    expect(onScan).not.toHaveBeenCalled()
+  })
+})
+
+describe('ScannerDialog variant', () => {
+  it("is a full-screen dialog on a phone, with the kit's Close icon", () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
+    render(<ScannerDialog open onScan={() => {}} onDenied={() => {}} onUnavailable={() => {}} onClose={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
+  })
+})
+
 describe('ScannerDialog layout', () => {
   it('stacks the camera and the Cancel row in a column, so Cancel stays on screen under the camera', () => {
     expect(declaration('src/scan/ScannerDialog.css', '.ui-dialog.scan-dialog[open]', 'display')).toBe('flex')
     expect(declaration('src/scan/ScannerDialog.css', '.ui-dialog.scan-dialog[open]', 'flex-direction')).toBe('column')
-    expect(declaration('src/scan/ScannerDialog.css', '.scan-dialog .scan-video', 'min-height')).toBe('0')
+    expect(declaration('src/scan/ScannerDialog.css', '.scan-dialog .scan-preview', 'min-height')).toBe('0')
+    expect(declaration('src/scan/ScannerDialog.css', '.scan-dialog .scan-preview', 'flex')).toBe('1')
   })
 })

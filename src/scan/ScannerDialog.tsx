@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { core } from 'data-platform'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
+import { TextField } from 'household-ui/ui/TextField.tsx'
 import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { nativeBarcodeDetector, type BarcodeFormat } from './barcodeDetector.ts'
 import './ScannerDialog.css'
@@ -32,7 +33,7 @@ const DETECT_INTERVAL_MS = 150
  */
 export function ScannerDialog({ open, onScan, onDenied, onUnavailable, onClose }: ScannerDialogProps) {
   return (
-    <Dialog open={open} title="Scan barcode" class="scan-dialog" onClose={onClose}>
+    <Dialog open={open} title="Scan barcode" class="scan-dialog" variant="full-screen" onClose={onClose}>
       {(close) =>
         open && (
           <>
@@ -55,6 +56,12 @@ function CameraReader({
   onUnavailable,
 }: Pick<ScannerDialogProps, 'onScan' | 'onDenied' | 'onUnavailable'>) {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const [playing, setPlaying] = useState(false)
+  const [typing, setTyping] = useState(false)
+  const [typed, setTyped] = useState('')
+  const [typedError, setTypedError] = useState<string>()
+  /** Stops the camera and hands a Barcode to the caller, as a detection does. */
+  const finishRef = useRef<(barcode: core.Barcode) => void>(() => {})
   const onScanRef = useRef(onScan)
   onScanRef.current = onScan
   const onDeniedRef = useRef(onDenied)
@@ -66,6 +73,13 @@ function CameraReader({
     let stopped = false
     let stream: MediaStream | undefined
     const release = () => stream?.getTracks().forEach((track) => track.stop())
+    /** Hands the first Barcode to the caller once; later calls, from a detection or a typed value, are ignored. */
+    const finish = (barcode: core.Barcode) => {
+      if (stopped) return
+      stopped = true
+      release()
+      onScanRef.current(barcode)
+    }
 
     async function read() {
       const Detector = nativeBarcodeDetector()
@@ -83,14 +97,13 @@ function CameraReader({
       try {
         video.srcObject = stream
         await video.play()
+        if (!stopped) setPlaying(true)
         const detector = new Detector({ formats: GTIN_FORMATS })
         while (!stopped) {
           const found = (await detector.detect(video)).map((code) => code.rawValue).find(core.isBarcode)
           if (stopped) return
           if (found !== undefined) {
-            stopped = true
-            release()
-            onScanRef.current(found)
+            finish(found)
             return
           }
           await new Promise((resolve) => setTimeout(resolve, DETECT_INTERVAL_MS))
@@ -103,6 +116,7 @@ function CameraReader({
       }
     }
 
+    finishRef.current = finish
     void read()
     return () => {
       stopped = true
@@ -110,5 +124,41 @@ function CameraReader({
     }
   }, [])
 
-  return <video ref={videoRef} class="scan-video" muted playsInline />
+  return (
+    <>
+      <div class="scan-preview">
+        <video ref={videoRef} class="scan-video" muted playsInline />
+        {!playing && <p class="scan-loading">Starting the camera…</p>}
+      </div>
+      <p class="scan-hint">Point the camera at a barcode</p>
+      {typing ? (
+        <form
+          class="scan-typed"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const value = typed.trim()
+            if (core.isBarcode(value)) finishRef.current(value)
+            else setTypedError('Not a barcode')
+          }}
+        >
+          <TextField
+            autoFocus
+            label="Barcode"
+            inputMode="numeric"
+            value={typed}
+            error={typedError}
+            onInput={(event) => {
+              setTyped(event.currentTarget.value)
+              setTypedError(undefined)
+            }}
+          />
+          <Button type="submit">Use barcode</Button>
+        </form>
+      ) : (
+        <Button variant="text" onClick={() => setTyping(true)}>
+          Type the barcode
+        </Button>
+      )}
+    </>
+  )
 }
