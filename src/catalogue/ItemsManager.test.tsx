@@ -868,13 +868,19 @@ describe('editing an Item', () => {
     expect(updateItem).toHaveBeenCalledWith(fakeDb, movedElsewhere, expect.anything(), expect.anything())
   })
 
+  it('sets each group toggle in the title-medium type role', () => {
+    for (const [property, token] of [['font-size', 'size'], ['line-height', 'line-height'], ['font-weight', 'weight'], ['letter-spacing', 'tracking']]) {
+      expect(declaration(sheet, '.item-group__toggle', property!)).toBe(`var(--md-sys-typescale-title-medium-${token})`)
+    }
+  })
+
   it('sets the Barcodes heading through SectionHeading', () => {
     renderWith([bandagesWithBarcodes], [medicine], [pharmacy])
 
     openRow('Bandages')
 
     expect(screen.getByRole('heading', { name: 'Barcodes', level: 3 })).toHaveClass('ui-section-heading')
-
+  })
 
   it("lists the Item's barcodes as digits", () => {
     renderWith([bandagesWithBarcodes], [medicine], [pharmacy])
