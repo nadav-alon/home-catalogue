@@ -773,14 +773,16 @@ describe('ShopsManager aisle order', () => {
   })
 
   describe('focus after a move', () => {
+    /** Delivers `stores` as the next watchStores report. */
+    const pushStores = (stores: StoreRecord[]) => (watchStores.mock.calls[0][1] as (stores: StoreRecord[]) => void)(stores)
+
     it('does not refocus on a later order when the press failed to save', async () => {
       setAisleOrder.mockRejectedValueOnce(new Error('offline'))
       const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [bakery, dairy, produce])
       fireEvent.click(dialog.getByRole('button', { name: 'Move Produce up' }))
       await act(async () => {})
       dialog.getByRole('button', { name: 'Move Dairy down' }).focus()
-      const push = watchStores.mock.calls[0][1] as (stores: StoreRecord[]) => void
-      act(() => push([{ ...osherAd, aisleOrder: [dairy.id, produce.id, bakery.id] }]))
+      act(() => pushStores([{ ...osherAd, aisleOrder: [dairy.id, produce.id, bakery.id] }]))
 
       expect(dialog.getByRole('button', { name: 'Move Dairy down' })).toHaveFocus()
     })
@@ -798,8 +800,7 @@ describe('ShopsManager aisle order', () => {
       const pressed = dialog.getByRole('button', { name: button })
       pressed.focus()
       fireEvent.click(pressed)
-      const push = watchStores.mock.calls[0][1] as (stores: StoreRecord[]) => void
-      act(() => push([{ ...osherAd, aisleOrder: saved }]))
+      act(() => pushStores([{ ...osherAd, aisleOrder: saved }]))
       return dialog
     }
 
@@ -814,12 +815,21 @@ describe('ShopsManager aisle order', () => {
       const pressed = dialog.getByRole('button', { name: 'Move Bakery up' })
       pressed.focus()
       fireEvent.click(pressed)
-      const push = watchStores.mock.calls[0][1] as (stores: StoreRecord[]) => void
-      act(() => push([{ ...osherAd, aisleOrder: [bakery.id] }]))
+      act(() => pushStores([{ ...osherAd, aisleOrder: [bakery.id] }]))
 
       expect(dialog.getByRole('button', { name: 'Move Bakery up' })).toBeDisabled()
       expect(dialog.getByRole('button', { name: 'Move Bakery down' })).toBeDisabled()
       expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    })
+
+    it('stays on the moved row when placing the first unplaced Aisle among placed ones', () => {
+      const dialog = openOrder({ ...osherAd, aisleOrder: [bakery.id] }, [bakery, dairy])
+      const pressed = dialog.getByRole('button', { name: 'Move Dairy up' })
+      pressed.focus()
+      fireEvent.click(pressed)
+      act(() => pushStores([{ ...osherAd, aisleOrder: [bakery.id, dairy.id] }]))
+
+      expect(dialog.getByRole('button', { name: 'Move Dairy up' })).toHaveFocus()
     })
 
     it('moves to the other direction when the pressed button becomes disabled', () => {
