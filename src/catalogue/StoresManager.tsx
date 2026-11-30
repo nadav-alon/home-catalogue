@@ -16,7 +16,7 @@ import ArrowDownwardIcon from '~icons/material-symbols/arrow-downward'
 import ArrowUpwardIcon from '~icons/material-symbols/arrow-upward'
 import DragIndicatorIcon from '~icons/material-symbols/drag-indicator'
 import { watchAisles, type AisleRecord } from './aisles.ts'
-import { aisleRows, arrangeAisles, createStore, moveAisle, placeAisle, renameStore, restoreStore, setAisleOrder, softDeleteStore, type StoreRecord } from './stores.ts'
+import { aisleRows, arrangeAisles, createStore, moveAisle, placeAisle, renameStore, restoreStore, setAisleOrder, softDeleteStore, type ArrangedAisles, type StoreRecord } from './stores.ts'
 import type { ShopRecord } from './shops.ts'
 import './StoresManager.css'
 
@@ -91,6 +91,9 @@ function StoreDialog({ db, shopId, store, onClose }: StoreDialogProps) {
   )
 }
 
+/** The rows' ids in order plus where the placed ones end, so placing the only unplaced row, which keeps the row order, still reads as a change. */
+const layoutKey = (arranged: ArrangedAisles) => `${aisleRows(arranged).map((aisle) => aisle.id).join()}|${arranged.placed.length}`
+
 interface AisleOrderDialogProps {
   db: Firestore
   /** The Store as watchStores last reported it, so the list follows the saved order. */
@@ -113,11 +116,8 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
   const arranged = arrangeAisles(aisles, store.aisleOrder)
   const rows = aisleRows(arranged)
 
-  /** The row ids as the dialog lists them once `order` is saved, to tell when the saved order has arrived. */
-  const rowKeyAfter = (order: catalogue.AisleId[]) =>
-    aisleRows(arrangeAisles(aisles, order))
-      .map((aisle) => aisle.id)
-      .join()
+  /** The layout key the dialog has once `order` is saved, to tell when the saved order has arrived. */
+  const layoutKeyAfter = (order: catalogue.AisleId[]) => layoutKey(arrangeAisles(aisles, order))
 
   function save(order: catalogue.AisleId[] | null) {
     if (order !== null) void setAisleOrder(db, store, order)
@@ -129,25 +129,28 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
   }
 
   const listRef = useRef<HTMLDivElement>(null)
-  /** The move button just pressed, and the row order its save produces, to refocus once that order arrives. */
-  const pendingFocus = useRef<{ id: catalogue.AisleId; direction: MoveDirection; rowKey: string } | null>(null)
-  const orderKey = rows.map((aisle) => aisle.id).join()
+  /** The move button just pressed, and the layout key its save produces, to refocus once that layout arrives. */
+  const pendingFocus = useRef<{ id: catalogue.AisleId; direction: MoveDirection; layoutKey: string } | null>(null)
+  const currentLayoutKey = layoutKey(arranged)
 
-  /** A moved row's buttons are re-created or re-parented, so focus returns to the pressed direction on the row's new line, or to the other direction when the pressed one is now disabled. */
+  /** A moved row's buttons are re-created or re-parented, so focus returns to the pressed direction on the row's new line, to the other direction when the pressed one is now disabled, or to the closing button when both are. */
   useEffect(() => {
     const pending = pendingFocus.current
-    if (pending === null || pending.rowKey !== orderKey) return
+    if (pending === null || pending.layoutKey !== currentLayoutKey) return
     const row = Array.from(listRef.current?.querySelectorAll<HTMLElement>('[data-aisle-id]') ?? []).find((candidate) => candidate.dataset.aisleId === pending.id)
     const button = (direction: MoveDirection) => row?.querySelectorAll('button')[direction === 'up' ? 0 : 1]
-    const pressed = button(pending.direction)
-    const target = pressed?.disabled === false ? pressed : button(opposite(pending.direction))
-    target?.focus()
+    const enabled = (direction: MoveDirection) => {
+      const candidate = button(direction)
+      return candidate?.disabled === false ? candidate : undefined
+    }
+    const closeButton = listRef.current?.parentElement?.querySelector<HTMLElement>('[data-aisle-order-close]')
+    ;(enabled(pending.direction) ?? enabled(opposite(pending.direction)) ?? closeButton)?.focus()
     pendingFocus.current = null
-  }, [orderKey])
+  }, [currentLayoutKey])
 
   function move(id: catalogue.AisleId, direction: MoveDirection, order: catalogue.AisleId[] | null) {
     if (order === null) return
-    const intent = { id, direction, rowKey: rowKeyAfter(order) }
+    const intent = { id, direction, layoutKey: layoutKeyAfter(order) }
     pendingFocus.current = intent
     setAisleOrder(db, store, order).catch(() => {
       if (pendingFocus.current === intent) pendingFocus.current = null
@@ -217,7 +220,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
             {orderList(unplacedRows, placedRows.length)}
           </div>
           <DialogActions>
-            <Button variant="text" onClick={close}>
+            <Button data-aisle-order-close variant="text" onClick={close}>
               Cancel
             </Button>
           </DialogActions>
