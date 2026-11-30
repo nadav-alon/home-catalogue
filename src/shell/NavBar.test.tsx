@@ -52,8 +52,9 @@ describe('NavBar', () => {
     expect(css.slice(start)).toMatch(/:root:has\(\.shell-nav\)\s*{[^}]*--shell-rail-width:\s*var\(--shell-navigation-size\)/)
   })
 
+  const value = (property: string) => declaration('src/shell/NavBar.css', '.shell-nav__destination', property)
+
   it('sets destination labels in label-medium, in the bar and in the rail', () => {
-    const value = (property: string) => declaration('src/shell/NavBar.css', '.shell-nav__destination', property)
     expect(value('font-size')).toBe('var(--md-sys-typescale-label-medium-size)')
     expect(value('line-height')).toBe('var(--md-sys-typescale-label-medium-line-height)')
     expect(value('font-weight')).toBe('var(--md-sys-typescale-label-medium-weight)')
@@ -61,8 +62,9 @@ describe('NavBar', () => {
 
   it('lets a long rail label wrap onto a centred second line instead of overflowing', () => {
     expect(read('src/shell/NavBar.css')).not.toMatch(/white-space:\s*nowrap/)
-    expect(declaration('src/shell/NavBar.css', '.shell-nav__destination', 'text-align')).toBe('center')
-    expect(declaration('src/shell/NavBar.css', '.shell-nav__destination', 'min-width')).toBe('0')
+    expect(value('text-align')).toBe('center')
+    expect(value('overflow')).toBeUndefined()
+    expect(value('text-overflow')).toBeUndefined()
   })
 
   it('is styled only from defined tokens', () => {
