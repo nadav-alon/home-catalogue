@@ -589,6 +589,92 @@ describe('adding an Item', () => {
   })
 })
 
+describe('the Item dialog layout', () => {
+  function openAddDialog() {
+    renderWith([], [medicine], [pharmacy])
+    fireEvent.click(screen.getByRole('button', { name: 'Add Item' }))
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('is a full-screen dialog whose header Save submits the form below 600px', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    openAddDialog()
+    const dialog = screen.getByRole('dialog', { name: 'Add Item' })
+
+    expect(dialog).toHaveClass('ui-dialog--full-screen')
+    const save = within(dialog.querySelector('.ui-dialog__header') as HTMLElement).getByRole('button', { name: 'Save' })
+    expect(save).toHaveAttribute('type', 'submit')
+    expect(save).toHaveAttribute('form', dialog.querySelector('form')?.id)
+    fireEvent.click(save)
+    expect(await screen.findByText('An Item needs a name.')).toBeInTheDocument()
+  })
+
+  it('keeps the new Category buttons outside any DialogActions main part, which the full-screen kit hides', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    openAddDialog()
+    choose(within(screen.getByRole('dialog', { name: 'Add Item' })).getByLabelText('Category'), '+new')
+
+    for (const name of ['Cancel new Category', 'Create Category']) {
+      expect(screen.getByRole('button', { name }).closest('.ui-dialog-actions__main')).toBeNull()
+    }
+  })
+
+  it('opens with focus in Name when adding', () => {
+    openAddDialog()
+
+    expect(document.activeElement).toBe(screen.getByLabelText('Name'))
+  })
+
+  it('opens with focus in Name when editing', () => {
+    renderWith([bandages], [medicine], [pharmacy])
+    fireEvent.click(screen.getByRole('button', { name: /^Bandages/ }))
+
+    expect(screen.getByRole('dialog', { name: 'Edit Item' })).toBeInTheDocument()
+    expect(document.activeElement).toBe(screen.getByLabelText('Name'))
+  })
+
+  it('moves focus to the first invalid field when Save fails validation', () => {
+    openAddDialog()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('Name'))
+
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(document.activeElement).toBe(within(screen.getByRole('dialog', { name: 'Add Item' })).getByLabelText('Category'))
+  })
+
+  it('keeps the actions row outside the scrolling form body in its stylesheet', () => {
+    const sheet = 'src/catalogue/ItemDialog.css'
+
+    expect(declaration(sheet, '.item-dialog[open]', 'flex-direction')).toBe('column')
+    expect(declaration(sheet, '.item-dialog .item-form', 'flex')).toBe('1')
+    expect(declaration(sheet, '.item-dialog .item-form', 'min-height')).toBe('0')
+    expect(declaration(sheet, '.item-form__body', 'overflow-y')).toBe('auto')
+    expect(declaration(sheet, '.item-form__body', 'flex')).toBe('1')
+    expect(declaration(sheet, '.item-form__body', 'min-height')).toBe('0')
+    expect(declaration(sheet, '.item-form', 'overflow-y')).toBeUndefined()
+    expect(declaration(sheet, '.item-form', 'overflow')).toBeUndefined()
+    openAddDialog()
+    const form = screen.getByRole('dialog', { name: 'Add Item' }).querySelector('form') as HTMLElement
+    const actions = form.querySelector('.ui-dialog-actions') as HTMLElement
+    expect(form.querySelector('.item-form__body')).not.toContainElement(actions)
+  })
+})
+
 describe('editing an Item', () => {
   const waterproofBandages: ItemRecord = { ...bandages, brandNote: 'the waterproof ones', shopId: grocery.id }
 
@@ -1248,7 +1334,7 @@ describe('adding a Category from the Item dialog', () => {
 
     const cancel = screen.getByRole('button', { name: 'Cancel new Category' })
     const create = screen.getByRole('button', { name: 'Create Category' })
-    expect(cancel.parentElement).toHaveClass('ui-dialog-actions__main')
+    expect(cancel.parentElement).toHaveClass('item-form__prompt-actions')
     expect(create.parentElement).toBe(cancel.parentElement)
     expect(cancel.nextElementSibling).toBe(create)
   })
@@ -1738,6 +1824,17 @@ describe('a scanned barcode', () => {
     fireEvent.click(within(offer).getByRole('button', { name: 'Not now' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not look up the barcode')
+  })
+
+  it('opens with focus in Name when restoring', async () => {
+    findDeletedItemByBarcode.mockResolvedValue(bandages)
+    renderWith([], [cleaning], [grocery])
+    scan()
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Restore Item' })
+    expect(document.activeElement).toBe(within(dialog).getByLabelText('Name'))
   })
 
   it('opens the Item dialog on Restore when the deleted Item\'s Category is gone, restoring it with the new choice on save', async () => {

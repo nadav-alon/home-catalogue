@@ -5,8 +5,35 @@
   gap: var(--md-sys-spacing-4);
 }
 
+/* The "+ New Category" sub-form's own action row: not a DialogActions, whose main part the kit hides in a full-screen dialog. */
+.item-form__prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--md-sys-spacing-2);
+}
+
 .item-form__chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--md-sys-spacing-2);
+}
+
+/* The dialog is a column: the header and the actions row keep their height and the form body takes the rest and scrolls. */
+.item-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.item-dialog .item-form {
+  flex: 1;
+  min-height: 0;
+}
+
+.item-form__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-4);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
