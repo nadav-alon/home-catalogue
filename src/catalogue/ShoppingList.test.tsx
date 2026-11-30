@@ -1045,6 +1045,28 @@ describe('ShoppingList sorted by aisle', () => {
     expect(screen.getByRole('heading', { name: 'No aisle' }).nextElementSibling?.textContent).toBe('Soap')
   })
 
+  const HINT = 'Add a Store and order its aisles in Settings → Shops'
+
+  it('hints how to get Aisle headings while Sort by aisle is on and no Store places an Aisle', () => {
+    withStores([{ ...osher, aisleOrder: [] }])
+    renderWith([soap, rice, milk], [cleaning], [grocery])
+    expect(screen.queryByText(HINT)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
+    expect(screen.getByText(HINT)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
+    expect(screen.queryByText(HINT)).toBeNull()
+  })
+
+  it('shows no hint once a Store places an Aisle', () => {
+    withStores([osher])
+    renderWith([soap, rice, milk], [cleaning], [grocery])
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
+    expect(screen.queryByText(HINT)).toBeNull()
+    expect(headings()).toEqual([aisleB, aisleA, 'No aisle'])
+  })
+
   it('renders no Aisle heading for a Shop with no Store', () => {
     renderWith([soap, rice, milk], [cleaning], [grocery])
     fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
