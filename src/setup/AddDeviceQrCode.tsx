@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks'
 import { DeviceTransferQrCode } from '../firebase/DeviceTransferQrCode.tsx'
 import type { FirebaseWebConfig } from 'data-platform/client'
 import { Button } from 'household-ui/ui/Button.tsx'
+import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 
 export interface AddDeviceQrCodeProps {
   config: FirebaseWebConfig
@@ -13,7 +14,7 @@ export function AddDeviceQrCode({ config }: AddDeviceQrCodeProps) {
 
   return (
     <section>
-      <h2>Add a device</h2>
+      <SectionHeading level={2}>Add a device</SectionHeading>
       <Button variant="tonal" onClick={() => setShown(true)}>Show QR code</Button>
       {shown && <DeviceTransferQrCode config={config} label="Scan with the new device's camera to set it up" />}
     </section>
