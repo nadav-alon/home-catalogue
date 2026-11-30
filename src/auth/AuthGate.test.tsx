@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/preact'
+import { act, fireEvent, render, screen } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { stubModalDialog } from '../testing/dialog.ts'
+import { expectResetOnlyAfterConfirm, stubModalDialog } from '../testing/dialog.ts'
 import { FirebaseError } from 'firebase/app'
 import { core } from 'data-platform'
 import { AuthGate } from './AuthGate.tsx'
@@ -62,19 +62,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-/** Opens the Reset dialog twice, cancelling it first and confirming it second: only the second may reach `onResetConfig`. */
-function expectResetOnlyAfterConfirm(reset: HTMLElement) {
-  const confirmSpy = vi.spyOn(window, 'confirm')
-
-  fireEvent.click(reset)
-  fireEvent.click(within(screen.getByRole('dialog', { name: 'Reset this device?' })).getByRole('button', { name: 'Cancel' }))
-  expect(onResetConfig).not.toHaveBeenCalled()
-
-  fireEvent.click(reset)
-  fireEvent.click(within(screen.getByRole('dialog', { name: 'Reset this device?' })).getByRole('button', { name: 'Reset' }))
-  expect(onResetConfig).toHaveBeenCalledTimes(1)
-  expect(confirmSpy).not.toHaveBeenCalled()
-}
 
 /** A promise the test settles by hand, to hold a lookup pending while auth state moves on. */
 function deferred<T>() {
@@ -156,7 +143,7 @@ describe('AuthGate', () => {
     )
     const reset = screen.getByRole('button', { name: 'Reset Firebase configuration' })
 
-    expectResetOnlyAfterConfirm(reset)
+    expectResetOnlyAfterConfirm(reset, onResetConfig)
   })
 
   it('offers to claim the household when meta/household does not exist', async () => {
@@ -350,7 +337,7 @@ describe('AuthGate', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
     expect(signOut).toHaveBeenCalledWith('fake-app')
 
-    expectResetOnlyAfterConfirm(screen.getByRole('button', { name: 'Reset Firebase configuration' }))
+    expectResetOnlyAfterConfirm(screen.getByRole('button', { name: 'Reset Firebase configuration' }), onResetConfig)
   })
 
   it('offers Reset Firebase configuration on the non-member card, only after the user confirms', async () => {
@@ -368,7 +355,7 @@ describe('AuthGate', () => {
     )
     const reset = await screen.findByRole('button', { name: 'Reset Firebase configuration' })
 
-    expectResetOnlyAfterConfirm(reset)
+    expectResetOnlyAfterConfirm(reset, onResetConfig)
   })
 
   it('shows the app for a member, without a sign-out button', async () => {

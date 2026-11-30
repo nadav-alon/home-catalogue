@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, within } from '@testing-library/preact'
+import { fireEvent, render, screen } from '@testing-library/preact'
 import type { Firestore } from 'firebase/firestore'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsScreen } from './SettingsScreen.tsx'
 import { resetHash } from '../testing/hash.ts'
-import { stubModalDialog } from '../testing/dialog.ts'
-import { firebaseWebConfig, type AuthUser } from 'data-platform/client'
+import { expectResetOnlyAfterConfirm, stubModalDialog } from '../testing/dialog.ts'
+import { core } from 'data-platform'
+import { firebaseWebConfig } from 'data-platform/client'
 
 const config = firebaseWebConfig({
   apiKey: 'AIzaSyDOCAbC123dEf456GhI789jKl012-MnO',
@@ -16,7 +17,7 @@ const config = firebaseWebConfig({
 })
 
 const db = {} as Firestore
-const email = 'owner@example.com' as AuthUser['email']
+const email = core.email('owner@example.com')
 
 const pickerProps = vi.hoisted(() => vi.fn())
 vi.mock('./RecipeIngredientShopPicker.tsx', () => ({
@@ -113,18 +114,20 @@ describe('SettingsScreen', () => {
   })
 
   it('resets the Firebase configuration only after the user confirms in a dialog', () => {
-    const confirmSpy = vi.spyOn(window, 'confirm')
     render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
-    const reset = screen.getByRole('button', { name: 'Reset Firebase configuration' })
 
-    fireEvent.click(reset)
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Reset this device?' })).getByRole('button', { name: 'Cancel' }))
-    expect(onResetConfig).not.toHaveBeenCalled()
+    expectResetOnlyAfterConfirm(screen.getByRole('button', { name: 'Reset Firebase configuration' }), onResetConfig)
+  })
 
-    fireEvent.click(reset)
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Reset this device?' })).getByRole('button', { name: 'Reset' }))
-    expect(onResetConfig).toHaveBeenCalledTimes(1)
-    expect(confirmSpy).not.toHaveBeenCalled()
+  it('gives every row action except Reset the tonal button style', () => {
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+
+    for (const button of screen.getAllByRole('button')) {
+      if (button.getAttribute('aria-label') === 'Reset Firebase configuration') continue
+      expect(button).toHaveClass('ui-button--tonal')
+    }
+    expect(screen.getByRole('button', { name: 'Show QR code' })).toHaveClass('ui-button--tonal')
+    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveClass('ui-button--tonal')
   })
 
   it('styles Reset as destructive', () => {

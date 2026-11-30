@@ -6,6 +6,7 @@ import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Select } from 'household-ui/ui/Select.tsx'
 import { reportFailure } from '../catalogue/writeRejections.ts'
 import { watchShops, type ShopRecord } from '../catalogue/shops.ts'
+import './RecipeIngredientShopPicker.css'
 
 export interface RecipeIngredientShopPickerProps {
   db: Firestore
@@ -58,7 +59,7 @@ export function RecipeIngredientShopPicker({ db }: RecipeIngredientShopPickerPro
           </option>
         ))}
       </Select>
-      <p id={supportingId}>Items a Wanted Recipe needs go on the list under this Shop.</p>
+      <p id={supportingId} class="recipe-ingredient-shop-picker__supporting">Items a Wanted Recipe needs go on the list under this Shop.</p>
     </>
   )
 }

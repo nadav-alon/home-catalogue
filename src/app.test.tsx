@@ -14,10 +14,9 @@ import { resetHash } from './testing/hash.ts'
 import { stubModalDialog } from './testing/dialog.ts'
 import { announceNewBuild, stubServiceWorker, unstubServiceWorker } from './testing/pwa.ts'
 import { resetUpdateWatch } from 'household-ui/ui/updates.ts'
-import type { AuthUser } from 'data-platform/client'
 import { registerUpdates } from './registerUpdates.ts'
 
-const email = 'owner@example.com' as AuthUser['email']
+const email = core.email('owner@example.com')
 
 vi.mock('virtual:pwa-register', async () => (await import('./testing/pwa.ts')).pwaRegisterModule)
 
