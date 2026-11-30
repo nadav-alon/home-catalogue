@@ -556,6 +556,20 @@ describe('CalendarExport', () => {
     expect(tokenUsage(file).undefinedTokens).toEqual([])
   })
 
+  it('sets the supporting line in all four body-medium tokens', () => {
+    const file = 'src/export/CalendarExport.css'
+    const rule = '.calendar-export__supporting'
+    for (const [property, token] of [
+      ['font-size', 'size'],
+      ['line-height', 'line-height'],
+      ['font-weight', 'weight'],
+      ['letter-spacing', 'tracking'],
+    ]) {
+      expect(declaration(file, rule, property)).toBe(`var(--md-sys-typescale-body-medium-${token})`)
+    }
+    expect(tokenUsage(file).undefinedTokens).toEqual([])
+  })
+
   it('says what the export creates, before the Date field, whenever the dialog opens', () => {
     renderWith([outBandages], [medicine], [pharmacy])
     fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
