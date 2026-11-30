@@ -11,7 +11,7 @@ export interface RecipePickerProps {
   onChange: (recipeId: RecipeRecord["id"] | undefined) => void;
 }
 
-/** One "Recipe" chip, absent while there are no Recipes to pick; that opens a list of the Recipes; once one is chosen the chip reads its title, is pressed, and clears it when tapped. */
+/** One "Recipe" chip that opens a list of the Recipes; once one is chosen the chip reads its title, is pressed, and clears it when tapped. Renders nothing while there are no Recipes. */
 export function RecipePicker({
   recipes,
   selectedId,
