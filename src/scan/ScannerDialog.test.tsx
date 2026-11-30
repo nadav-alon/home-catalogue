@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/preact'
 import { ScannerDialog } from './ScannerDialog.tsx'
+import { declaration } from '../testing/css.ts'
 
 const track = { stop: vi.fn() }
 const stream = { getTracks: () => [track] } as unknown as MediaStream
@@ -131,5 +132,13 @@ describe('ScannerDialog', () => {
     render(<ScannerDialog open onScan={() => {}} onDenied={() => {}} onUnavailable={onUnavailable} onClose={() => {}} />)
     await waitFor(() => expect(onUnavailable).toHaveBeenCalledOnce())
     expect(track.stop).toHaveBeenCalled()
+  })
+})
+
+describe('ScannerDialog layout', () => {
+  it('stacks the camera and the Cancel row in a column, so Cancel stays on screen under the camera', () => {
+    expect(declaration('src/scan/ScannerDialog.css', '.ui-dialog.scan-dialog[open]', 'display')).toBe('flex')
+    expect(declaration('src/scan/ScannerDialog.css', '.ui-dialog.scan-dialog[open]', 'flex-direction')).toBe('column')
+    expect(declaration('src/scan/ScannerDialog.css', '.scan-dialog .scan-video', 'min-height')).toBe('0')
   })
 })
