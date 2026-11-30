@@ -362,16 +362,18 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
           />
         ))}
       </FilterRow>
-      <FilterRow kind="Tag">
-        {offeredTags.map((tag) => (
-          <FilterChip
-            key={tag.id}
-            label={tag.name}
-            selected={activeTagIds.includes(tag.id)}
-            onToggle={() => onFilterChange?.({ ...activeFilter, tagIds: toggledMember(filterTagIds, tag.id) })}
-          />
-        ))}
-      </FilterRow>
+      {offeredTags.length > 0 && (
+        <FilterRow kind="Tag">
+          {offeredTags.map((tag) => (
+            <FilterChip
+              key={tag.id}
+              label={tag.name}
+              selected={activeTagIds.includes(tag.id)}
+              onToggle={() => onFilterChange?.({ ...activeFilter, tagIds: toggledMember(filterTagIds, tag.id) })}
+            />
+          ))}
+        </FilterRow>
+      )}
       <RecipePicker recipes={recipes} selectedId={activeRecipeId} onChange={(next) => onFilterChange?.({ ...activeFilter, recipeId: next })} />
       </div>
       {unlinkedNames.length > 0 && (

@@ -11,7 +11,7 @@ export interface RecipePickerProps {
   onChange: (recipeId: RecipeRecord["id"] | undefined) => void;
 }
 
-/** One "Recipe" chip that opens a list of the Recipes; once one is chosen the chip reads its title, is pressed, and clears it when tapped. */
+/** One "Recipe" chip that opens a list of the Recipes; once one is chosen the chip reads its title, is pressed, and clears it when tapped. Renders nothing while there are no Recipes. */
 export function RecipePicker({
   recipes,
   selectedId,
@@ -37,6 +37,7 @@ export function RecipePicker({
       document.removeEventListener("pointerdown", onPointer);
     };
   }, [open]);
+  if (recipes.length === 0) return null;
   return (
     <div class="recipe-picker" ref={root}>
       <FilterChip

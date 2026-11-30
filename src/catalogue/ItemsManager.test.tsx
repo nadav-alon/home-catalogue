@@ -3320,13 +3320,24 @@ describe('Aisle in the Item dialog', () => {
 
 describe('the ItemsManager filter block', () => {
   it('names each of the Category, Shop and Tag rows by a visible label of its kind', () => {
-    renderWith([bandages], [medicine], [pharmacy])
+    const cooking: TagRecord = { id: catalogue.tagId('cooking'), name: 'cooking' }
+    renderWith([{ ...bandages, tagIds: [cooking.id] }], [medicine], [pharmacy], undefined, undefined, { tags: [cooking] })
 
     for (const kind of ['Category', 'Shop', 'Tag']) {
       const group = screen.getByRole('group', { name: kind })
       expect(group).toHaveAttribute('aria-labelledby')
       expect(within(group).getByText(kind)).toBeVisible()
     }
+  })
+
+  it('renders no Tag group while no Tag is offered', () => {
+    const unused: TagRecord = { id: catalogue.tagId('unused'), name: 'unused' }
+    renderWith([bandages], [medicine], [pharmacy], undefined, undefined, { tags: [unused] })
+
+    expect(screen.queryByRole('group', { name: 'Tag' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Tag')).not.toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Category' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Shop' })).toBeInTheDocument()
   })
 
   describe('the filter rows stylesheet', () => {
@@ -3376,6 +3387,12 @@ describe('ItemsManager Recipe filter', () => {
   async function clearRecipe(name: string) {
     await act(() => untilHashChange(() => fireEvent.click(recipeChip(name))))
   }
+
+  it('renders no Recipe chip while there are no Recipes', () => {
+    renderWithRecipes([])
+
+    expect(screen.queryByRole('button', { name: 'Recipe' })).not.toBeInTheDocument()
+  })
 
   it('collapses the Recipes behind one unpressed Recipe chip, however many there are', () => {
     renderWithRecipes(Array.from({ length: 8 }, (_, n) => recipe(`r${n}`, `Recipe ${n}`, [])))
