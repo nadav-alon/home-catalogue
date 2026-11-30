@@ -105,15 +105,17 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
     if (!openRef.current) setUnseenResult(true);
   }
 
-  function openDialog() {
+  function pressExport() {
+    // An export still in flight, or a result not yet seen, is shown by the dialog whether or not the device is online.
+    const resumesExport = status.phase === "exporting" || unseenResult;
     // Offline the export cannot reach Google, so say so instead of opening a dialog that could only fail.
-    if (!navigator.onLine) {
+    if (!navigator.onLine && !resumesExport) {
       showSnackbar({ text: "Export needs a connection" });
       return;
     }
     // An export still in flight keeps the dialog showing it, date included, so Export stays disabled and its
     // result lands beside the date it was made for.
-    if (status.phase !== "exporting" && !unseenResult) {
+    if (!resumesExport) {
       setDate(todayExportDate());
       setStatus({ phase: "idle" });
     }
@@ -140,7 +142,7 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
           symbol={CalendarIcon}
           label="Export to Calendar"
           disabled={nothingToBuy && !unseenResult}
-          onClick={openDialog}
+          onClick={pressExport}
         />
       </TopAppBarActions>
       <Dialog
