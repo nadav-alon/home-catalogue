@@ -29,9 +29,7 @@ describe('UnknownBarcodeChooser focus', () => {
     fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
     expect(document.activeElement).toBe(within(chooser).getByRole('searchbox', { name: 'Find an Item' }))
   })
-})
 
-describe('UnknownBarcodeChooser focus on Cancel of Move barcode', () => {
   it('returns focus to the Find an Item field when the Move barcode step is cancelled', () => {
     const chooser = renderChooser([{ id: core.itemId('other'), name: 'Other' }])
     fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
@@ -40,22 +38,31 @@ describe('UnknownBarcodeChooser focus on Cancel of Move barcode', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Find an Item' }))
   })
-})
 
-describe('UnknownBarcodeChooser focus on Back', () => {
   it('puts focus on Add to existing Item when Back leaves the picker', () => {
     const chooser = renderChooser()
     fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
     fireEvent.click(within(chooser).getByRole('button', { name: 'Back' }))
     expect(document.activeElement).toBe(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
   })
-})
 
-describe('UnknownBarcodeChooser first step focus', () => {
-  it('leaves focus on the dialog, not the body, when Move barcode from New Item is cancelled', () => {
+  it('returns focus to Add to existing Item when Move barcode from New Item is cancelled', () => {
     const chooser = renderChooser([{ id: core.itemId('other'), name: 'Other' }])
     fireEvent.click(within(chooser).getByRole('button', { name: 'New Item' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(document.activeElement).toBe(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+  })
+
+  it('puts focus on Cancel when a picked Item opens the Move barcode step', () => {
+    const chooser = renderChooser([{ id: core.itemId('other'), name: 'Other' }])
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    fireEvent.click(within(chooser).getByText('Bandages'))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }))
+  })
+
+  it('puts focus on Cancel when New Item opens the Move barcode step', () => {
+    const chooser = renderChooser([{ id: core.itemId('other'), name: 'Other' }])
+    fireEvent.click(within(chooser).getByRole('button', { name: 'New Item' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }))
   })
 })

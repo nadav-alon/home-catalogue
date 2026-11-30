@@ -64,38 +64,37 @@ function UnknownBarcodeChoice({
 }) {
   const [picking, setPicking] = useState(false)
   const [search, setSearch] = useState('')
-  const searchRef = useRef<HTMLDivElement>(null)
-  const choicesRef = useRef<HTMLDivElement>(null)
-  const opened = useRef(false)
-  // Swapping steps unmounts the focused control, which drops focus to <body>; each step hands focus to its own control.
+  const stepRef = useRef<HTMLDivElement>(null)
+  const pastFirstRender = useRef(false)
+  // Swapping steps unmounts the focused control, which drops focus to <body>; each step marks its own control
+  // `data-focus-target` (the kit's Button and TextField do not forward refs), and the first step keeps the dialog's default focus on mount.
   useEffect(() => {
-    if (picking && moving === undefined) searchRef.current?.querySelector('input')?.focus()
-    if (!picking && moving === undefined && opened.current) choicesRef.current?.querySelector('button')?.focus()
-    opened.current = true
+    if (pastFirstRender.current) stepRef.current?.querySelector<HTMLElement>('[data-focus-target]')?.focus()
+    pastFirstRender.current = true
   }, [picking, moving])
   if (moving !== undefined) {
     return (
-      <>
+      <div ref={stepRef}>
         <p>
           {barcode} is on {moving.from.map((holder) => describeHolder(items, holder)).join(', ')}. Move it to{' '}
           {moving.item?.name ?? 'a new Item'}?
         </p>
         <DialogActions>
-          <Button variant="text" onClick={() => setMoving(undefined)}>
+          <Button variant="text" data-focus-target onClick={() => setMoving(undefined)}>
             Cancel
           </Button>
           <Button onClick={() => (moving.item === undefined ? onNewItem(moving.from) : onAttach(moving.item, moving.from))}>Move</Button>
         </DialogActions>
-      </>
+      </div>
     )
   }
   return (
-    <div class="unknown-barcode-dialog__body">
+    <div class="unknown-barcode-dialog__body" ref={stepRef}>
       <p>No {holders.length > 0 ? 'live ' : ''}Item carries {barcode}.</p>
       {!picking ? (
         <>
-          <div class="unknown-barcode-dialog__choices" ref={choicesRef}>
-            <Button variant="tonal" onClick={() => setPicking(true)}>Add to existing Item</Button>
+          <div class="unknown-barcode-dialog__choices">
+            <Button variant="tonal" data-focus-target onClick={() => setPicking(true)}>Add to existing Item</Button>
             <Button variant="tonal" onClick={() => (holders.length === 0 ? onNewItem([]) : setMoving({ item: undefined, from: holders }))}>
               New Item
             </Button>
@@ -108,8 +107,8 @@ function UnknownBarcodeChoice({
         </>
       ) : (
         <>
-          <div class="unknown-barcode-dialog__search" ref={searchRef}>
-            <TextField autoFocus type="search" label="Find an Item" value={search} onInput={(event) => setSearch(event.currentTarget.value)} />
+          <div class="unknown-barcode-dialog__search">
+            <TextField data-focus-target type="search" label="Find an Item" value={search} onInput={(event) => setSearch(event.currentTarget.value)} />
           </div>
           <ul class="unknown-barcode-dialog__list">
             {items
