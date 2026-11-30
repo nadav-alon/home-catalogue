@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { CategoriesManager } from './CategoriesManager.tsx'
 import { type CategoryRecord } from './categories.ts'
@@ -42,17 +42,12 @@ const fakeDb = { name: 'fake-db' } as unknown as Firestore
 const categoriesUnsubscribe = vi.fn()
 const shopsUnsubscribe = vi.fn()
 
-// Closing over unsaved edits asks; tests agree to discard unless they refuse.
-let confirmSpy: MockInstance<typeof window.confirm>
-
 afterEach(() => {
   cleanup()
-  confirmSpy.mockRestore()
   resetHash()
 })
 
 beforeEach(() => {
-  confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
   stubModalDialog()
   createCategory.mockReset().mockResolvedValue(undefined)
   renameCategory.mockReset().mockResolvedValue(undefined)
@@ -407,26 +402,27 @@ describe('CategoriesManager', () => {
     fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'Snacks' } })
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
 
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(createCategory).not.toHaveBeenCalled()
   })
 
-  it('closes the Add dialog from the title-row Close icon without creating a Category', () => {
+  it('closes the Add dialog from Cancel without creating a Category', () => {
     renderWith([], [pharmacy])
     fireEvent.click(screen.getByRole('button', { name: 'Add Category' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(createCategory).not.toHaveBeenCalled()
   })
 
-  it('closes the Edit dialog from the title-row Close icon without saving', () => {
+  it('closes the Edit dialog from Cancel without saving', () => {
     renderWith([medicine], [pharmacy])
     openEditor('Medicine')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(renameCategory).not.toHaveBeenCalled()
@@ -447,6 +443,7 @@ describe('CategoriesManager', () => {
     fireEvent.input(screen.getByLabelText('Category name'), { target: { value: 'Other' } })
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
 
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(renameCategory).not.toHaveBeenCalled()
@@ -491,87 +488,89 @@ describe('CategoriesManager', () => {
 })
 
 describe('closing a Category dialog over unsaved edits', () => {
-  it('asks before the Close button discards a typed new Category name, and stays open when declined', () => {
-    confirmSpy.mockReturnValue(false)
+  it('asks before Cancel discards a typed new Category name, and stays open when Keep editing is chosen', () => {
     renderWith([], [pharmacy])
     fireEvent.click(screen.getByRole('button', { name: 'Add Category' }))
     fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'Snacks' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).toHaveBeenCalledOnce()
+    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
     expect(screen.getByLabelText('New Category name')).toHaveValue('Snacks')
   })
 
   it('asks when only the default Shop of a new Category was chosen', () => {
-    confirmSpy.mockReturnValue(false)
     renderWith([], [pharmacy])
     fireEvent.click(screen.getByRole('button', { name: 'Add Category' }))
     choose(screen.getByLabelText('Default Shop'), pharmacy.id)
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).toHaveBeenCalledOnce()
+    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
   })
 
   it('closes the Add dialog without asking while it is as it opened', () => {
     renderWith([], [pharmacy])
     fireEvent.click(screen.getByRole('button', { name: 'Add Category' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(screen.queryByText('Discard changes?')).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('asks before the Close button discards a changed name or default Shop of an edited Category', () => {
-    confirmSpy.mockReturnValue(false)
+  it('asks before Cancel discards a changed name or default Shop of an edited Category', () => {
     renderWith([medicine], [pharmacy, grocery])
     openEditor('Medicine')
     fireEvent.input(screen.getByLabelText('Category name'), { target: { value: 'Meds' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    expect(confirmSpy).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
 
     fireEvent.input(screen.getByLabelText('Category name'), { target: { value: 'Medicine' } })
     choose(screen.getByLabelText('Default Shop'), grocery.id)
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    expect(confirmSpy).toHaveBeenCalledTimes(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
   })
 
   it('asks while the "+ New Shop" prompt is open', () => {
-    confirmSpy.mockReturnValue(false)
     renderWith([medicine], [pharmacy])
     openEditor('Medicine')
     choose(screen.getByLabelText('Default Shop'), '+new')
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).toHaveBeenCalledOnce()
+    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
   })
 
   it('closes the Edit dialog without asking while it is as it opened', () => {
     renderWith([medicine], [pharmacy])
     openEditor('Medicine')
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(screen.queryByText('Discard changes?')).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('discards edits at once from Cancel', () => {
+  it('discards edits from Cancel once Discard is chosen', () => {
     renderWith([medicine], [pharmacy])
     openEditor('Medicine')
     fireEvent.input(screen.getByLabelText('Category name'), { target: { value: 'Meds' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
 
-    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(screen.queryByText('Discard changes?')).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('asks on Escape over an edit, and stays open when declined', () => {
-    confirmSpy.mockReturnValue(false)
+  it('asks on Escape over an edit, and stays open when Keep editing is chosen', () => {
     renderWith([medicine], [pharmacy])
     openEditor('Medicine')
     fireEvent.input(screen.getByLabelText('Category name'), { target: { value: 'Meds' } })
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
 
-    expect(confirmSpy).toHaveBeenCalledOnce()
+    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
@@ -582,7 +581,7 @@ describe('closing a Category dialog over unsaved edits', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(screen.queryByText('Discard changes?')).toBeNull()
   })
 
   it('deletes over an edit without asking', async () => {
@@ -592,7 +591,7 @@ describe('closing a Category dialog over unsaved edits', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(screen.queryByText('Discard changes?')).toBeNull()
   })
 
   it('focuses the Name field when Add Category and Edit Category open', () => {

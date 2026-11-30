@@ -249,12 +249,12 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
         ))}
       </ul>
       <Fab symbol={AddIcon} label="Add Category" onClick={openAdd} />
-      <Dialog open={adding} title="Add Category" onClose={closeDialogs} hasUnsavedEdits={addHasUnsavedEdits} closable>
-        {adding && (
+      <Dialog open={adding} title="Add Category" onClose={closeDialogs} hasUnsavedEdits={addHasUnsavedEdits}>
+        {(close) => adding && (
           <form class={DIALOG_FORM_CLASS} onSubmit={handleCreate}>
             <CategoryFields error={error} nameLabel="New Category name" draft={draft} shops={shops} onChange={setDraft} newShopName={newShopName} onNewShopNameChange={setNewShopName} onCreateShop={handleCreateShop} />
             <DialogActions>
-              <Button variant="text" onClick={closeDialogs}>
+              <Button variant="text" onClick={close}>
                 Cancel
               </Button>
               <Button type="submit">Add</Button>
@@ -262,8 +262,8 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
           </form>
         )}
       </Dialog>
-      <Dialog open={editing !== null} title="Edit Category" onClose={closeDialogs} hasUnsavedEdits={editHasUnsavedEdits} closable>
-        {editing !== null && (
+      <Dialog open={editing !== null} title="Edit Category" onClose={closeDialogs} hasUnsavedEdits={editHasUnsavedEdits}>
+        {(close) => editing !== null && (
           <form
             class={DIALOG_FORM_CLASS}
             onSubmit={(event) => {
@@ -285,7 +285,7 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
                 </Button>
               }
             >
-              <Button variant="text" onClick={closeDialogs}>
+              <Button variant="text" onClick={close}>
                 Cancel
               </Button>
               <Button type="submit">Save</Button>
