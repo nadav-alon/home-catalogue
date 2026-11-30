@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useId, useState } from 'preact/hooks'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue } from 'data-platform'
 import { setRecipeIngredientShop, watchRecipeIngredientShop } from 'data-platform/client'
+import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Select } from 'household-ui/ui/Select.tsx'
 import { reportFailure } from '../catalogue/writeRejections.ts'
 import { watchShops, type ShopRecord } from '../catalogue/shops.ts'
@@ -21,6 +22,7 @@ export function RecipeIngredientShopPicker({ db }: RecipeIngredientShopPickerPro
   const [shopId, setShopId] = useState<catalogue.ShopId | undefined>(undefined)
   // Bumped when a write is refused: shopId did not change, so this re-renders the Select back to it.
   const [, setRefusals] = useState(0)
+  const supportingId = useId()
 
   useEffect(() => watchShops(db, setShops), [db])
   useEffect(
@@ -32,24 +34,31 @@ export function RecipeIngredientShopPicker({ db }: RecipeIngredientShopPickerPro
   )
 
   function handleChange(value: string) {
-    setRecipeIngredientShop(db, value === NONE ? undefined : catalogue.shopId(value)).catch((err: unknown) => {
-      setRefusals((count) => count + 1)
-      reportFailure('Could not set the Shop for Recipe Ingredients', err)
-    })
+    setRecipeIngredientShop(db, value === NONE ? undefined : catalogue.shopId(value)).then(
+      () => showSnackbar({ text: 'Saved' }),
+      (err: unknown) => {
+        setRefusals((count) => count + 1)
+        reportFailure('Could not set the Shop for Recipe Ingredients', err)
+      },
+    )
   }
 
   return (
-    <Select
-      label="Shop for Recipe Ingredients"
-      value={shopId ?? NONE}
-      onChange={(event) => handleChange(event.currentTarget.value)}
-    >
-      <option value={NONE}>None</option>
-      {shops.map((shop) => (
-        <option key={shop.id} value={shop.id}>
-          {shop.name}
-        </option>
-      ))}
-    </Select>
+    <>
+      <Select
+        label="Shop for Recipe Ingredients"
+        value={shopId ?? NONE}
+        aria-describedby={supportingId}
+        onChange={(event) => handleChange(event.currentTarget.value)}
+      >
+        <option value={NONE}>None</option>
+        {shops.map((shop) => (
+          <option key={shop.id} value={shop.id}>
+            {shop.name}
+          </option>
+        ))}
+      </Select>
+      <p id={supportingId}>Items a Wanted Recipe needs go on the list under this Shop.</p>
+    </>
   )
 }
