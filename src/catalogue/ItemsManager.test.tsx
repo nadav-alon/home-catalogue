@@ -2605,6 +2605,26 @@ describe('ItemsManager Category and Shop filter', () => {
     expect(screen.getByText('Bandages')).toBeInTheDocument()
   })
 
+  it('offers Add beside Clear search, opening Add Item with the trimmed search text as the Name', () => {
+    renderWith([bandages], [medicine], [pharmacy])
+    fireEvent.input(screen.getByRole('searchbox', { name: 'Search Items' }), { target: { value: '  zzz ' } })
+
+    const emptyState = screen.getByText('No Items match "zzz".').parentElement!
+    expect(within(emptyState).getByRole('button', { name: 'Clear search' })).toBeInTheDocument()
+    fireEvent.click(within(emptyState).getByRole('button', { name: "Add 'zzz'" }))
+
+    expect(screen.getByLabelText('Name')).toHaveValue('zzz')
+  })
+
+  it('offers Add when filters are active too, and not in the filters-only state', () => {
+    renderFiltered({ categoryId: medicine.id })
+    fireEvent.input(screen.getByRole('searchbox', { name: 'Search Items' }), { target: { value: '   ' } })
+    expect(screen.queryByRole('button', { name: /^Add '/ })).not.toBeInTheDocument()
+
+    fireEvent.input(screen.getByRole('searchbox', { name: 'Search Items' }), { target: { value: 'soap' } })
+    expect(screen.getByRole('button', { name: "Add 'soap'" })).toBeInTheDocument()
+  })
+
   it("empties the search and restores the list from the SearchBar's clear button", () => {
     const soap: ItemRecord = { ...bandages, id: core.itemId('soap'), name: 'Dish soap' }
     renderWith([bandages, soap], [medicine], [pharmacy])
