@@ -66,25 +66,27 @@ function StoreDialog({ db, shopId, store, onClose }: StoreDialogProps) {
   }
 
   return (
-    <Dialog open title={store === undefined ? 'Add Store' : 'Edit Store'} onClose={onClose} hasUnsavedEdits={name !== (store?.name ?? '')} closable>
-      <form class={DIALOG_FORM_CLASS} onSubmit={(event) => void handleSubmit(event)}>
-        {deleteError !== null && <p role="alert">{deleteError}</p>}
-        <TextField autoFocus label="Store name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
-        <DialogActions
-          destructive={
-            store === undefined ? undefined : (
-              <Button variant="text" onClick={() => void handleDelete(store)}>
-                Delete
-              </Button>
-            )
-          }
-        >
-          <Button variant="text" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit">{store === undefined ? 'Add' : 'Save'}</Button>
-        </DialogActions>
-      </form>
+    <Dialog open title={store === undefined ? 'Add Store' : 'Edit Store'} onClose={onClose} hasUnsavedEdits={name !== (store?.name ?? '')}>
+      {(close) => (
+        <form class={DIALOG_FORM_CLASS} onSubmit={(event) => void handleSubmit(event)}>
+          {deleteError !== null && <p role="alert">{deleteError}</p>}
+          <TextField autoFocus label="Store name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
+          <DialogActions
+            destructive={
+              store === undefined ? undefined : (
+                <Button variant="text" onClick={() => void handleDelete(store)}>
+                  Delete
+                </Button>
+              )
+            }
+          >
+            <Button variant="text" onClick={close}>
+              Cancel
+            </Button>
+            <Button type="submit">{store === undefined ? 'Add' : 'Save'}</Button>
+          </DialogActions>
+        </form>
+      )}
     </Dialog>
   )
 }
@@ -199,19 +201,28 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
   const orderList = (list: AisleRecord[], offset: number) => <ul class="aisle-order-list">{list.map((aisle, index) => orderRow(aisle, offset + index))}</ul>
 
   return (
-    <Dialog open title={`${store.name} aisle order`} onClose={onClose} closable>
-      <div ref={listRef}>
-        <p class="aisle-order-support">Changes save as you go.</p>
-        {orderList(placedRows, 0)}
-        {unplacedRows.length > 0 && (
-          <div {...dropHandlers((from) => placeAisle(arranged, from))}>
-            <SectionHeading level={3} subhead>
-              Not yet placed
-            </SectionHeading>
+    <Dialog open title={`${store.name} aisle order`} onClose={onClose}>
+      {(close) => (
+        <>
+          <div ref={listRef}>
+            <p class="aisle-order-support">Changes save as you go.</p>
+            {orderList(placedRows, 0)}
+            {unplacedRows.length > 0 && (
+              <div {...dropHandlers((from) => placeAisle(arranged, from))}>
+                <SectionHeading level={3} subhead>
+                  Not yet placed
+                </SectionHeading>
+              </div>
+            )}
+            {orderList(unplacedRows, placedRows.length)}
           </div>
-        )}
-        {orderList(unplacedRows, placedRows.length)}
-      </div>
+          <DialogActions>
+            <Button variant="text" onClick={close}>
+              Cancel
+            </Button>
+          </DialogActions>
+        </>
+      )}
     </Dialog>
   )
 }

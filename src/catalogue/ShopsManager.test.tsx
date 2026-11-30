@@ -597,6 +597,32 @@ describe('ShopsManager Stores', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  it('closes Add Store from Cancel without asking while the name is empty', () => {
+    renderWithShops([grocery])
+    fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByText('Discard changes?')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(createStore).not.toHaveBeenCalled()
+  })
+
+  it('asks before Cancel discards a typed Store name, keeps it on Keep editing, and closes on Discard', () => {
+    renderWithShops([grocery])
+    fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
+    fireEvent.input(screen.getByLabelText('Store name'), { target: { value: 'Osher Ad' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    expect(screen.getByLabelText('Store name')).toHaveValue('Osher Ad')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(createStore).not.toHaveBeenCalled()
+  })
+
   it('refuses a blank Store name', () => {
     renderWithShops([grocery])
     fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
@@ -657,6 +683,15 @@ describe('ShopsManager aisle order', () => {
   function rowNames(dialog: ReturnType<typeof within>) {
     return dialog.getAllByRole('listitem').map((row: HTMLElement) => row.textContent?.replace(/Move .*/, '').trim())
   }
+
+  it('closes from its Cancel without asking', () => {
+    const dialog = openOrder(osherAd, [bakery, dairy])
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByText('Discard changes?')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
 
   it('lists the saved order, then the unplaced Aisles under a heading', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [produce.id, dairy.id] }, [bakery, dairy, produce])
