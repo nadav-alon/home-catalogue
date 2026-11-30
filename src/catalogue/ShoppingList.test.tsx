@@ -1065,6 +1065,22 @@ describe('ShoppingList sorted by aisle', () => {
     expect(screen.getByRole('link', { name: HINT })).toHaveAttribute('href', '#/settings/shops')
   })
 
+  it('still hints when only a Store the list does not sort by places an Aisle', () => {
+    withStores([{ ...osher, aisleOrder: [] }, shufersal])
+    renderWith([soap, rice, milk], [cleaning], [grocery])
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
+    expect(headings()).toEqual(['No aisle'])
+    expect(screen.getByText(HINT)).toBeInTheDocument()
+  })
+
+  it('shows no hint while the Stores and Aisles have not loaded', () => {
+    watchAisles.mockImplementation(() => vi.fn())
+    watchStores.mockImplementation(() => vi.fn())
+    renderWith([soap, rice, milk], [cleaning], [grocery])
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
+    expect(screen.queryByText(HINT)).toBeNull()
+  })
+
   it('shows no hint once a Store places an Aisle', () => {
     withStores([osher])
     renderWith([soap, rice, milk], [cleaning], [grocery])

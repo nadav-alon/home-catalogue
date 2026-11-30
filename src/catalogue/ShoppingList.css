@@ -33,6 +33,11 @@
   margin-block: var(--md-sys-spacing-2);
 }
 
+/* The hint under the chip keeps the chip row's 8dp rhythm instead of the browser's paragraph margins. */
+.shopping-list__sort-hint {
+  margin-block: var(--md-sys-spacing-2);
+}
+
 /* The empty state sits centred in the content area, icon over headline over action. */
 .shopping-list__empty {
   display: flex;

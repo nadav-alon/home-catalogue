@@ -6,7 +6,7 @@ import { createItem, restoreItemWithEdit, setItemState, type CarriedBarcode, typ
 import { createCategory } from './categories.ts'
 import { createAisle } from './aisles.ts'
 import { aisleSections, getChosenStoreIds, getSortByAisle, saveChosenStoreIds, saveSortByAisle, storesOfShop, storesToSortBy, withUnplacedExtras } from './aisleSort.ts'
-import { arrangeAisles, type StoreRecord } from './stores.ts'
+import type { StoreRecord } from './stores.ts'
 import { Select } from 'household-ui/ui/Select.tsx'
 import { createTag } from './tags.ts'
 import type { ShopRecord } from './shops.ts'
@@ -133,7 +133,8 @@ export function ShoppingList({ db }: ShoppingListProps) {
   }
 
   const sortingStores = storesToSortBy(sortByAisle, shops, stores, aisles, chosenStoreIds)
-  const noStorePlacesAnAisle = !stores.some((store) => arrangeAisles(aisles, store.aisleOrder).placed.length > 0)
+  /** Aisle headings appear only for the Stores the list sorts by, so the hint asks about those, and waits for Stores and Aisles to load. */
+  const noStorePlacesAnAisle = catalogueNow.stores.loaded && catalogueNow.aisles.loaded && ![...sortingStores.values()].some((store) => store.aisleOrder.length > 0)
   const recipesByItem = wantedRecipesByItem(recipes ?? [])
   const selected = chosenRecipe(recipes ?? [], selectedRecipeId)
   const selectedRecipe = selected?.recipe
@@ -150,9 +151,11 @@ export function ShoppingList({ db }: ShoppingListProps) {
       <div class="shopping-list__sort">
         <FilterChip label="Sort by aisle" selected={sortByAisle} onToggle={() => handleToggleSortByAisle(!sortByAisle)} />
       </div>
-      {sortByAisle && noStorePlacesAnAisle && <p class="shopping-list__sort-hint">
+      {sortByAisle && noStorePlacesAnAisle && (
+        <p class="shopping-list__sort-hint">
           <a href={hashOf(SETTINGS_SHOPS)}>Add a Store and order its aisles in Settings → Shops</a>
-        </p>}
+        </p>
+      )}
       <ScanEntry onScan={scanFlow.scan} />
       <RecipeFilter recipes={recipesOnList(allGroups, recipes ?? [], recipesByItem, selectedRecipe?.id)} selectedId={selectedRecipe?.id} onChange={setRecipeFilter} />
       <AlertBanner items={items ?? []} />
