@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsScreen } from './SettingsScreen.tsx'
 import { resetHash } from '../testing/hash.ts'
 import { stubModalDialog } from '../testing/dialog.ts'
-import { firebaseWebConfig } from 'data-platform/client'
+import { firebaseWebConfig, type AuthUser } from 'data-platform/client'
 
 const config = firebaseWebConfig({
   apiKey: 'AIzaSyDOCAbC123dEf456GhI789jKl012-MnO',
@@ -16,6 +16,7 @@ const config = firebaseWebConfig({
 })
 
 const db = {} as Firestore
+const email = 'owner@example.com' as AuthUser['email']
 
 const pickerProps = vi.hoisted(() => vi.fn())
 vi.mock('./RecipeIngredientShopPicker.tsx', () => ({
@@ -44,7 +45,7 @@ describe('SettingsScreen', () => {
     ['Aisles', '#/settings/aisles'],
     ['Members', '#/settings/members'],
   ])('navigates to %s', (name, hash) => {
-    render(<SettingsScreen db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
     const link = screen.getByRole('link', { name })
     expect(link).toHaveAttribute('href', hash)
@@ -54,14 +55,14 @@ describe('SettingsScreen', () => {
   })
 
   it('offers the Shop for Recipe Ingredients picker', () => {
-    render(<SettingsScreen db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
     expect(screen.getByTestId('recipe-ingredient-shop-picker')).toBeInTheDocument()
     expect(pickerProps).toHaveBeenCalledWith(expect.objectContaining({ db }))
   })
 
   it('navigates when the row text is tapped, not only the chevron', () => {
-    render(<SettingsScreen db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
     fireEvent.click(screen.getByText('Shops'))
 
@@ -69,7 +70,7 @@ describe('SettingsScreen', () => {
   })
 
   it('gives each navigation row one link, with the chevron hidden inside it', () => {
-    render(<SettingsScreen db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
     const link = screen.getByRole('link', { name: 'Shops' })
     expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
@@ -77,7 +78,7 @@ describe('SettingsScreen', () => {
   })
 
   it('makes the link the only child of its row, which has no padding of its own', () => {
-    render(<SettingsScreen db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
     const row = screen.getByRole('link', { name: 'Shops' }).closest('li')
 
@@ -87,7 +88,7 @@ describe('SettingsScreen', () => {
   })
 
   it('puts the chevron in the trailing slot, which takes its colour from the on-surface-variant token', () => {
-    render(<SettingsScreen db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
     const trailing = screen.getByRole('link', { name: 'Shops' }).querySelector('.ui-list-row__trailing')
 
@@ -95,7 +96,7 @@ describe('SettingsScreen', () => {
   })
 
   it('lists Members above Add device', () => {
-    render(<SettingsScreen db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
     const members = screen.getByRole('link', { name: 'Members' })
     const addDevice = screen.getByRole('button', { name: 'Show QR code' })
@@ -104,7 +105,7 @@ describe('SettingsScreen', () => {
   })
 
   it('shows the QR code from Add a device', async () => {
-    render(<SettingsScreen db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Show QR code' }))
 
@@ -113,7 +114,7 @@ describe('SettingsScreen', () => {
 
   it('resets the Firebase configuration only after the user confirms in a dialog', () => {
     const confirmSpy = vi.spyOn(window, 'confirm')
-    render(<SettingsScreen db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
     const reset = screen.getByRole('button', { name: 'Reset Firebase configuration' })
 
     fireEvent.click(reset)
@@ -127,13 +128,19 @@ describe('SettingsScreen', () => {
   })
 
   it('styles Reset as destructive', () => {
-    render(<SettingsScreen db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
     expect(screen.getByRole('button', { name: 'Reset Firebase configuration' })).toHaveClass('ui-button--destructive')
   })
 
+  it('shows the signed-in account', () => {
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+
+    expect(screen.getByText('Signed in as owner@example.com')).toBeInTheDocument()
+  })
+
   it('signs out', () => {
-    render(<SettingsScreen db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 

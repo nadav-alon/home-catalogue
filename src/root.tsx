@@ -100,15 +100,18 @@ function Connected({ config, onReset }: { config: FirebaseWebConfig; onReset: ()
   return (
     <>
       <AuthGate client={client} onResetConfig={resetConfig}>
-        <LiveCatalogueProvider db={client.db}>
-          <PlatformGuard db={client.db} />
-          <App
-            db={client.db}
-            config={config}
-            onSignOut={() => authClient(client.app).signOut()}
-            onResetConfig={resetConfig}
-          />
-        </LiveCatalogueProvider>
+        {(user) => (
+          <LiveCatalogueProvider db={client.db}>
+            <PlatformGuard db={client.db} />
+            <App
+              db={client.db}
+              config={config}
+              email={user.email}
+              onSignOut={() => authClient(client.app).signOut()}
+              onResetConfig={resetConfig}
+            />
+          </LiveCatalogueProvider>
+        )}
       </AuthGate>
     </>
   )

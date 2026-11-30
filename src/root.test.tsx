@@ -289,6 +289,14 @@ describe('Root', () => {
     expect(signOut).toHaveBeenCalledWith(fakeClient.app)
   })
 
+  it('shows the signed-in email in Settings', async () => {
+    saveFirebaseWebConfig(validConfig)
+    startOnSettings()
+    render(<Root />)
+
+    expect(await screen.findByText('Signed in as owner@example.com')).toBeInTheDocument()
+  })
+
   it('unsubscribes every catalogue listener when the member signs out', async () => {
     let report!: (user: AuthUser | null) => void
     onAuthChange.mockImplementation((_app: unknown, cb: (user: AuthUser | null) => void) => {

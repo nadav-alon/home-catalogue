@@ -14,7 +14,10 @@ import { resetHash } from './testing/hash.ts'
 import { stubModalDialog } from './testing/dialog.ts'
 import { announceNewBuild, stubServiceWorker, unstubServiceWorker } from './testing/pwa.ts'
 import { resetUpdateWatch } from 'household-ui/ui/updates.ts'
+import type { AuthUser } from 'data-platform/client'
 import { registerUpdates } from './registerUpdates.ts'
+
+const email = 'owner@example.com' as AuthUser['email']
 
 vi.mock('virtual:pwa-register', async () => (await import('./testing/pwa.ts')).pwaRegisterModule)
 
@@ -83,7 +86,7 @@ const fakeDb = { name: 'fake-db' } as unknown as Firestore
 function AppOnLiveCatalogue() {
   return (
     <LiveCatalogueProvider db={fakeDb}>
-      <App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />
+      <App db={fakeDb} config={config} email={email} onResetConfig={vi.fn()} onSignOut={vi.fn()} />
     </LiveCatalogueProvider>
   )
 }

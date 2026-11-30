@@ -20,7 +20,8 @@ export interface AuthGateProps {
   client: FirebaseClient
   /** Forgets the stored Firebase configuration; offered on the screens a device with a bad configuration gets stuck on. */
   onResetConfig: ResetConfigButtonProps['onResetConfig']
-  children: ComponentChildren
+  /** What a signed-in Member sees; given the Member's account when a function. */
+  children: ComponentChildren | ((user: AuthUser) => ComponentChildren)
 }
 
 type AuthGateState =
@@ -29,7 +30,7 @@ type AuthGateState =
   | { status: 'claim-available'; user: AuthUser }
   | { status: 'non-member'; user: AuthUser }
   | { status: 'unreachable'; user: AuthUser }
-  | { status: 'member' }
+  | { status: 'member'; user: AuthUser }
 
 /** Gates `children` behind Google sign-in, household first-claim, and membership. */
 export function AuthGate({ client, onResetConfig, children }: AuthGateProps) {
@@ -100,7 +101,7 @@ export function AuthGate({ client, onResetConfig, children }: AuthGateProps) {
             onClick={async () => {
               const setIfCurrent = captureGuardedSetter()
               await claimHousehold(client.db, state.user.uid, state.user.email)
-              setIfCurrent({ status: 'member' })
+              setIfCurrent({ status: 'member', user: state.user })
             }}
           >
             Claim household
@@ -136,7 +137,7 @@ export function AuthGate({ client, onResetConfig, children }: AuthGateProps) {
       )
 
     case 'member':
-      return <>{children}</>
+      return <>{typeof children === 'function' ? children(state.user) : children}</>
   }
 }
 
@@ -146,9 +147,9 @@ async function lookUpMembership(
   user: AuthUser,
 ): Promise<Extract<AuthGateState, { status: 'claim-available' | 'member' | 'non-member' }>> {
   if (!(await householdExists(db))) return { status: 'claim-available', user }
-  if (await isHouseholdMember(db, user.uid)) return { status: 'member' }
+  if (await isHouseholdMember(db, user.uid)) return { status: 'member', user }
   const joined = await joinFromInvite(db, user.uid, user.email)
-  return joined ? { status: 'member' } : { status: 'non-member', user }
+  return joined ? { status: 'member', user } : { status: 'non-member', user }
 }
 
 function SignOutButton({ app }: { app: FirebaseClient['app'] }) {
