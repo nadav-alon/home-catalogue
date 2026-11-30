@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/preact'
 import { NavBar } from './NavBar.tsx'
-import { read, tokenUsage } from '../testing/css.ts'
+import { declaration, read, tokenUsage } from '../testing/css.ts'
 import { resetHash } from '../testing/hash.ts'
 
 afterEach(resetHash)
@@ -52,14 +52,19 @@ describe('NavBar', () => {
     expect(css.slice(start)).toMatch(/:root:has\(\.shell-nav\)\s*{[^}]*--shell-rail-width:\s*var\(--shell-navigation-size\)/)
   })
 
-  it('does not let rail labels wrap', () => {
-    const css = read('src/shell/NavBar.css')
-    const start = css.indexOf('@media (min-width: 600px)')
-    expect(start).toBeGreaterThanOrEqual(0)
-    const rail = css.slice(start, css.indexOf('\n}', start))
-    expect(rail).toMatch(/\.shell-nav__destination\s*{[^}]*white-space:\s*nowrap/)
-    expect(css.slice(0, start)).not.toMatch(/white-space:\s*nowrap/)
-    expect(css.slice(css.indexOf('\n}', start))).not.toMatch(/white-space:\s*nowrap/)
+  const value = (property: string) => declaration('src/shell/NavBar.css', '.shell-nav__destination', property)
+
+  it('sets destination labels in label-medium, in the bar and in the rail', () => {
+    expect(value('font-size')).toBe('var(--md-sys-typescale-label-medium-size)')
+    expect(value('line-height')).toBe('var(--md-sys-typescale-label-medium-line-height)')
+    expect(value('font-weight')).toBe('var(--md-sys-typescale-label-medium-weight)')
+  })
+
+  it('lets a long rail label wrap onto a centred second line instead of overflowing', () => {
+    expect(read('src/shell/NavBar.css')).not.toMatch(/white-space:\s*nowrap/)
+    expect(value('text-align')).toBe('center')
+    expect(value('overflow')).toBeUndefined()
+    expect(value('text-overflow')).toBeUndefined()
   })
 
   it('is styled only from defined tokens', () => {
