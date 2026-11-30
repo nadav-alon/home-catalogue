@@ -7,6 +7,7 @@ import { reportFailure } from '../catalogue/writeRejections.ts'
 import { TopAppBarNavigation } from 'household-ui/shell/TopAppBar.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
+import { ConfirmDialog } from 'household-ui/ui/ConfirmDialog.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
@@ -48,10 +49,19 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
   // When `meta/household` fails its schema no Member is flagged Owner, so the real Owner sees none of the Owner's controls.
   const viewerIsOwner = members.some((member) => member.isOwner && member.uid === viewerUid)
 
+  const [revoking, setRevoking] = useState<core.Email | null>(null)
+  const [removing, setRemoving] = useState<MemberRecord | null>(null)
+
   /** The row disappears when the Members watch reports the deletion, not on click. */
   function handleRemove(member: MemberRecord) {
-    if (!confirm(`Remove ${member.email} from the Household?`)) return
+    setRemoving(null)
     removeMember(db, member.uid).catch((err: unknown) => reportFailure(`Could not remove ${member.email}`, err))
+  }
+
+  function handleRevoke(email: core.Email) {
+    setRevoking(null)
+    if (qrInviteEmail === email) setQrInviteEmail(null)
+    void revokeInvite(db, email).then(() => showSnackbar({ text: `Revoked invite for ${email}` }))
   }
 
   useEffect(() => watchMembers(db, setMembers), [db])
@@ -74,7 +84,7 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
                   variant="text"
                   destructive
                   aria-label={`Remove ${member.email}`}
-                  onClick={() => handleRemove(member)}
+                  onClick={() => setRemoving(member)}
                 >
                   Remove
                 </Button>
@@ -109,10 +119,7 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
                         variant="text"
                         destructive
                         aria-label={`Revoke invite for ${email}`}
-                        onClick={() => {
-                          if (qrInviteEmail === email) setQrInviteEmail(null)
-                          void revokeInvite(db, email).then(() => showSnackbar({ text: `Revoked invite for ${email}` }))
-                        }}
+                        onClick={() => setRevoking(email)}
                       >
                         Revoke
                       </Button>
@@ -124,6 +131,26 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
           )}
         </>
       )}
+      <ConfirmDialog
+        open={removing !== null}
+        title={`Remove ${removing?.email ?? ''}?`}
+        supportingText="They lose access to this Household on every device."
+        confirmLabel="Remove"
+        cancelLabel="Cancel"
+        destructive
+        onConfirm={() => removing !== null && handleRemove(removing)}
+        onCancel={() => setRemoving(null)}
+      />
+      <ConfirmDialog
+        open={revoking !== null}
+        title={`Revoke the invite for ${revoking ?? ''}?`}
+        supportingText="The invite link stops working."
+        confirmLabel="Revoke"
+        cancelLabel="Cancel"
+        destructive
+        onConfirm={() => revoking !== null && handleRevoke(revoking)}
+        onCancel={() => setRevoking(null)}
+      />
       {qrInviteEmail !== null && (
         <div ref={qrBlock} className="members-qr-block">
           <DeviceTransferQrCode

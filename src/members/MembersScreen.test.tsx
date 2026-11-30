@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { core } from 'data-platform'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { firebaseWebConfig } from 'data-platform/client'
 import { householdTransferUrl } from '../firebase/householdTransferUrl.ts'
 import { resetHash } from '../testing/hash.ts'
+import { stubModalDialog } from '../testing/dialog.ts'
 import { createInvite, revokeInvite } from './invites.ts'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
@@ -58,6 +59,7 @@ const fakeDb = { name: 'fake-db', app: fakeApp } as unknown as Firestore
 const unsubscribe = vi.fn()
 
 beforeEach(() => {
+  stubModalDialog()
   watchMembers.mockReset().mockReturnValue(unsubscribe)
   watchInvites.mockReset().mockReturnValue(unsubscribe)
   unsubscribe.mockClear()
@@ -266,17 +268,23 @@ describe('MembersScreen', () => {
     expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull()
   })
 
-  it('removes a Member only after the Owner confirms, and the row goes when the watch reports it', () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+  it('removes a Member only after the Owner confirms in a dialog, and the row goes when the watch reports it', () => {
+    const confirmSpy = vi.spyOn(window, 'confirm')
     renderScreen([owner, member])
-    const remove = screen.getByRole('button', { name: 'Remove b@example.com' })
 
-    fireEvent.click(remove)
-    expect(confirmSpy).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove b@example.com' }))
+    const dialog = screen.getByRole('dialog', { name: 'Remove b@example.com?' })
+    expect(within(dialog).getByText('They lose access to this Household on every device.')).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(removeMember).not.toHaveBeenCalled()
 
-    fireEvent.click(remove)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove b@example.com' }))
+    const reopened = screen.getByRole('dialog', { name: 'Remove b@example.com?' })
+    expect(within(reopened).getByRole('button', { name: 'Remove' })).toHaveClass('ui-button--destructive')
+    fireEvent.click(within(reopened).getByRole('button', { name: 'Remove' }))
+    expect(removeMember).toHaveBeenCalledTimes(1)
     expect(removeMember).toHaveBeenCalledWith(fakeDb, member.uid)
+    expect(confirmSpy).not.toHaveBeenCalled()
 
     const publish = watchMembers.mock.calls[0][1] as (members: MemberRecord[]) => void
     act(() => publish([owner]))
@@ -286,13 +294,11 @@ describe('MembersScreen', () => {
   it('reports a failed removal instead of dropping it', async () => {
     const failure = new Error('permission-denied')
     removeMember.mockRejectedValue(failure)
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    renderScreen([
-      owner,
-      member,
-    ])
+    renderScreen([owner, member])
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove b@example.com' }))
+    const dialog = screen.getByRole('dialog', { name: 'Remove b@example.com?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
 
     await waitFor(() => expect(reportFailure).toHaveBeenCalledWith('Could not remove b@example.com', failure))
   })
@@ -468,11 +474,17 @@ describe('MembersScreen', () => {
     })
 
     it('drops the QR code of an invite when it is revoked', async () => {
+      Object.defineProperty(Element.prototype, 'scrollIntoView', { value: vi.fn(), configurable: true })
+      onTestFinished(() => {
+        delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+      })
       renderScreen([owner], invites)
       fireEvent.click(shareButton())
       await screen.findByRole('img', { name: /c@example\.com/ })
 
       fireEvent.click(screen.getByRole('button', { name: 'Revoke invite for c@example.com' }))
+      const dialog = screen.getByRole('dialog', { name: 'Revoke the invite for c@example.com?' })
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Revoke' }))
 
       expect(screen.queryByRole('img')).not.toBeInTheDocument()
     })
@@ -490,18 +502,33 @@ describe('MembersScreen', () => {
   })
 
   describe('revoking', () => {
-    it('lets the Owner revoke a pending invite', () => {
+    it('lets the Owner revoke a pending invite only after confirming in a dialog', () => {
+      const confirmSpy = vi.spyOn(window, 'confirm')
       renderScreen([owner], [core.email('c@example.com')])
 
       fireEvent.click(screen.getByRole('button', { name: 'Revoke invite for c@example.com' }))
+      const dialog = screen.getByRole('dialog', { name: 'Revoke the invite for c@example.com?' })
+      expect(within(dialog).getByText('The invite link stops working.')).toBeInTheDocument()
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+      expect(revokeInvite).not.toHaveBeenCalled()
+      expect(screen.getByText('c@example.com')).toBeInTheDocument()
 
+      fireEvent.click(screen.getByRole('button', { name: 'Revoke invite for c@example.com' }))
+      const reopened = screen.getByRole('dialog', { name: 'Revoke the invite for c@example.com?' })
+      expect(within(reopened).getByRole('button', { name: 'Revoke' })).toHaveClass('ui-button--destructive')
+      fireEvent.click(within(reopened).getByRole('button', { name: 'Revoke' }))
+
+      expect(revokeInvite).toHaveBeenCalledTimes(1)
       expect(revokeInvite).toHaveBeenCalledWith(fakeDb, 'c@example.com')
+      expect(confirmSpy).not.toHaveBeenCalled()
     })
 
     it('confirms the revocation in a snackbar', async () => {
       renderScreen([owner], [core.email('c@example.com')])
 
       fireEvent.click(screen.getByRole('button', { name: 'Revoke invite for c@example.com' }))
+      const dialog = screen.getByRole('dialog', { name: 'Revoke the invite for c@example.com?' })
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Revoke' }))
 
       expect(await screen.findByText('Revoked invite for c@example.com')).toBeInTheDocument()
     })
