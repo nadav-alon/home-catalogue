@@ -170,7 +170,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
         ) : (
           <div class="shopping-list__empty">
             <Icon symbol={CheckIcon} size="48px" />
-            <h2>You have enough of everything</h2>
+            <h2 class="shopping-list__empty-headline">You have enough of everything</h2>
             {onlyOptionalLeft(items) && <p>Only optional Items are left, and no Wanted Recipe needs them.</p>}
             <Button variant="text" onClick={() => navigate(ITEMS)}>
               Go to Items

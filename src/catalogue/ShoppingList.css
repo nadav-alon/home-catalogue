@@ -77,3 +77,12 @@
     align-self: center;
   }
 }
+
+/* Headline-small, replacing the browser's bold h2. */
+.shopping-list__empty-headline {
+  margin: 0;
+  font-size: var(--md-sys-typescale-headline-small-size);
+  line-height: var(--md-sys-typescale-headline-small-line-height);
+  font-weight: var(--md-sys-typescale-headline-small-weight);
+  letter-spacing: var(--md-sys-typescale-headline-small-tracking);
+}

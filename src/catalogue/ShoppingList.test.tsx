@@ -1,3 +1,4 @@
+import { declaration, tokenUsage } from '../testing/css.ts'
 import { readFileSync } from 'node:fs'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -1681,6 +1682,13 @@ describe('ShoppingList empty state', () => {
     renderWith([], [], [])
     expect(document.querySelector('.shopping-list__empty svg')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.queryByText(/Only optional Items/)).toBeNull()
+  })
+
+  it('sets the headline in a type role of the scale, at weight 400 or 500, not the browser h2 default', () => {
+    renderWith([], [], [])
+    expect(screen.getByRole('heading', { name: 'You have enough of everything' })).toHaveClass('shopping-list__empty-headline')
+    expect(declaration('src/catalogue/ShoppingList.css', '.shopping-list__empty-headline', 'font-weight')).toBe('var(--md-sys-typescale-headline-small-weight)')
+    expect(tokenUsage('src/catalogue/ShoppingList.css').undefinedTokens).toEqual([])
   })
 
   it('"Go to Items" navigates to #/items', () => {
