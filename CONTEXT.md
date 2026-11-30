@@ -28,7 +28,7 @@ A generic product (not a brand), with an optional brand note. Has one Category, 
 State. Its Shop comes from its Category, overridable per Item. A platform Core entity.
 
 **Barcode**:
-A GTIN (8, 12, 13 or 14 digits, no check-digit validation) read from a scan, never typed in.
+A GTIN (8, 12, 13 or 14 digits, no check-digit validation) read from a scan, or typed in the scanner when the camera can't read it.
 An Item carries any number of them; a Barcode sits on at most one Item, and attaching it to another moves it, after asking.
 
 **Category**:

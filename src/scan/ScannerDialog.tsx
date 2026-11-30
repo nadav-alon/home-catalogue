@@ -73,6 +73,13 @@ function CameraReader({
     let stopped = false
     let stream: MediaStream | undefined
     const release = () => stream?.getTracks().forEach((track) => track.stop())
+    /** Hands the first Barcode to the caller once; later calls, from a detection or a typed value, are ignored. */
+    const finish = (barcode: core.Barcode) => {
+      if (stopped) return
+      stopped = true
+      release()
+      onScanRef.current(barcode)
+    }
 
     async function read() {
       const Detector = nativeBarcodeDetector()
@@ -96,9 +103,7 @@ function CameraReader({
           const found = (await detector.detect(video)).map((code) => code.rawValue).find(core.isBarcode)
           if (stopped) return
           if (found !== undefined) {
-            stopped = true
-            release()
-            onScanRef.current(found)
+            finish(found)
             return
           }
           await new Promise((resolve) => setTimeout(resolve, DETECT_INTERVAL_MS))
@@ -111,11 +116,7 @@ function CameraReader({
       }
     }
 
-    finishRef.current = (barcode) => {
-      stopped = true
-      release()
-      onScanRef.current(barcode)
-    }
+    finishRef.current = finish
     void read()
     return () => {
       stopped = true

@@ -138,7 +138,8 @@ describe('ScannerDialog', () => {
 describe('ScannerDialog preview', () => {
   it('hints at what to do while the camera runs', async () => {
     render(<ScannerDialog open onScan={() => {}} onDenied={() => {}} onUnavailable={() => {}} onClose={() => {}} />)
-    expect(await screen.findByText('Point the camera at a barcode')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByText('Starting the camera…')).toBeNull())
+    expect(screen.getByText('Point the camera at a barcode')).toBeTruthy()
   })
 
   it('shows a loading state until the stream is playing, then drops it', async () => {
@@ -170,6 +171,15 @@ describe('ScannerDialog typed barcode', () => {
     await waitFor(() => expect(track.stop).toHaveBeenCalled())
   })
 
+  it('ignores a second submit after a typed Barcode was scanned', async () => {
+    const onScan = vi.fn()
+    const field = await openTyping(onScan)
+    fireEvent.input(field, { target: { value: '4006381333931' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Use barcode' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Use barcode' }))
+    expect(onScan).toHaveBeenCalledExactlyOnceWith('4006381333931')
+  })
+
   it('shows "Not a barcode" for an invalid value and does not scan', async () => {
     const onScan = vi.fn()
     const field = await openTyping(onScan)
@@ -192,6 +202,7 @@ describe('ScannerDialog layout', () => {
   it('stacks the camera and the Cancel row in a column, so Cancel stays on screen under the camera', () => {
     expect(declaration('src/scan/ScannerDialog.css', '.ui-dialog.scan-dialog[open]', 'display')).toBe('flex')
     expect(declaration('src/scan/ScannerDialog.css', '.ui-dialog.scan-dialog[open]', 'flex-direction')).toBe('column')
-    expect(declaration('src/scan/ScannerDialog.css', '.scan-dialog .scan-video', 'min-height')).toBe('0')
+    expect(declaration('src/scan/ScannerDialog.css', '.scan-dialog .scan-preview', 'min-height')).toBe('0')
+    expect(declaration('src/scan/ScannerDialog.css', '.scan-dialog .scan-preview', 'flex')).toBe('1')
   })
 })

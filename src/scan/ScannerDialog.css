@@ -14,15 +14,10 @@
   border-radius: 0;
 }
 
-/* The camera takes the height the Cancel row leaves, so Cancel stays on screen. */
+/* Stacks the preview, hint and Cancel row, so Cancel stays on screen under the camera. */
 .ui-dialog.scan-dialog[open] {
   display: flex;
   flex-direction: column;
-}
-
-.scan-dialog .scan-video {
-  flex: 1;
-  min-height: 0;
 }
 
 /* The preview takes the height the hint and Cancel row leave; the loading line sits in its place until the stream plays. */
