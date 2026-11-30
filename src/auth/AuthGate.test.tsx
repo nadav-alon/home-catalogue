@@ -141,9 +141,28 @@ describe('AuthGate', () => {
         <p>App content</p>
       </AuthGate>,
     )
-    const reset = screen.getByRole('button', { name: 'Reset Firebase configuration' })
+    const reset = screen.getByRole('button', { name: "Start over: reset this device's Firebase configuration" })
 
     expectResetOnlyAfterConfirm(reset, onResetConfig)
+  })
+
+  it('words the reset row for a family member, not a developer', () => {
+    onAuthChange.mockImplementation((_app: unknown, cb: (user: AuthUser | null) => void) => {
+      cb(null)
+      return unsubscribe
+    })
+
+    render(
+      <AuthGate client={fakeClient} onResetConfig={onResetConfig}>
+        <p>App content</p>
+      </AuthGate>,
+    )
+
+    expect(screen.getByText('Set up for a different Household?', { exact: false })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: "Start over: reset this device's Firebase configuration" })).toHaveTextContent(
+      'Start over',
+    )
+    expect(document.body.textContent).not.toContain('Wrong Firebase configuration')
   })
 
   it('offers to claim the household when meta/household does not exist', async () => {
@@ -337,7 +356,7 @@ describe('AuthGate', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
     expect(signOut).toHaveBeenCalledWith('fake-app')
 
-    expectResetOnlyAfterConfirm(screen.getByRole('button', { name: 'Reset Firebase configuration' }), onResetConfig)
+    expectResetOnlyAfterConfirm(screen.getByRole('button', { name: "Start over: reset this device's Firebase configuration" }), onResetConfig)
   })
 
   it('offers Reset Firebase configuration on the non-member card, only after the user confirms', async () => {
@@ -353,7 +372,7 @@ describe('AuthGate', () => {
         <p>App content</p>
       </AuthGate>,
     )
-    const reset = await screen.findByRole('button', { name: 'Reset Firebase configuration' })
+    const reset = await screen.findByRole('button', { name: "Start over: reset this device's Firebase configuration" })
 
     expectResetOnlyAfterConfirm(reset, onResetConfig)
   })

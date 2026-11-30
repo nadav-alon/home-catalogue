@@ -160,10 +160,12 @@ function SignOutButton({ app }: { app: FirebaseClient['app'] }) {
   )
 }
 
+const startOverTrigger = { label: 'Start over', accessibleName: "Start over: reset this device's Firebase configuration" }
+
 function ResetConfigRow({ onResetConfig }: Pick<ResetConfigButtonProps, 'onResetConfig'>) {
   return (
     <p>
-      Wrong Firebase configuration? <ResetConfigButton onResetConfig={onResetConfig} />
+      Set up for a different Household? <ResetConfigButton onResetConfig={onResetConfig} trigger={startOverTrigger} />
     </p>
   )
 }

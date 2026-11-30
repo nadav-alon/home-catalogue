@@ -138,10 +138,10 @@ function startAsNonMember() {
   isHouseholdMember.mockResolvedValue(false)
 }
 
-/** The pre-sign-in cards offer Reset; `cardHeading` is the card each test expects to be showing. */
+/** The pre-sign-in cards offer Start over; `cardHeading` is the card each test expects to be showing. */
 async function clickResetOn(cardHeading: string, confirmed: boolean) {
   await screen.findByRole('heading', { name: cardHeading })
-  fireEvent.click(screen.getByRole('button', { name: 'Reset Firebase configuration' }))
+  fireEvent.click(screen.getByRole('button', { name: "Start over: reset this device's Firebase configuration" }))
   answerResetDialog(confirmed ? 'Reset' : 'Cancel')
 }
 
