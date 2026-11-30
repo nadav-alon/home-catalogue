@@ -1,7 +1,7 @@
 .add-device-qr-code {
-  margin-block: var(--md-sys-spacing-4);
+  margin-block-end: var(--md-sys-spacing-4);
 }
 
-.add-device-qr-code > .device-transfer-qr-code {
+.add-device-qr-code__qr {
   margin-block: var(--md-sys-spacing-4);
 }

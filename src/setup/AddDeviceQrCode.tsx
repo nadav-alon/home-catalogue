@@ -17,7 +17,11 @@ export function AddDeviceQrCode({ config }: AddDeviceQrCodeProps) {
     <section class="add-device-qr-code">
       <SectionHeading level={2}>Add a device</SectionHeading>
       <Button variant="tonal" onClick={() => setShown(true)}>Show QR code</Button>
-      {shown && <DeviceTransferQrCode config={config} label="Scan with the new device's camera to set it up" />}
+      {shown && (
+        <div class="add-device-qr-code__qr">
+          <DeviceTransferQrCode config={config} label="Scan with the new device's camera to set it up" />
+        </div>
+      )}
     </section>
   )
 }
