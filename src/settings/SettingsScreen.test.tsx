@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsScreen } from './SettingsScreen.tsx'
 import { resetHash } from '../testing/hash.ts'
 import { expectResetOnlyAfterConfirm, stubModalDialog } from '../testing/dialog.ts'
+import { declaration, tokenValue } from '../testing/css.ts'
 import { core } from 'data-platform'
 import { firebaseWebConfig } from 'data-platform/client'
 
@@ -125,6 +126,15 @@ describe('SettingsScreen', () => {
     const tonal = screen.getAllByRole('button').filter((button) => button.classList.contains('ui-button--tonal'))
     expect(tonal).toEqual([screen.getByRole('button', { name: 'Show QR code' })])
     expect(screen.getByRole('button', { name: 'Sign out' })).toHaveClass('ui-button--text')
+  })
+
+  it('stands the Shop for Recipe Ingredients field 16dp below the Members row', () => {
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+
+    const row = screen.getByTestId('recipe-ingredient-shop-picker').closest('li')
+    expect(row).toHaveClass('settings-screen__shop-picker')
+    expect(declaration('src/settings/SettingsScreen.css', '.settings-screen__shop-picker', 'margin-block-start')).toBe('var(--md-sys-spacing-4)')
+    expect(tokenValue('--md-sys-spacing-4')).toBe('1rem')
   })
 
   it('styles Reset as destructive', () => {
