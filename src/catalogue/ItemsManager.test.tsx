@@ -2518,15 +2518,17 @@ describe('ItemsManager Category and Shop filter', () => {
   })
 
   it("empties the search and restores the list from the SearchBar's clear button", () => {
-    renderWith([bandages], [medicine], [pharmacy])
+    const soap: ItemRecord = { ...bandages, id: core.itemId('soap'), name: 'Dish soap' }
+    renderWith([bandages, soap], [medicine], [pharmacy])
     const search = screen.getByRole('searchbox', { name: 'Search Items' })
-    fireEvent.input(search, { target: { value: 'zzz' } })
-    expect(screen.queryByText('Bandages')).not.toBeInTheDocument()
+    fireEvent.input(search, { target: { value: 'band' } })
+    expect(screen.queryByText('Dish soap')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Clear search' })[0]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
 
     expect(search).toHaveValue('')
     expect(screen.getByText('Bandages')).toBeInTheDocument()
+    expect(screen.getByText('Dish soap')).toBeInTheDocument()
   })
 
   it('offers Clear filters that clears the search and every chip filter', () => {
