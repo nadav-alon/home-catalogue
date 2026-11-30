@@ -175,7 +175,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
         ) : (
           <div class="shopping-list__empty">
             <Icon symbol={CheckIcon} size="48px" />
-            <h2>You have enough of everything</h2>
+            <h2 class="shopping-list__empty-headline">You have enough of everything</h2>
             {onlyOptionalLeft(items) && <p>Only optional Items are left, and no Wanted Recipe needs them.</p>}
             <Button variant="text" onClick={() => navigate(ITEMS)}>
               Go to Items
@@ -187,7 +187,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
         const sortingStore = shop === undefined ? undefined : sortingStores.get(shop.id)
         return (
           <div key={shop?.id ?? kind}>
-            <h2>{name}</h2>
+            <SectionHeading level={2}>{name}</SectionHeading>
             {shop !== undefined && sortingStore !== undefined && options.length > 1 && (
               <Select
                 label="Store"
@@ -211,7 +211,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
               </ul>
             ) : (
               withUnplacedExtras(aisleSections(groupItems, sortingStore, aisles), groupRecipeRows).map((section) => (
-                <div key={section.kind === 'aisle' ? section.aisle.id : 'unplaced'}>
+                <div class="shopping-list__aisle" key={section.kind === 'aisle' ? section.aisle.id : 'unplaced'}>
                   <SectionHeading level={3} subhead>
                     {section.kind === 'aisle' ? section.aisle.name : NO_AISLE_HEADING}
                   </SectionHeading>
