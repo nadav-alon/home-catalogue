@@ -454,6 +454,9 @@ describe('Root with a device transfer fragment in the URL', () => {
 
     render(<Root />)
 
+    expect(screen.getByRole('dialog', { name: REPLACE_TITLE })).toBeInTheDocument()
+    expect(initFirebase).not.toHaveBeenCalled()
+    expect(JSON.parse(localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY)!)).toEqual(validConfig)
     fireEvent.click(within(screen.getByRole('dialog', { name: REPLACE_TITLE })).getByRole('button', { name: 'Cancel' }))
 
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
@@ -471,6 +474,9 @@ describe('Root with a device transfer fragment in the URL', () => {
 
     render(<Root />)
 
+    expect(screen.getByRole('dialog', { name: REPLACE_TITLE })).toBeInTheDocument()
+    expect(initFirebase).not.toHaveBeenCalled()
+    expect(JSON.parse(localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY)!)).toEqual(validConfig)
     fireEvent.click(within(screen.getByRole('dialog', { name: REPLACE_TITLE })).getByRole('button', { name: 'Replace' }))
 
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
