@@ -2705,16 +2705,29 @@ describe('ItemsManager Category and Shop filter', () => {
     expect(screen.getByText('Dish soap')).toBeInTheDocument()
   })
 
-  it('offers Clear filters that clears the search and every chip filter', () => {
+  it('offers Clear search and filters that clears the search and every chip filter', () => {
     const onFilterChange = renderFiltered({ categoryId: cleaning.id, shopId: pharmacy.id })
     const search = screen.getByRole('searchbox', { name: 'Search Items' })
     fireEvent.input(search, { target: { value: 'zzz' } })
 
     const emptyState = screen.getByText('No Items match "zzz" with these filters.').parentElement!
     expect(within(emptyState).queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(within(emptyState).queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+    expect(within(emptyState).getByRole('button', { name: "Add 'zzz'" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }))
 
     expect(search).toHaveValue('')
+    expect(onFilterChange).toHaveBeenCalledWith(NO_ITEMS_FILTER)
+  })
+
+  it('offers Clear filters that clears only the filters when no search is typed', () => {
+    const onFilterChange = renderFiltered({ categoryId: cleaning.id, shopId: pharmacy.id })
+    const search = screen.getByRole('searchbox', { name: 'Search Items' })
+    fireEvent.input(search, { target: { value: '   ' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+    expect(search).toHaveValue('   ')
     expect(onFilterChange).toHaveBeenCalledWith(NO_ITEMS_FILTER)
   })
 
