@@ -73,6 +73,8 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
     if (exportDisabled) return;
 
     if (!isExportDate(date)) {
+      // An earlier outcome must not stay on screen beside the Date field's error.
+      setStatus({ phase: "idle" });
       setDateError("Choose a date to export to.");
       return;
     }
@@ -169,7 +171,7 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
               <p role="status">Exported to Calendar.</p>
             )}
             {status.phase === "cancelled" && (
-              <p role="alert" class="calendar-export__outcome-error">
+              <p role="alert" class="calendar-export__signin-error">
                 Google sign-in was cancelled.
               </p>
             )}

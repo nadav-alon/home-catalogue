@@ -14,7 +14,11 @@
   color: var(--md-sys-color-on-surface-variant);
 }
 
-.calendar-export__outcome-error {
+.calendar-export__signin-error {
   margin: 0 0 var(--md-sys-spacing-4);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font-weight: var(--md-sys-typescale-body-medium-weight);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
   color: var(--md-sys-color-error);
 }

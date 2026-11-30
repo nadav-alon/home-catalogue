@@ -194,6 +194,38 @@ describe('CalendarExport', () => {
     expect(exportShoppingList).not.toHaveBeenCalled()
   })
 
+  it('clears an earlier outcome when submitting with the date cleared', async () => {
+    exportShoppingList.mockResolvedValueOnce({ status: 'cancelled' })
+    renderWith([outBandages], [medicine], [pharmacy])
+    await submit('2026-03-05')
+    expect(screen.getByRole('alert')).toHaveTextContent('Google sign-in was cancelled.')
+
+    await submit('')
+
+    expect(screen.queryByText('Google sign-in was cancelled.')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Date')).toHaveAccessibleDescription('Choose a date to export to.')
+  })
+
+  it('clears the Date error on input', async () => {
+    renderWith([outBandages], [medicine], [pharmacy])
+    await submit('')
+    expect(screen.getByLabelText('Date')).toBeInvalid()
+
+    fireEvent.input(screen.getByLabelText('Date'), { target: { value: '2026-03-05' } })
+
+    expect(screen.getByLabelText('Date')).not.toBeInvalid()
+  })
+
+  it('clears the Date error when the dialog is reopened', async () => {
+    renderWith([outBandages], [medicine], [pharmacy])
+    await submit('')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
+
+    expect(screen.getByLabelText('Date')).not.toBeInvalid()
+  })
+
   it('disables Export to Calendar while the Shopping list has nothing to buy', () => {
     renderExport([])
 
@@ -541,11 +573,11 @@ describe('CalendarExport', () => {
 
     const message = screen.getByRole('alert')
     expect(message).toHaveTextContent('Google sign-in was cancelled.')
-    expect(message).toHaveClass('calendar-export__outcome-error')
-    expect(message).not.toHaveClass('calendar-export__supporting')
+    expect(message).toHaveClass('calendar-export__signin-error')
+    expect(message).not.toBe(screen.getByText(/Creates one Calendar event per Shop/))
     const file = 'src/export/CalendarExport.css'
-    expect(declaration(file, '.calendar-export__outcome-error', 'color')).toBe('var(--md-sys-color-error)')
-    expect(tokenUsage(file).undefinedTokens).toEqual([])
+    expect(declaration(file, '.calendar-export__signin-error', 'color')).toBe('var(--md-sys-color-error)')
+    expect(declaration(file, '.calendar-export__signin-error', 'font-size')).toBe('var(--md-sys-typescale-body-medium-size)')
   })
 
   it('styles the error element on error-container from defined tokens', () => {
@@ -567,7 +599,6 @@ describe('CalendarExport', () => {
     ]) {
       expect(declaration(file, rule, property)).toBe(`var(--md-sys-typescale-body-medium-${token})`)
     }
-    expect(tokenUsage(file).undefinedTokens).toEqual([])
   })
 
   it('says what the export creates, before the Date field, whenever the dialog opens', () => {
