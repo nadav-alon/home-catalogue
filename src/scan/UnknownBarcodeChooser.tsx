@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import type { core } from 'data-platform'
 import { describeHolder, matchesName, type BarcodeHolder, type ItemRecord } from '../catalogue/items.ts'
 import { Button } from 'household-ui/ui/Button.tsx'
@@ -64,6 +64,11 @@ function UnknownBarcodeChoice({
 }) {
   const [picking, setPicking] = useState(false)
   const [search, setSearch] = useState('')
+  const searchRef = useRef<HTMLDivElement>(null)
+  // Swapping steps unmounts the focused control, which drops focus to <body>; each step hands focus to its own control.
+  useEffect(() => {
+    if (picking && moving === undefined) searchRef.current?.querySelector('input')?.focus()
+  }, [picking, moving])
   if (moving !== undefined) {
     return (
       <>
@@ -99,7 +104,7 @@ function UnknownBarcodeChoice({
         </>
       ) : (
         <>
-          <div class="unknown-barcode-dialog__search">
+          <div class="unknown-barcode-dialog__search" ref={searchRef}>
             <TextField autoFocus type="search" label="Find an Item" value={search} onInput={(event) => setSearch(event.currentTarget.value)} />
           </div>
           <ul class="unknown-barcode-dialog__list">
