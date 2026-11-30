@@ -1543,6 +1543,7 @@ describe('ShoppingList filter by Recipe', () => {
     window.location.hash = '#/list?recipe=wash'
     renderWith([candles, soap], [cleaning], [grocery, pharmacy])
 
+    expect(rowNames()).toEqual(['Soap', 'Rags'])
     expect(screen.queryByRole('button', { name: 'Show the whole list' })).toBeNull()
   })
 
