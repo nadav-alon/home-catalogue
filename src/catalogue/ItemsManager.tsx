@@ -3,19 +3,19 @@ import type { Firestore } from 'firebase/firestore'
 import type { ComponentChildren } from 'preact'
 import { core } from 'data-platform'
 import { linkIngredientsToItem, type SeenIngredient } from 'data-platform/client'
-import { createItem, softDeleteItem, carriesAnyTag, matchesSearch, isLiveReference, resolvedShopId, restoreItem, restoreItemWithEdit, setItemState, updateItem, watchItems, type CarriedBarcode, type ItemRecord } from './items.ts'
-import { createCategory, watchCategories, type CategoryRecord } from './categories.ts'
-import { createAisle, watchAisles, type AisleRecord } from './aisles.ts'
-import { createTag, watchTags, type TagRecord } from './tags.ts'
+import { createItem, softDeleteItem, carriesAnyTag, matchesSearch, isLiveReference, resolvedShopId, restoreItem, restoreItemWithEdit, setItemState, updateItem, type CarriedBarcode, type ItemRecord } from './items.ts'
+import { createCategory } from './categories.ts'
+import { createAisle, type AisleRecord } from './aisles.ts'
+import { createTag } from './tags.ts'
 import { useScanFlow } from '../scan/useScanFlow.ts'
 import { ScanEntry } from '../scan/ScanEntry.tsx'
 import { RestoreDeletedItemOffer } from '../scan/RestoreDeletedItemOffer.tsx'
 import { UnknownBarcodeChooser } from '../scan/UnknownBarcodeChooser.tsx'
 import { getCollapsedGroups, saveCollapsedGroups, UNCATEGORISED, type GroupKey } from './collapsedCategories.ts'
-import { chosenRecipe, unlinkedIngredientNames, unlinkedPositions, watchRecipes, type RecipeRecord } from './recipes.ts'
+import { chosenRecipe, unlinkedIngredientNames, unlinkedPositions, type RecipeRecord } from './recipes.ts'
 import { RecipePicker } from './RecipePicker.tsx'
 import { toggledSelection } from './selection.ts'
-import { watchShops, type ShopRecord } from './shops.ts'
+import { useCatalogue } from './liveCatalogue.tsx'
 import { NO_ITEMS_FILTER } from '../ui/route.ts'
 import type { AddItemHandoff, ItemsFilter } from '../ui/route.ts'
 import { clearAddItemHandoff, leaveTo, navigateToItems } from '../ui/useRoute.ts'
@@ -83,18 +83,17 @@ function ingredientLinkFor(recipe: RecipeRecord | undefined, name: string): Ingr
   return { recipe, ingredients: unlinkedPositions(recipe, name).map((position) => ({ position, name })) }
 }
 
+/** The Items screen: reads the live catalogue mounted above the router and opens no listener of its own; `db` is for writes. */
 export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilterChange, handoff }: ItemsManagerProps) {
   const { categoryId, shopId, recipeId, tagIds: selectedTagIds } = filter ?? NO_ITEMS_FILTER
-  const [items, setItems] = useState<ItemRecord[] | undefined>(undefined)
-  const [categories, setCategories] = useState<CategoryRecord[]>([])
-  const [shops, setShops] = useState<ShopRecord[]>([])
-  const [tags, setTags] = useState<TagRecord[]>([])
-  const [aisles, setAisles] = useState<AisleRecord[]>([])
-  const [recipes, setRecipes] = useState<RecipeRecord[]>([])
-  /** Whether `watchRecipes` has delivered, so a missing chosen Recipe means deleted, not not-yet-loaded. */
-  const [recipesLoaded, setRecipesLoaded] = useState(false)
-  /** Whether `watchTags` has delivered, so a Tag id in the filter is not judged against the empty list before it. */
-  const [tagsLoaded, setTagsLoaded] = useState(false)
+  const catalogueNow = useCatalogue()
+  const { records: categories, loaded: categoriesLoaded } = catalogueNow.categories
+  const { records: shops, loaded: shopsLoaded } = catalogueNow.shops
+  const { records: tags, loaded: tagsLoaded } = catalogueNow.tags
+  const { records: aisles } = catalogueNow.aisles
+  const { records: recipes, loaded: recipesLoaded } = catalogueNow.recipes
+  /** `undefined` until the Items have delivered. */
+  const items = catalogueNow.items.loaded ? catalogueNow.items.records : undefined
   // Undo outlives the render that deleted the Item, so it reads the Categories and Shops as they are when it is pressed.
   const categoriesRef = useRef(categories)
   categoriesRef.current = categories
@@ -110,8 +109,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
     | { kind: 'add'; barcode?: CarriedBarcode; handoff?: AddItemHandoff; name?: string; link?: IngredientLink }
     | null
   >(null)
-  /** Whether `watchCategories` and `watchShops` have delivered, so a missing Category or Shop means deleted, not not-yet-loaded. */
-  const [listsLoaded, setListsLoaded] = useState({ categories: false, shops: false })
+  const listsLoaded = { categories: categoriesLoaded, shops: shopsLoaded }
   const listsLoadedRef = useRef(listsLoaded)
   listsLoadedRef.current = listsLoaded
   const [error, setError] = useState<string | null>(null)
@@ -171,42 +169,6 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
     handoffSavedId.current = undefined
     handoffCompletion.current = () => (closing.returnUrl === undefined ? clearAddItemHandoff() : leaveTo(closing.returnUrl, id))
   }
-
-  useEffect(() => watchItems(db, setItems), [db])
-  useEffect(
-    () =>
-      watchCategories(db, (records) => {
-        setCategories(records)
-        setListsLoaded((current) => ({ ...current, categories: true }))
-      }),
-    [db],
-  )
-  useEffect(
-    () =>
-      watchShops(db, (records) => {
-        setShops(records)
-        setListsLoaded((current) => ({ ...current, shops: true }))
-      }),
-    [db],
-  )
-
-  useEffect(
-    () =>
-      watchTags(db, (next) => {
-        setTags(next)
-        setTagsLoaded(true)
-      }),
-    [db],
-  )
-  useEffect(() => watchAisles(db, setAisles), [db])
-  useEffect(
-    () =>
-      watchRecipes(db, (next) => {
-        setRecipes(next)
-        setRecipesLoaded(true)
-      }),
-    [db],
-  )
 
   const scanFlow = useScanFlow({
     db,

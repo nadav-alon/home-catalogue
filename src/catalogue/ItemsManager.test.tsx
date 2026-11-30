@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue, core, recipes } from 'data-platform'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
-import { ItemsManager } from './ItemsManager.tsx'
+import { ItemsManager } from '../testing/itemsOnLiveCatalogue.tsx'
+import { ItemsManager as ItemsScreen } from './ItemsManager.tsx'
+import { LiveCatalogueProvider, realWatchers } from './liveCatalogue.tsx'
 import type { ItemRecord } from './items.ts'
 import type { CategoryRecord } from './categories.ts'
 import type { ShopRecord } from './shops.ts'
@@ -231,6 +233,42 @@ afterEach(async () => {
 })
 
 describe('ItemsManager', () => {
+  it('opens no listener of its own', () => {
+    render(<ItemsScreen db={fakeDb} />)
+
+    for (const watch of [watchItems, watchCategories, watchShops, watchTags, watchAisles, watchRecipes]) expect(watch).not.toHaveBeenCalled()
+  })
+
+  it('shows its data at once when returned to, without opening the listeners again', () => {
+    watchItems.mockImplementation((_db: unknown, cb: (items: ItemRecord[]) => void) => {
+      cb([bandages])
+      return vi.fn()
+    })
+    watchCategories.mockImplementation((_db: unknown, cb: (categories: CategoryRecord[]) => void) => {
+      cb([medicine])
+      return vi.fn()
+    })
+    watchShops.mockImplementation((_db: unknown, cb: (shops: ShopRecord[]) => void) => {
+      cb([pharmacy])
+      return vi.fn()
+    })
+    function Router({ onItems }: { onItems: boolean }) {
+      return (
+        <LiveCatalogueProvider db={fakeDb} watchers={{ ...realWatchers, stores: () => () => {}, recipeIngredientShop: () => () => {} }}>
+          {onItems ? <ItemsScreen db={fakeDb} /> : <p>Elsewhere</p>}
+        </LiveCatalogueProvider>
+      )
+    }
+    const { rerender } = render(<Router onItems={true} />)
+    expect(screen.getByText('Bandages')).toBeInTheDocument()
+
+    rerender(<Router onItems={false} />)
+    rerender(<Router onItems={true} />)
+
+    expect(screen.getByText('Bandages')).toBeInTheDocument()
+    expect(watchItems).toHaveBeenCalledTimes(1)
+  })
+
   it('leaves the title to the top app bar, with no heading of its own', () => {
     renderWith([bandages], [medicine], [pharmacy])
 

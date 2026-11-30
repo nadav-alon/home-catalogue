@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { core } from 'data-platform'
-import { ItemsManager } from './ItemsManager.tsx'
+import { ItemsManager } from '../testing/itemsOnLiveCatalogue.tsx'
 import type { AddItemHandoff } from '../ui/route.ts'
 import { useAddItemHandoff } from '../ui/useRoute.ts'
 import { resetHash } from '../testing/hash.ts'
