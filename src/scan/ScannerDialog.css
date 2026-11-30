@@ -24,3 +24,34 @@
   flex: 1;
   min-height: 0;
 }
+
+/* The preview takes the height the hint and Cancel row leave; the loading line sits in its place until the stream plays. */
+.scan-dialog .scan-preview {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+}
+
+.scan-dialog .scan-preview .scan-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.scan-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.scan-hint {
+  margin: var(--md-sys-spacing-4) 0 0;
+  text-align: center;
+  color: var(--md-sys-color-on-surface-variant);
+}

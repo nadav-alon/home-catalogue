@@ -135,6 +135,24 @@ describe('ScannerDialog', () => {
   })
 })
 
+describe('ScannerDialog preview', () => {
+  it('hints at what to do while the camera runs', async () => {
+    render(<ScannerDialog open onScan={() => {}} onDenied={() => {}} onUnavailable={() => {}} onClose={() => {}} />)
+    expect(await screen.findByText('Point the camera at a barcode')).toBeTruthy()
+  })
+
+  it('shows a loading state until the stream is playing, then drops it', async () => {
+    let started: () => void = () => {}
+    vi.mocked(HTMLMediaElement.prototype.play).mockReturnValueOnce(new Promise<void>((resolve) => (started = resolve)))
+    render(<ScannerDialog open onScan={() => {}} onDenied={() => {}} onUnavailable={() => {}} onClose={() => {}} />)
+    expect(screen.getByText('Starting the camera…')).toBeTruthy()
+    await waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalled())
+    expect(screen.getByText('Starting the camera…')).toBeTruthy()
+    started()
+    await waitFor(() => expect(screen.queryByText('Starting the camera…')).toBeNull())
+  })
+})
+
 describe('ScannerDialog variant', () => {
   it("is a full-screen dialog on a phone, with the kit's Close icon", () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { core } from 'data-platform'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
@@ -55,6 +55,7 @@ function CameraReader({
   onUnavailable,
 }: Pick<ScannerDialogProps, 'onScan' | 'onDenied' | 'onUnavailable'>) {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const [playing, setPlaying] = useState(false)
   const onScanRef = useRef(onScan)
   onScanRef.current = onScan
   const onDeniedRef = useRef(onDenied)
@@ -83,6 +84,7 @@ function CameraReader({
       try {
         video.srcObject = stream
         await video.play()
+        if (!stopped) setPlaying(true)
         const detector = new Detector({ formats: GTIN_FORMATS })
         while (!stopped) {
           const found = (await detector.detect(video)).map((code) => code.rawValue).find(core.isBarcode)
@@ -110,5 +112,13 @@ function CameraReader({
     }
   }, [])
 
-  return <video ref={videoRef} class="scan-video" muted playsInline />
+  return (
+    <>
+      <div class="scan-preview">
+        <video ref={videoRef} class="scan-video" muted playsInline />
+        {!playing && <p class="scan-loading">Starting the camera…</p>}
+      </div>
+      <p class="scan-hint">Point the camera at a barcode</p>
+    </>
+  )
 }
