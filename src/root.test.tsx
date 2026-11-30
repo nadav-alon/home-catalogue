@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/preact'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Root } from './root.tsx'
 import {
@@ -111,6 +111,8 @@ const validConfig = firebaseWebConfig({
   messagingSenderId: '123456789',
   appId: '1:123456789:web:abcdef',
 })
+
+const REPLACE_TITLE = 'Replace the stored configuration?'
 
 const fakeClient = { app: 'fake-app', db: 'fake-db' }
 
@@ -448,12 +450,14 @@ describe('Root with a device transfer fragment in the URL', () => {
     saveFirebaseWebConfig(validConfig)
     const otherConfig = firebaseWebConfig({ ...validConfig, projectId: 'other-household' })
     history.replaceState(null, '', '/' + hashOf(householdTransferUrl(otherConfig)))
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const confirmSpy = vi.spyOn(window, 'confirm')
 
     render(<Root />)
 
+    fireEvent.click(within(screen.getByRole('dialog', { name: REPLACE_TITLE })).getByRole('button', { name: 'Cancel' }))
+
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
-    expect(confirmSpy).toHaveBeenCalled()
+    expect(confirmSpy).not.toHaveBeenCalled()
     expect(initFirebase).toHaveBeenCalledWith(validConfig, { local: undefined })
     expect(JSON.parse(localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY)!)).toEqual(validConfig)
     expect(location.hash).toBe('')
@@ -463,11 +467,14 @@ describe('Root with a device transfer fragment in the URL', () => {
     saveFirebaseWebConfig(validConfig)
     const otherConfig = firebaseWebConfig({ ...validConfig, projectId: 'other-household' })
     history.replaceState(null, '', '/' + hashOf(householdTransferUrl(otherConfig)))
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const confirmSpy = vi.spyOn(window, 'confirm')
 
     render(<Root />)
 
+    fireEvent.click(within(screen.getByRole('dialog', { name: REPLACE_TITLE })).getByRole('button', { name: 'Replace' }))
+
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+    expect(confirmSpy).not.toHaveBeenCalled()
     expect(initFirebase).toHaveBeenCalledWith(otherConfig, { local: undefined })
     expect(JSON.parse(localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY)!)).toEqual(otherConfig)
   })

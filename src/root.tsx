@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { core } from 'data-platform'
+import { ConfirmDialog } from 'household-ui/ui/ConfirmDialog.tsx'
 import { App } from './app.tsx'
 import { LiveCatalogueProvider } from './catalogue/liveCatalogue.tsx'
 import { AuthGate } from './auth/AuthGate.tsx'
@@ -25,12 +26,14 @@ import { PlatformBanner } from './platform/PlatformBanner.tsx'
 interface RootState {
   config: FirebaseWebConfig | null
   setupError: string | null
+  /** A scanned configuration differing from the stored one, held until the user answers the replace dialog. */
+  pendingReplacement?: FirebaseWebConfig
 }
 
 /**
  * Resolves a `#config=` fragment left by a device transfer QR code, if any, against whatever is
- * already stored: saves it and strips the fragment, asking first when it would replace a
- * different stored config. In ux mode the demo config is used and storage is never read. Runs
+ * already stored: saves it and strips the fragment, holding it as pending when it would
+ * replace a different stored config, for `Root` to ask about. In ux mode the demo config is used and storage is never read. Runs
  * once, synchronously, before the first paint.
  */
 function resolveInitialState(): RootState {
@@ -54,9 +57,7 @@ function resolveInitialState(): RootState {
 
   if (stored !== null) {
     if (sameFirebaseWebConfig(stored, incoming)) return { config: stored, setupError: null }
-    if (!confirm('Replace the stored Firebase configuration with the scanned one?')) {
-      return { config: stored, setupError: null }
-    }
+    return { config: stored, setupError: null, pendingReplacement: incoming }
   }
 
   saveFirebaseWebConfig(incoming)
@@ -64,7 +65,24 @@ function resolveInitialState(): RootState {
 }
 
 export function Root() {
-  const [{ config, setupError }, setState] = useState<RootState>(resolveInitialState)
+  const [{ config, setupError, pendingReplacement }, setState] = useState<RootState>(resolveInitialState)
+
+  if (pendingReplacement !== undefined) {
+    return (
+      <ConfirmDialog
+        open
+        title="Replace the stored configuration?"
+        supportingText="This device is set up for a Household. Replace its Firebase configuration with the one you opened?"
+        confirmLabel="Replace"
+        cancelLabel="Cancel"
+        onConfirm={() => {
+          saveFirebaseWebConfig(pendingReplacement)
+          setState({ config: pendingReplacement, setupError: null })
+        }}
+        onCancel={() => setState({ config, setupError })}
+      />
+    )
+  }
 
   if (config === null) {
     return (
