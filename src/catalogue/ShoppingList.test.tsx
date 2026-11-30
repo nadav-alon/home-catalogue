@@ -1,4 +1,4 @@
-import { declaration, tokenUsage } from '../testing/css.ts'
+import { declaration, read, tokenUsage } from '../testing/css.ts'
 import { readFileSync } from 'node:fs'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -1733,5 +1733,18 @@ describe('ShoppingList reading the live catalogue', () => {
     rerender(<Routes route="list" />)
     expect(opened()).toEqual(openedByLiveCatalogue)
     expect(screen.queryByText('Bandages')).toBeInTheDocument()
+  })
+})
+
+describe('ShoppingList Aisle groups', () => {
+  const css = 'src/catalogue/ShoppingList.css'
+
+  it('divides one Aisle group from the next, and sets each Aisle heading in title-medium, no smaller or lighter than the Item names', () => {
+    expect(declaration(css, '.shopping-list__aisle + .shopping-list__aisle', 'border-top')).toBe('1px solid var(--md-sys-color-outline-variant)')
+    expect(tokenUsage(css).undefinedTokens).toEqual([])
+    const tokens = read('node_modules/household-ui/src/ui/tokens.css')
+    const value = (name: string) => tokens.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1]
+    expect(value('--md-sys-typescale-title-medium-size')).toBe(value('--md-sys-typescale-body-large-size'))
+    expect(Number(value('--md-sys-typescale-title-medium-weight'))).toBeGreaterThanOrEqual(Number(value('--md-sys-typescale-body-large-weight')))
   })
 })

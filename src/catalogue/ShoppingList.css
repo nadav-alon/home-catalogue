@@ -86,3 +86,8 @@
   font-weight: var(--md-sys-typescale-headline-small-weight);
   letter-spacing: var(--md-sys-typescale-headline-small-tracking);
 }
+
+/* A divider between one Aisle's group and the next within a Shop. */
+.shopping-list__aisle + .shopping-list__aisle {
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}

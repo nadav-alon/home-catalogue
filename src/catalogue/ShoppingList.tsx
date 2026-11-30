@@ -206,7 +206,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
               </ul>
             ) : (
               withUnplacedExtras(aisleSections(groupItems, sortingStore, aisles), groupRecipeRows).map((section) => (
-                <div key={section.kind === 'aisle' ? section.aisle.id : 'unplaced'}>
+                <div class="shopping-list__aisle" key={section.kind === 'aisle' ? section.aisle.id : 'unplaced'}>
                   <SectionHeading level={3} subhead>
                     {section.kind === 'aisle' ? section.aisle.name : NO_AISLE_HEADING}
                   </SectionHeading>
