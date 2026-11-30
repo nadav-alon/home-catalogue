@@ -53,7 +53,7 @@ export function SettingsScreen({ db, config, email, onResetConfig, onSignOut }: 
         headline="Sign out"
         supporting={`Signed in as ${email}`}
         trailing={
-          <Button variant="tonal" onClick={() => void onSignOut()}>
+          <Button variant="text" onClick={() => void onSignOut()}>
             Sign out
           </Button>
         }
