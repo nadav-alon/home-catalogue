@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue, core, recipes } from 'data-platform'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
@@ -22,6 +22,7 @@ import { choose } from '../testing/select.ts'
 import { nextTask } from '../testing/nextTask.ts'
 import { dialogField, saveNewItem } from '../testing/saveItem.ts'
 import { resetPendingPop } from 'household-ui/testing/pendingPop.ts'
+import { teardownDialogs } from 'household-ui/testing/dialog.ts'
 import { declaration, mediaBlock, outsideMediaBlock, tokenUsage } from '../testing/css.ts'
 import { stubModalDialog } from '../testing/dialog.ts'
 
@@ -102,11 +103,8 @@ vi.mock('data-platform/client', async (importOriginal) => ({
 
 const fakeDb = { name: 'fake-db' } as unknown as Firestore
 
-// Closing over unsaved edits asks; tests agree to discard unless they refuse.
-let confirmSpy: MockInstance<typeof window.confirm>
 
 beforeEach(() => {
-  confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
   stubModalDialog()
   watchItems.mockReset()
   leaveTo.mockReset()
@@ -224,8 +222,8 @@ function headingToggle(category: string) {
   return within(screen.getByRole('heading', { name: new RegExp(`^${category}`) })).getByRole('button')
 }
 
-afterEach(() => {
-  cleanup()
+afterEach(async () => {
+  await teardownDialogs()
   vi.restoreAllMocks()
   resetPendingPop()
   resetHash()
@@ -842,16 +840,12 @@ describe('leaving the Item dialog with unsaved edits', () => {
     leave()
   }
 
+  async function fillAndDiscard(leave: () => void) {
+    await fillAndLeave(leave)
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+  }
+
   afterEach(() => history.replaceState(null, ''))
-
-  it('discards the edit on Cancel without asking', async () => {
-    await fillAndLeave(() => fireEvent.click(screen.getByRole('button', { name: 'Cancel' })))
-
-    expect(confirmSpy).not.toHaveBeenCalled()
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(updateItem).not.toHaveBeenCalled()
-    expect(createItem).not.toHaveBeenCalled()
-  })
 
   it('spaces the fields vertically', () => {
     renderWith([bandages], [medicine], [pharmacy])
@@ -890,8 +884,8 @@ describe('leaving the Item dialog with unsaved edits', () => {
     )
   })
 
-  it('discards the edit on the header Close icon once confirmed', async () => {
-    await fillAndLeave(() => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' })))
+  it('discards the edit on Cancel once confirmed', async () => {
+    await fillAndDiscard(() => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' })))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(updateItem).not.toHaveBeenCalled()
@@ -899,10 +893,12 @@ describe('leaving the Item dialog with unsaved edits', () => {
     await waitFor(() => expect(history.state?.['ui-dialog']).toBeUndefined())
   })
 
-  it('returns exactly one step on the Back after the header Close icon', async () => {
+  it('returns exactly one step on the Back after Cancel', async () => {
     window.location.hash = '#/start'
     window.location.hash = '#/items'
-    await fillAndLeave(() => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' })))
+    // jsdom delivers a hash change's popstate asynchronously; it must land before the dialog opens, or it is taken for a pop the dialog issued.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await fillAndDiscard(() => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' })))
     await waitFor(() => expect(history.state?.['ui-dialog']).toBeUndefined())
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(window.location.hash).toBe('#/items')
@@ -913,7 +909,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
   })
 
   it('discards the edit on back once confirmed', async () => {
-    await fillAndLeave(() => window.dispatchEvent(new PopStateEvent('popstate')))
+    await fillAndDiscard(() => history.back())
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(updateItem).not.toHaveBeenCalled()
@@ -921,7 +917,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
   })
 
   it('discards the edit on Escape once confirmed', async () => {
-    await fillAndLeave(() => fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true })))
+    await fillAndDiscard(() => fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true })))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(updateItem).not.toHaveBeenCalled()
@@ -929,24 +925,23 @@ describe('leaving the Item dialog with unsaved edits', () => {
   })
 
   const leavers: Record<string, () => void> = {
-    'the header Close icon': () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' })),
-    back: () => window.dispatchEvent(new PopStateEvent('popstate')),
+    'Cancel': () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' })),
+    back: () => history.back(),
     Escape: () => fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true })),
   }
 
   for (const [name, leave] of Object.entries(leavers)) {
-    it(`asks on ${name} and keeps the edit when declined`, async () => {
-      confirmSpy.mockReturnValue(false)
+    it(`asks on ${name} and keeps the edit on Keep editing`, async () => {
       await fillAndLeave(leave)
 
-      expect(confirmSpy).toHaveBeenCalledOnce()
+      expect(await screen.findByText('Discard changes?')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
       expect(screen.getByRole('dialog')).toBeInTheDocument()
       expect(screen.getByLabelText('Name')).toHaveValue('Plasters')
     })
   }
 
-  it('asks on a backdrop tap and keeps the edit when declined', async () => {
-    confirmSpy.mockReturnValue(false)
+  it('asks on a backdrop tap and keeps the edit on Keep editing', async () => {
     await fillAndLeave(() => {
       const dialog = screen.getByRole('dialog')
       dialog.getBoundingClientRect = () => ({ left: 100, top: 100, right: 300, bottom: 300, x: 100, y: 100, width: 200, height: 200, toJSON: () => ({}) })
@@ -954,16 +949,17 @@ describe('leaving the Item dialog with unsaved edits', () => {
       fireEvent.click(dialog, { clientX: 50, clientY: 200 })
     })
 
-    expect(confirmSpy).toHaveBeenCalledOnce()
+    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
     expect(screen.getByLabelText('Name')).toHaveValue('Plasters')
   })
 
   it('closes at once from the Close icon when no field differs from how it opened', () => {
     renderWith([bandages], [medicine], [pharmacy])
     fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(screen.queryByText('Discard changes?')).toBeNull()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -972,49 +968,49 @@ describe('leaving the Item dialog with unsaved edits', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: bandages.name } })
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(screen.queryByText('Discard changes?')).toBeNull()
   })
 
   it('asks when an Add Item dialog has anything typed', () => {
-    confirmSpy.mockReturnValue(false)
     renderWith([bandages], [medicine], [pharmacy])
     fireEvent.click(screen.getByRole('button', { name: 'Add Item' }))
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Soap' } })
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).toHaveBeenCalledOnce()
+    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
   })
 
   it('counts text typed into the Tags field as an unsaved edit', () => {
-    confirmSpy.mockReturnValue(false)
     renderWith([bandages], [medicine], [pharmacy])
     fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
     fireEvent.input(screen.getByLabelText('Tags'), { target: { value: 'sti' } })
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).toHaveBeenCalledOnce()
+    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
   })
 
   it('counts an open "+ New Category" prompt as an unsaved edit', () => {
-    confirmSpy.mockReturnValue(false)
     renderWith([bandages], [medicine], [pharmacy])
     fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
     choose(dialogField('Category'), '+new')
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).toHaveBeenCalledOnce()
+    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
   })
 
   it('counts a removed barcode as an unsaved edit', () => {
-    confirmSpy.mockReturnValue(false)
     renderWith([bandagesWithBarcodes], [medicine], [pharmacy])
     fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
     fireEvent.click(screen.getByRole('button', { name: 'Remove barcode 12345678' }))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).toHaveBeenCalledOnce()
+    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
   })
 
   it('saves and deletes without asking', async () => {
@@ -1028,7 +1024,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(screen.queryByText('Discard changes?')).toBeNull()
   })
 
   it('keeps a removed barcode on Cancel', async () => {
@@ -1036,6 +1032,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
     fireEvent.click(screen.getByRole('button', { name: 'Remove barcode 12345678' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
     fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
@@ -1045,7 +1042,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
   })
 
   it('reopens on the Item as saved, not as edited', async () => {
-    await fillAndLeave(() => fireEvent.click(screen.getByRole('button', { name: 'Cancel' })))
+    await fillAndDiscard(() => fireEvent.click(screen.getByRole('button', { name: 'Cancel' })))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
     fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
@@ -2986,14 +2983,14 @@ describe('Aisle in the Item dialog', () => {
   })
 
   it('counts text typed into the Aisle field as an unsaved edit', () => {
-    confirmSpy.mockReturnValue(false)
     renderWithAisles([])
     openEdit()
 
     fireEvent.input(screen.getByLabelText('Aisle'), { target: { value: 'fro' } })
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).toHaveBeenCalledOnce()
+    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
   })
 })
 

@@ -102,27 +102,30 @@ function parseItemFormValues(values: ItemFormValues): { input: ItemInput } | { e
 export function ItemDialog({ open, item, restoring, initialName, initialState, barcode, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose }: ItemDialogProps) {
   const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false)
   return (
-    <Dialog open={open} title={restoring ? 'Restore Item' : item ? 'Edit Item' : 'Add Item'} onClose={onClose} hasUnsavedEdits={hasUnsavedEdits} closable>
-      {open && (
-        <ItemForm
-          item={item}
-          restoring={restoring}
-          initialName={initialName}
-          initialState={initialState}
-          barcode={barcode}
-          categories={categories}
-          shops={shops}
-          tags={tags}
-          aisles={aisles}
-          onCreateCategory={onCreateCategory}
-          onCreateTag={onCreateTag}
-          onCreateAisle={onCreateAisle}
-          onSave={onSave}
-          onDelete={onDelete}
-          onClose={onClose}
-          onUnsavedEditsChange={setHasUnsavedEdits}
-        />
-      )}
+    <Dialog open={open} title={restoring ? 'Restore Item' : item ? 'Edit Item' : 'Add Item'} onClose={onClose} hasUnsavedEdits={hasUnsavedEdits}>
+      {(close) =>
+        open && (
+          <ItemForm
+            item={item}
+            restoring={restoring}
+            initialName={initialName}
+            initialState={initialState}
+            barcode={barcode}
+            categories={categories}
+            shops={shops}
+            tags={tags}
+            aisles={aisles}
+            onCreateCategory={onCreateCategory}
+            onCreateTag={onCreateTag}
+            onCreateAisle={onCreateAisle}
+            onSave={onSave}
+            onDelete={onDelete}
+            onClose={onClose}
+            onCancel={close}
+            onUnsavedEditsChange={setHasUnsavedEdits}
+          />
+        )
+      }
     </Dialog>
   )
 }
@@ -143,11 +146,13 @@ function sameTagIds(a: catalogue.TagId[], b: catalogue.TagId[]) {
 }
 
 interface ItemFormProps extends Omit<ItemDialogProps, 'open'> {
+  /** The dialog's guarded close, for Cancel: asks "Discard changes?" over unsaved edits, where `onClose` does not. */
+  onCancel: () => void
   /** Called with whether the form differs from how it opened; false again once it unmounts. */
   onUnsavedEditsChange: (hasUnsavedEdits: boolean) => void
 }
 
-function ItemForm({ item, restoring, initialName, initialState, barcode, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose, onUnsavedEditsChange }: ItemFormProps) {
+function ItemForm({ item, restoring, initialName, initialState, barcode, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose, onCancel, onUnsavedEditsChange }: ItemFormProps) {
   const [opening] = useState(() => openingValues({ item, restoring, categories, shops, initialName, initialState }))
   const [values, setValues] = useState<ItemFormValues>(opening)
   const [errors, setErrors] = useState<ItemFormErrors>({})
@@ -464,7 +469,7 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
           ) : undefined
         }
       >
-        <Button variant="text" onClick={onClose}>
+        <Button variant="text" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit">Save</Button>
