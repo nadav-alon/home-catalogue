@@ -25,12 +25,25 @@ describe('the live catalogue’s Shop for Recipe Ingredients', () => {
     })
     const live = createLiveCatalogue({} as Firestore)
     live.open()
-    expect(live.getSnapshot().recipeIngredientShop).toEqual({ records: [], loaded: false })
+    expect(live.getSnapshot().recipeIngredientShop).toEqual({ records: [], loaded: false, error: null })
 
     deliver(catalogue.shopId('grocery'))
-    expect(live.getSnapshot().recipeIngredientShop).toEqual({ records: ['grocery'], loaded: true })
+    expect(live.getSnapshot().recipeIngredientShop).toEqual({ records: ['grocery'], loaded: true, error: null })
 
     deliver(undefined)
-    expect(live.getSnapshot().recipeIngredientShop).toEqual({ records: [], loaded: true })
+    expect(live.getSnapshot().recipeIngredientShop).toEqual({ records: [], loaded: true, error: null })
+  })
+
+  it('reports a failure of the Shop for Recipe Ingredients listener', () => {
+    let fail: (error: Error) => void = () => {}
+    watchRecipeIngredientShop.mockImplementation((_db: unknown, _onChange: unknown, onError: typeof fail) => {
+      fail = onError
+      return vi.fn()
+    })
+    const live = createLiveCatalogue({} as Firestore)
+    live.open()
+    const failure = new Error('permission-denied')
+    fail(failure)
+    expect(live.getSnapshot().recipeIngredientShop).toEqual({ records: [], loaded: false, error: failure })
   })
 })

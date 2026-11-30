@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/preact'
 import { ScannerDialog } from './ScannerDialog.tsx'
+import { declaration } from '../testing/css.ts'
 
 const track = { stop: vi.fn() }
 const stream = { getTracks: () => [track] } as unknown as MediaStream
@@ -52,12 +53,12 @@ describe('ScannerDialog', () => {
     expect(track.stop).toHaveBeenCalled()
   })
 
-  it('closes from ✕ without returning anything, and releases the camera once closed', async () => {
+  it('closes from Cancel without returning anything, and releases the camera once closed', async () => {
     const onScan = vi.fn()
     const onClose = vi.fn()
     const { rerender } = render(<ScannerDialog open onScan={onScan} onDenied={() => {}} onUnavailable={() => {}} onClose={onClose} />)
     await waitFor(() => expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalled())
-    const buttons = screen.getAllByRole('button', { name: 'Close' })
+    const buttons = screen.getAllByRole('button', { name: 'Cancel' })
     expect(buttons).toHaveLength(1)
     fireEvent.click(buttons[0])
     expect(onClose).toHaveBeenCalledOnce()
@@ -131,5 +132,13 @@ describe('ScannerDialog', () => {
     render(<ScannerDialog open onScan={() => {}} onDenied={() => {}} onUnavailable={onUnavailable} onClose={() => {}} />)
     await waitFor(() => expect(onUnavailable).toHaveBeenCalledOnce())
     expect(track.stop).toHaveBeenCalled()
+  })
+})
+
+describe('ScannerDialog layout', () => {
+  it('stacks the camera and the Cancel row in a column, so Cancel stays on screen under the camera', () => {
+    expect(declaration('src/scan/ScannerDialog.css', '.ui-dialog.scan-dialog[open]', 'display')).toBe('flex')
+    expect(declaration('src/scan/ScannerDialog.css', '.ui-dialog.scan-dialog[open]', 'flex-direction')).toBe('column')
+    expect(declaration('src/scan/ScannerDialog.css', '.scan-dialog .scan-video', 'min-height')).toBe('0')
   })
 })

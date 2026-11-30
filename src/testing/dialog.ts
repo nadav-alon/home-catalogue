@@ -1,18 +1,21 @@
-import { vi } from 'vitest'
+import { fireEvent, screen } from '@testing-library/preact'
+import { expect, vi } from 'vitest'
+import { stubModalDialog as stubKitModalDialog } from 'household-ui/testing/dialog.ts'
 
-/** Test-only: jsdom has no modal dialog; stands in for the browser's open/close bookkeeping and for its focusing steps, which move focus to the dialog's `autofocus` control. For `beforeEach`. */
+export { actionLabels } from 'household-ui/testing/dialog.ts'
+
+/** Test-only: the kit's modal-dialog stand-in, plus the browser's focusing step, which moves focus to the dialog's `autofocus` control. For `beforeEach`. */
 export function stubModalDialog(): void {
+  stubKitModalDialog()
+  const open = HTMLDialogElement.prototype.showModal
   HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
-    this.setAttribute('open', '')
+    open.call(this)
     this.querySelector<HTMLElement>('[autofocus]')?.focus()
-  })
-  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
-    this.removeAttribute('open')
-    this.dispatchEvent(new Event('close'))
   })
 }
 
-/** Test-only: the labels of a dialog's form buttons in order, leaving out the title-row icon. */
-export function actionLabels(dialog: HTMLElement): string[] {
-  return [...dialog.querySelectorAll('form button')].map((button) => button.textContent ?? '')
+/** Test-only: expects the "Discard changes?" prompt, then answers Keep editing. */
+export function keepEditing(): void {
+  expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
 }

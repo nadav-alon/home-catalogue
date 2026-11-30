@@ -3,10 +3,11 @@ import type { Firestore } from 'firebase/firestore'
 import type { ComponentChildren } from 'preact'
 import { core } from 'data-platform'
 import { linkIngredientsToItem, type SeenIngredient } from 'data-platform/client'
-import { attachBarcode, createItem, findBarcodeHolders, findDeletedItemByBarcode, softDeleteItem, itemsWithBarcode, carriesAnyTag, matchesSearch, isLiveReference, resolvedShopId, restoreItem, restoreItemWithEdit, setItemState, updateItem, watchItems, type BarcodeHolder, type CarriedBarcode, type ItemRecord } from './items.ts'
+import { createItem, softDeleteItem, carriesAnyTag, matchesSearch, isLiveReference, resolvedShopId, restoreItem, restoreItemWithEdit, setItemState, updateItem, watchItems, type CarriedBarcode, type ItemRecord } from './items.ts'
 import { createCategory, watchCategories, type CategoryRecord } from './categories.ts'
 import { createAisle, watchAisles, type AisleRecord } from './aisles.ts'
 import { createTag, watchTags, type TagRecord } from './tags.ts'
+import { useScanFlow } from '../scan/useScanFlow.ts'
 import { ScanEntry } from '../scan/ScanEntry.tsx'
 import { RestoreDeletedItemOffer } from '../scan/RestoreDeletedItemOffer.tsx'
 import { UnknownBarcodeChooser } from '../scan/UnknownBarcodeChooser.tsx'
@@ -25,7 +26,7 @@ import { Fab } from 'household-ui/ui/Fab.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SegmentedButton } from 'household-ui/ui/SegmentedButton.tsx'
-import { TextField } from 'household-ui/ui/TextField.tsx'
+import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
 import { Chip } from 'household-ui/ui/Chip.tsx'
 import { FilterChip } from 'household-ui/ui/FilterChip.tsx'
 import AddIcon from '~icons/material-symbols/add'
@@ -114,20 +115,9 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
   const listsLoadedRef = useRef(listsLoaded)
   listsLoadedRef.current = listsLoaded
   const [error, setError] = useState<string | null>(null)
-  /** Set by a scan made before the Items arrived; shown only while they are still loading. */
-  const [scanWaiting, setScanWaiting] = useState(false)
   const [search, setSearch] = useState('')
   /** The groups collapsed on this device, remembered across reloads. */
   const [collapsedGroups, setCollapsedGroups] = useState(getCollapsedGroups)
-  /** The scanned Barcode no Item carries, while the Member is choosing what to do with it. */
-  const [unknownBarcode, setUnknownBarcode] = useState<core.Barcode | undefined>(undefined)
-
-  /** The Items the unknown Barcode still sits on, a deleted Item among them; empty when none. */
-  const [barcodeHolders, setBarcodeHolders] = useState<BarcodeHolder[]>([])
-
-  /** The deleted Item a scanned Barcode belongs to, and that Barcode, while the Member is deciding whether to bring it back. */
-  const [deletedMatch, setDeletedMatch] = useState<{ item: ItemRecord; barcode: core.Barcode } | undefined>(undefined)
-
   /** The Item just created from a scan or restored through the Item dialog, whose filter opens once the dialog has closed. */
   const filterOnClose = useRef<core.ItemId | undefined>(undefined)
 
@@ -215,62 +205,23 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
     [db],
   )
 
-  async function handleScan(barcode: core.Barcode) {
-    if (items === undefined) {
-      setScanWaiting(true)
-      return
-    }
-    setError(null)
-    const found = itemsWithBarcode(items, barcode)
-    if (found.length > 0) return navigateToItems(found.map((item) => item.id))
-    try {
-      const deleted = await findDeletedItemByBarcode(db, barcode)
-      if (deleted === undefined) await openChooser(barcode)
-      else setDeletedMatch({ item: deleted, barcode })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not look up the barcode')
-    }
-  }
-
-  async function openChooser(barcode: core.Barcode) {
-    setBarcodeHolders(await findBarcodeHolders(db, items ?? [], barcode))
-    setUnknownBarcode(barcode)
-  }
-
-  async function handleRestore(item: ItemRecord) {
-    // Until both lists have loaded, a Category or Shop cannot be told from a deleted one; the offer stays open.
-    if (!listsLoaded.categories || !listsLoaded.shops) return
-    setDeletedMatch(undefined)
-    if (!isLiveReference(categories, item.categoryId) || !isLiveReference(shops, item.shopId)) {
-      return setDialog({ kind: 'restore', item })
-    }
-    try {
-      await restoreItem(db, item, categories, shops)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : `Could not restore ${item.name}`)
-      return
-    }
-    navigateToItems([item.id])
-  }
-
-  async function handleDeclineRestore() {
-    if (deletedMatch === undefined) return
-    const { barcode } = deletedMatch
-    setDeletedMatch(undefined)
-    try {
-      await openChooser(barcode)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not look up the barcode')
-    }
-  }
-
-  async function handleAttach(item: ItemRecord, holders: readonly BarcodeHolder[]) {
-    if (unknownBarcode === undefined) return
-    await attachBarcode(db, item, unknownBarcode, holders)
-    setUnknownBarcode(undefined)
-    showSnackbar({ text: `Added barcode to ${item.name}` })
-    navigateToItems([item.id])
-  }
+  const scanFlow = useScanFlow({
+    db,
+    items,
+    categories,
+    shops,
+    listsLoaded: listsLoaded.categories && listsLoaded.shops,
+    onError: setError,
+    // A known Barcode filters to the Items that carry it.
+    onKnown: (found) => navigateToItems(found.map((item) => item.id)),
+    onRestored: (item) => navigateToItems([item.id]),
+    onRestoreNeedsEdit: (item) => setDialog({ kind: 'restore', item }),
+    onAttached: (item) => {
+      showSnackbar({ text: `Added barcode to ${item.name}` })
+      navigateToItems([item.id])
+    },
+    onNewItem: (barcode) => setDialog({ kind: 'add', barcode }),
+  })
 
   function toggleGroup(key: GroupKey) {
     const next = new Set(collapsedGroups)
@@ -412,11 +363,11 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
 
   return (
     <section class="items-manager">
-      <ScanEntry onScan={(barcode) => void handleScan(barcode)} />
+      <ScanEntry onScan={scanFlow.scan} />
       {error !== null && <p role="alert">{error}</p>}
-      {scanWaiting && items === undefined && <p role="status">Items are still loading, scan again in a moment</p>}
+      {scanFlow.waiting && <p role="status">Items are still loading, scan again in a moment</p>}
       {!scanFiltered ? (
-        <TextField type="search" label="Search Items" value={search} onInput={(event) => setSearch(event.currentTarget.value)} />
+        <SearchBar label="Search Items" value={search} onChange={setSearch} />
       ) : (
         items !== undefined && (
           <Chip label={`Scanned: ${scannedLabel}`} dismissLabel="Clear scanned filter" onDismiss={() => onClearFilter?.(activeFilter)} />
@@ -488,18 +439,8 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
       {uncategorisedItems.length > 0 && (
         <ItemGroup heading="Uncategorised" {...groupToggle(UNCATEGORISED)} items={uncategorisedItems} aisles={aisles} onSetState={handleSetState} onOpen={openDialog} />
       )}
-      <RestoreDeletedItemOffer item={deletedMatch?.item} onRestore={(item) => void handleRestore(item)} onDecline={() => void handleDeclineRestore()} />
-      <UnknownBarcodeChooser
-        barcode={unknownBarcode}
-        items={items ?? []}
-        holders={barcodeHolders}
-        onAttach={(item, from) => void handleAttach(item, from)}
-        onNewItem={(from) => {
-          setDialog({ kind: 'add', barcode: unknownBarcode === undefined ? undefined : { value: unknownBarcode, movedOff: from } })
-          setUnknownBarcode(undefined)
-        }}
-        onClose={() => setUnknownBarcode(undefined)}
-      />
+      <RestoreDeletedItemOffer {...scanFlow.offer} />
+      <UnknownBarcodeChooser {...scanFlow.chooser} />
       <Fab symbol={AddIcon} label="Add Item" onClick={() => openDialog(undefined)} />
       <ItemDialog
         open={dialog !== null}

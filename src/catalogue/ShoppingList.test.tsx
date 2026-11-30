@@ -7,7 +7,8 @@ import { ShoppingList } from './ShoppingList.tsx'
 import { LiveCatalogueProvider, realWatchers, type CatalogueWatchers } from './liveCatalogue.tsx'
 import { choose } from '../testing/select.ts'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
-import { SnackbarHost, resetSnackbar } from 'household-ui/ui/Snackbar.tsx'
+import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
+import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import type { ItemRecord } from './items.ts'
 import type { CategoryRecord } from './categories.ts'
 import type { ShopRecord } from './shops.ts'
@@ -704,6 +705,27 @@ describe('a scanned barcode', () => {
     expect(screen.queryByRole('dialog', { name: 'Unknown barcode' })).not.toBeInTheDocument()
   })
 
+  it('reports a failed deleted-Item lookup instead of opening the chooser', async () => {
+    findDeletedItemByBarcode.mockRejectedValue(new Error('Deleted lookup refused'))
+    renderWith([{ ...bandages, barcodes: undefined }], [medicine], [pharmacy])
+
+    scan()
+
+    expect(await screen.findByText('Deleted lookup refused')).toHaveAttribute('role', 'alert')
+    expect(screen.queryByRole('dialog', { name: 'Unknown barcode' })).not.toBeInTheDocument()
+  })
+
+  it('clears a stale error when a new scan starts', async () => {
+    findBarcodeHolders.mockRejectedValueOnce(new Error('Could not look up the barcode'))
+    renderWith([{ ...bandages, barcodes: undefined }], [medicine], [pharmacy])
+    scan()
+    expect(await screen.findByText('Could not look up the barcode')).toBeInTheDocument()
+
+    scan()
+
+    await waitFor(() => expect(screen.queryByText('Could not look up the barcode')).not.toBeInTheDocument())
+  })
+
   it('reports a failed attach and keeps the chooser open', async () => {
     attachBarcode.mockRejectedValue(new Error('Could not add the barcode'))
     renderWith([{ ...bandages, barcodes: undefined }], [medicine], [pharmacy])
@@ -836,6 +858,18 @@ describe('a scanned barcode', () => {
     expect(screen.queryByText('Restored Bandages')).not.toBeInTheDocument()
   })
 
+  it('falls back to a fixed message when the restore rejects with a non-Error', async () => {
+    findDeletedItemByBarcode.mockResolvedValue(bandages)
+    restoreItem.mockRejectedValue('nope')
+    renderWith([], [medicine], [pharmacy])
+    scan()
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
+
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
+
+    expect(await screen.findByText('Could not restore Bandages')).toHaveAttribute('role', 'alert')
+  })
+
   it('confirms a restore with a snackbar', async () => {
     findDeletedItemByBarcode.mockResolvedValue(bandages)
     render(<SnackbarHost />)
@@ -925,7 +959,7 @@ describe('a scanned barcode', () => {
     scan()
     const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
 
-    fireEvent.click(within(chooser).getByRole('button', { name: 'Close' }))
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Cancel' }))
 
     expect(attachBarcode).not.toHaveBeenCalled()
     expect(setItemState).not.toHaveBeenCalled()
@@ -1303,6 +1337,21 @@ describe('ShoppingList Recipe rows', () => {
     renderWith([], [], [])
 
     expect(screen.queryByRole('heading', { name: 'Not in the Catalogue' })).toBeNull()
+  })
+
+  it('shows a failed Shop for Recipe Ingredients listener in its alert', async () => {
+    let fail: (error: Error) => void = () => {}
+    watchRecipeIngredientShop.mockImplementation((_db: unknown, _cb: unknown, onError: typeof fail) => {
+      fail = onError
+      return vi.fn()
+    })
+    recipes = fakeRecipes([recipeWith([sriracha])])
+    renderWith([], [], [])
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    await act(async () => fail(new Error('Missing or insufficient permissions')))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Missing or insufficient permissions')
   })
 })
 

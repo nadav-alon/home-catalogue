@@ -13,3 +13,14 @@
   max-height: none;
   border-radius: 0;
 }
+
+/* The camera takes the height the Cancel row leaves, so Cancel stays on screen. */
+.ui-dialog.scan-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.scan-dialog .scan-video {
+  flex: 1;
+  min-height: 0;
+}
