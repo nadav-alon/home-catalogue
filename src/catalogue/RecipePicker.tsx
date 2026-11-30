@@ -37,7 +37,7 @@ export function RecipePicker({
       document.removeEventListener("pointerdown", onPointer);
     };
   }, [open]);
-  if (recipes.length === 0) return null
+  if (recipes.length === 0) return null;
   return (
     <div class="recipe-picker" ref={root}>
       <FilterChip
