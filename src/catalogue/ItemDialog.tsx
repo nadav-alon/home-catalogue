@@ -12,7 +12,7 @@ import { Chip } from 'household-ui/ui/Chip.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { Select } from 'household-ui/ui/Select.tsx'
-import { SuggestField } from './SuggestField.tsx'
+import { SuggestField, suggestByName } from './SuggestField.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
 import AddIcon from '~icons/material-symbols/add'
 import CloseIcon from '~icons/material-symbols/close'
@@ -294,13 +294,17 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
     setAisleError(null)
   }
 
+  /** The id of the live Aisle named `name`, creating it when there is none. */
+  async function resolveAisle(name: string): Promise<catalogue.AisleId> {
+    return findAisleByName(aisles, name)?.id ?? (await onCreateAisle(name))
+  }
+
   /** Sets the Item's Aisle to the live Aisle named `aisleText`, ignoring case and surrounding spaces, creating it when there is none; it replaces any Aisle the Item had. */
   async function handleSetAisle() {
-    const name = (aisleText ?? '').trim()
-    if (name === '') return
+    if (typedAisle === '') return
     setAisleError(null)
     try {
-      chooseAisle(findAisleByName(aisles, name)?.id ?? (await onCreateAisle(name)))
+      chooseAisle(await resolveAisle(typedAisle))
     } catch (err) {
       setAisleError(err instanceof Error ? err.message : 'Could not set Aisle')
     }
@@ -330,7 +334,9 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
     setErrors({})
     setSaveError(null)
     try {
-      const withTags = { ...result.input, tagIds, ...(aisleId !== (item?.aisleId ?? null) ? { aisleId } : {}) }
+      // Aisle text typed but never confirmed is resolved now, so Save keeps what the field shows.
+      const savedAisleId = typedAisle === '' ? aisleId : await resolveAisle(typedAisle)
+      const withTags = { ...result.input, tagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
       const input = removedBarcodes.length > 0 ? { ...withTags, removedBarcodes } : withTags
       await onSave(item ? input : { ...input, state: values.state })
       onClose()
@@ -359,12 +365,14 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
   }, [hasUnsavedEdits, onUnsavedEditsChange])
 
   const attachedTags = tags.filter((tag) => tagIds.includes(tag.id))
-  const tagQuery = tagName.trim().toLowerCase()
-  const tagSuggestions = tagQuery === '' ? [] : tags.filter((tag) => !tagIds.includes(tag.id) && tag.name.toLowerCase().includes(tagQuery))
+  const tagSuggestions = suggestByName(
+    tags.filter((tag) => !tagIds.includes(tag.id)),
+    tagName,
+  )
+  const typedAisle = (aisleText ?? '').trim()
   const currentAisle = aisles.find((aisle) => aisle.id === aisleId)
   const aisleFieldValue = aisleText ?? currentAisle?.name ?? ''
-  const aisleQuery = (aisleText ?? '').trim().toLowerCase()
-  const aisleSuggestions = aisleQuery === '' ? [] : aisles.filter((aisle) => aisle.name.toLowerCase().includes(aisleQuery))
+  const aisleSuggestions = suggestByName(aisles, typedAisle)
 
   return (
     <form id={ITEM_FORM_ID} ref={formRef} class="item-form" onSubmit={handleSubmit}>
@@ -480,6 +488,10 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
           error={aisleError ?? undefined}
           value={aisleFieldValue}
           onInput={(value) => {
+            if (value.trim() === '') {
+              chooseAisle(null)
+              return
+            }
             setAisleText(value)
             setAisleError(null)
           }}
@@ -488,7 +500,7 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
           onChoose={(aisle) => chooseAisle(aisle.id)}
           trailing={
             <>
-              {aisleText !== null && aisleText.trim() !== '' && <IconButton symbol={AddIcon} label="Set Aisle" onClick={handleSetAisle} />}
+              {typedAisle !== '' && <IconButton symbol={AddIcon} label="Set Aisle" onClick={handleSetAisle} />}
               {aisleFieldValue !== '' && <IconButton symbol={CloseIcon} label="Clear Aisle" onClick={() => chooseAisle(null)} />}
             </>
           }

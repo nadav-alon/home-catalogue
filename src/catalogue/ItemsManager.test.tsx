@@ -3143,6 +3143,41 @@ describe('Aisle in the Item dialog', () => {
     expect(updateItem).toHaveBeenCalledWith(fakeDb, expect.anything(), expect.objectContaining({ aisleId: null }), expect.anything())
   })
 
+  it('treats backspacing the Aisle to empty as clearing it', () => {
+    renderWithAisles([frozen], [{ ...bandages, aisleId: frozen.id }])
+    openEdit()
+
+    fireEvent.input(screen.getByLabelText('Aisle'), { target: { value: '' } })
+    save()
+
+    expect(updateItem).toHaveBeenCalledWith(fakeDb, expect.anything(), expect.objectContaining({ aisleId: null }), expect.anything())
+  })
+
+  it('resolves Aisle text typed but never confirmed when saving', async () => {
+    renderWithAisles([frozen, dairy])
+    openEdit()
+
+    fireEvent.input(screen.getByLabelText('Aisle'), { target: { value: 'dairy' } })
+    save()
+
+    await waitFor(() => expect(updateItem).toHaveBeenCalledWith(fakeDb, expect.anything(), expect.objectContaining({ aisleId: dairy.id }), expect.anything()))
+  })
+
+  it('chooses a suggestion from the keyboard with ArrowDown and Enter', () => {
+    renderWithAisles([frozen, dairy])
+    openEdit()
+
+    const field = screen.getByLabelText('Aisle')
+    fireEvent.input(field, { target: { value: 'r' } })
+    fireEvent.keyDown(field, { key: 'ArrowDown' })
+    fireEvent.keyDown(field, { key: 'ArrowDown' })
+    expect(field).toHaveAttribute('aria-activedescendant', within(screen.getByRole('listbox', { name: 'Aisle suggestions' })).getByRole('option', { selected: true }).id)
+    fireEvent.keyDown(field, { key: 'Enter' })
+
+    expect(field).toHaveValue('Dairy')
+    expect(createAisle).not.toHaveBeenCalled()
+  })
+
   it('leaves the Aisle out of a save that did not touch it, so a deleted Aisle keeps its id', () => {
     renderWithAisles([], [{ ...bandages, aisleId: frozen.id }])
     openEdit()

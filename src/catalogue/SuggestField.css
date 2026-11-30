@@ -13,13 +13,20 @@
 }
 
 .suggest-field .ui-field__control {
-  padding-inline-end: calc(var(--md-sys-spacing-4) + 3rem);
+  padding-inline-end: calc(var(--md-sys-spacing-4) + 6rem);
 }
 
 .suggest-field__list {
   margin: 0;
   padding: 0;
   list-style: none;
+  background: var(--md-sys-color-surface-container);
+  border-radius: var(--md-sys-shape-corner-medium, 0.75rem);
+  box-shadow: var(--md-sys-elevation-2, 0 1px 3px rgb(0 0 0 / 0.3));
+}
+
+.suggest-field__option--active {
+  background: var(--md-sys-color-surface-container-highest);
 }
 
 .suggest-field__option {
