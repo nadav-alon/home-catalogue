@@ -26,7 +26,7 @@ import { Fab } from 'household-ui/ui/Fab.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SegmentedButton } from 'household-ui/ui/SegmentedButton.tsx'
-import { TextField } from 'household-ui/ui/TextField.tsx'
+import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
 import { Chip } from 'household-ui/ui/Chip.tsx'
 import { FilterChip } from 'household-ui/ui/FilterChip.tsx'
 import AddIcon from '~icons/material-symbols/add'
@@ -367,7 +367,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
       {error !== null && <p role="alert">{error}</p>}
       {scanFlow.waiting && <p role="status">Items are still loading, scan again in a moment</p>}
       {!scanFiltered ? (
-        <TextField type="search" label="Search Items" value={search} onInput={(event) => setSearch(event.currentTarget.value)} />
+        <SearchBar label="Search Items" value={search} onChange={setSearch} />
       ) : (
         items !== undefined && (
           <Chip label={`Scanned: ${scannedLabel}`} dismissLabel="Clear scanned filter" onDismiss={() => onClearFilter?.(activeFilter)} />

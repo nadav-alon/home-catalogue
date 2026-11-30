@@ -2510,7 +2510,20 @@ describe('ItemsManager Category and Shop filter', () => {
     fireEvent.input(search, { target: { value: 'zzz' } })
 
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    const emptyState = screen.getByText('No Items match "zzz".').parentElement!
+    fireEvent.click(within(emptyState).getByRole('button', { name: 'Clear search' }))
+
+    expect(search).toHaveValue('')
+    expect(screen.getByText('Bandages')).toBeInTheDocument()
+  })
+
+  it("empties the search and restores the list from the SearchBar's clear button", () => {
+    renderWith([bandages], [medicine], [pharmacy])
+    const search = screen.getByRole('searchbox', { name: 'Search Items' })
+    fireEvent.input(search, { target: { value: 'zzz' } })
+    expect(screen.queryByText('Bandages')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Clear search' })[0]!)
 
     expect(search).toHaveValue('')
     expect(screen.getByText('Bandages')).toBeInTheDocument()
@@ -2521,7 +2534,8 @@ describe('ItemsManager Category and Shop filter', () => {
     const search = screen.getByRole('searchbox', { name: 'Search Items' })
     fireEvent.input(search, { target: { value: 'zzz' } })
 
-    expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument()
+    const emptyState = screen.getByText('No Items match "zzz" with these filters.').parentElement!
+    expect(within(emptyState).queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 
     expect(search).toHaveValue('')
