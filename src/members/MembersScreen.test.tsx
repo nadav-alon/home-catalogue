@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { core } from 'data-platform'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
@@ -475,6 +475,9 @@ describe('MembersScreen', () => {
 
     it('drops the QR code of an invite when it is revoked', async () => {
       Object.defineProperty(Element.prototype, 'scrollIntoView', { value: vi.fn(), configurable: true })
+      onTestFinished(() => {
+        delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+      })
       renderScreen([owner], invites)
       fireEvent.click(shareButton())
       await screen.findByRole('img', { name: /c@example\.com/ })

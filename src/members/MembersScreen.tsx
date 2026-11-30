@@ -7,8 +7,7 @@ import { reportFailure } from '../catalogue/writeRejections.ts'
 import { TopAppBarNavigation } from 'household-ui/shell/TopAppBar.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
-import { Dialog } from 'household-ui/ui/Dialog.tsx'
-import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
+import { ConfirmDialog } from 'household-ui/ui/ConfirmDialog.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
@@ -132,40 +131,26 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
           )}
         </>
       )}
-      <Dialog open={removing !== null} title={removing === null ? 'Remove Member?' : `Remove ${removing.email}?`} onClose={() => setRemoving(null)}>
-        {removing !== null && (
-          <>
-            <p>They lose access to this Household on every device.</p>
-            <DialogActions>
-              <Button variant="text" onClick={() => setRemoving(null)}>
-                Cancel
-              </Button>
-              <Button destructive onClick={() => handleRemove(removing)}>
-                Remove
-              </Button>
-            </DialogActions>
-          </>
-        )}
-      </Dialog>
-      <Dialog
+      <ConfirmDialog
+        open={removing !== null}
+        title={`Remove ${removing?.email ?? ''}?`}
+        supportingText="They lose access to this Household on every device."
+        confirmLabel="Remove"
+        cancelLabel="Cancel"
+        destructive
+        onConfirm={() => removing !== null && handleRemove(removing)}
+        onCancel={() => setRemoving(null)}
+      />
+      <ConfirmDialog
         open={revoking !== null}
-        title={revoking === null ? 'Revoke invite?' : `Revoke the invite for ${revoking}?`}
-        onClose={() => setRevoking(null)}
-      >
-        {revoking !== null && (
-          <>
-            <p>The invite link stops working.</p>
-            <DialogActions>
-              <Button variant="text" onClick={() => setRevoking(null)}>
-                Cancel
-              </Button>
-              <Button destructive onClick={() => handleRevoke(revoking)}>
-                Revoke
-              </Button>
-            </DialogActions>
-          </>
-        )}
-      </Dialog>
+        title={`Revoke the invite for ${revoking ?? ''}?`}
+        supportingText="The invite link stops working."
+        confirmLabel="Revoke"
+        cancelLabel="Cancel"
+        destructive
+        onConfirm={() => revoking !== null && handleRevoke(revoking)}
+        onCancel={() => setRevoking(null)}
+      />
       {qrInviteEmail !== null && (
         <div ref={qrBlock} className="members-qr-block">
           <DeviceTransferQrCode
