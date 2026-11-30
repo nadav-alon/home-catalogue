@@ -27,7 +27,7 @@ import CheckIcon from '~icons/material-symbols/check'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { narrowedToRecipe, recipesOnList, shoppingListGroups } from './shoppingListGroups.ts'
 import { navigate, setRecipeFilter, useRecipeFilter } from '../ui/useRoute.ts'
-import { route } from '../ui/route.ts'
+import { hashOf, route } from '../ui/route.ts'
 import './ShoppingList.css'
 import { RecipeFilter } from './RecipeFilter.tsx'
 import { chosenRecipe, recipeChipLabels, wantedRecipesByItem, type RecipeRecord, type RecipeRow } from './recipes.ts'
@@ -150,7 +150,9 @@ export function ShoppingList({ db }: ShoppingListProps) {
       <div class="shopping-list__sort">
         <FilterChip label="Sort by aisle" selected={sortByAisle} onToggle={() => handleToggleSortByAisle(!sortByAisle)} />
       </div>
-      {sortByAisle && noStorePlacesAnAisle && <p class="shopping-list__sort-hint">Add a Store and order its aisles in Settings → Shops</p>}
+      {sortByAisle && noStorePlacesAnAisle && <p class="shopping-list__sort-hint">
+          <a href={hashOf(SETTINGS_SHOPS)}>Add a Store and order its aisles in Settings → Shops</a>
+        </p>}
       <ScanEntry onScan={scanFlow.scan} />
       <RecipeFilter recipes={recipesOnList(allGroups, recipes ?? [], recipesByItem, selectedRecipe?.id)} selectedId={selectedRecipe?.id} onChange={setRecipeFilter} />
       <AlertBanner items={items ?? []} />
@@ -256,6 +258,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
 const NO_AISLE_HEADING = 'No aisle'
 
 const ITEMS = route('/items')
+const SETTINGS_SHOPS = route('/settings/shops')
 
 /** Whether the list is empty of Items to buy only because the Items not enough yet are optional ones no Wanted Recipe needs; otherwise every Item is enough. */
 function onlyOptionalLeft(items: readonly ItemRecord[]): boolean {

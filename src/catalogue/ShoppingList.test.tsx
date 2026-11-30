@@ -1059,6 +1059,12 @@ describe('ShoppingList sorted by aisle', () => {
     expect(screen.queryByText(HINT)).toBeNull()
   })
 
+  it('links the hint to Settings → Shops', () => {
+    renderWith([soap, rice, milk], [cleaning], [grocery])
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
+    expect(screen.getByRole('link', { name: HINT })).toHaveAttribute('href', '#/settings/shops')
+  })
+
   it('shows no hint once a Store places an Aisle', () => {
     withStores([osher])
     renderWith([soap, rice, milk], [cleaning], [grocery])
