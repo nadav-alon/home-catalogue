@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/preact'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Root } from './root.tsx'
 import {
@@ -11,6 +11,7 @@ import {
 import { householdTransferUrl } from './firebase/householdTransferUrl.ts'
 import { uxWiring } from './firebase/uxMode.ts'
 import { resetHash } from './testing/hash.ts'
+import { stubModalDialog } from './testing/dialog.ts'
 
 // These tests are about the Firebase config lifecycle, not auth, so the auth gate is
 // stubbed as an already-signed-in member throughout.
@@ -122,8 +123,8 @@ function startOnSettings() {
 }
 
 async function resetFromSettings() {
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
   fireEvent.click(await screen.findByRole('button', { name: 'Reset Firebase configuration' }))
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Reset this device?' })).getByRole('button', { name: 'Reset' }))
 }
 
 function startSignedOut() {
@@ -140,8 +141,9 @@ function startAsNonMember() {
 /** The pre-sign-in cards offer Reset; `cardHeading` is the card each test expects to be showing. */
 async function clickResetOn(cardHeading: string, confirmed: boolean) {
   await screen.findByRole('heading', { name: cardHeading })
-  vi.spyOn(window, 'confirm').mockReturnValue(confirmed)
   fireEvent.click(screen.getByRole('button', { name: 'Reset Firebase configuration' }))
+  const dialog = screen.getByRole('dialog', { name: 'Reset this device?' })
+  fireEvent.click(within(dialog).getByRole('button', { name: confirmed ? 'Reset' : 'Cancel' }))
 }
 
 afterEach(async () => {
@@ -150,6 +152,7 @@ afterEach(async () => {
 })
 
 beforeEach(() => {
+  stubModalDialog()
   localStorage.clear()
   history.replaceState(null, '', '/')
   initFirebase.mockClear()

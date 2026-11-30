@@ -45,7 +45,7 @@ export function SettingsScreen({ db, config, onResetConfig, onSignOut }: Setting
       </li>
       <ListRow
         headline="Reset Firebase configuration"
-        trailing={<ResetConfigButton variant="tonal" onResetConfig={onResetConfig} />}
+        trailing={<ResetConfigButton onResetConfig={onResetConfig} />}
       />
       <ListRow
         headline="Sign out"

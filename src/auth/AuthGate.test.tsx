@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen } from '@testing-library/preact'
+import { act, fireEvent, render, screen, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { stubModalDialog } from '../testing/dialog.ts'
 import { FirebaseError } from 'firebase/app'
 import { core } from 'data-platform'
 import { AuthGate } from './AuthGate.tsx'
@@ -44,6 +45,7 @@ const unsubscribe = vi.fn()
 const onResetConfig = vi.fn()
 
 beforeEach(() => {
+  stubModalDialog()
   signIn.mockReset()
   signOut.mockReset().mockResolvedValue(undefined)
   onAuthChange.mockReset()
@@ -60,16 +62,18 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-/** Clicks Reset twice, declining the confirm first and accepting it second: only the second may reach `onResetConfig`. */
+/** Opens the Reset dialog twice, cancelling it first and confirming it second: only the second may reach `onResetConfig`. */
 function expectResetOnlyAfterConfirm(reset: HTMLElement) {
-  const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+  const confirmSpy = vi.spyOn(window, 'confirm')
 
   fireEvent.click(reset)
-  expect(confirmSpy).toHaveBeenCalledTimes(1)
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Reset this device?' })).getByRole('button', { name: 'Cancel' }))
   expect(onResetConfig).not.toHaveBeenCalled()
 
   fireEvent.click(reset)
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Reset this device?' })).getByRole('button', { name: 'Reset' }))
   expect(onResetConfig).toHaveBeenCalledTimes(1)
+  expect(confirmSpy).not.toHaveBeenCalled()
 }
 
 /** A promise the test settles by hand, to hold a lookup pending while auth state moves on. */

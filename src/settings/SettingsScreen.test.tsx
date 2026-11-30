@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/preact'
+import { fireEvent, render, screen, within } from '@testing-library/preact'
 import type { Firestore } from 'firebase/firestore'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsScreen } from './SettingsScreen.tsx'
 import { resetHash } from '../testing/hash.ts'
+import { stubModalDialog } from '../testing/dialog.ts'
 import { firebaseWebConfig } from 'data-platform/client'
 
 const config = firebaseWebConfig({
@@ -25,6 +26,8 @@ vi.mock('./RecipeIngredientShopPicker.tsx', () => ({
 }))
 const onResetConfig = vi.fn()
 const onSignOut = vi.fn()
+
+beforeEach(stubModalDialog)
 
 afterEach(async () => {
   vi.restoreAllMocks()
@@ -108,25 +111,25 @@ describe('SettingsScreen', () => {
     expect((await screen.findByRole('img')).innerHTML).toContain('<svg')
   })
 
-  it('resets the Firebase configuration only after the user confirms', () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+  it('resets the Firebase configuration only after the user confirms in a dialog', () => {
+    const confirmSpy = vi.spyOn(window, 'confirm')
     render(<SettingsScreen db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
     const reset = screen.getByRole('button', { name: 'Reset Firebase configuration' })
 
     fireEvent.click(reset)
-    expect(confirmSpy).toHaveBeenCalledTimes(1)
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Reset this device?' })).getByRole('button', { name: 'Cancel' }))
     expect(onResetConfig).not.toHaveBeenCalled()
 
     fireEvent.click(reset)
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Reset this device?' })).getByRole('button', { name: 'Reset' }))
     expect(onResetConfig).toHaveBeenCalledTimes(1)
+    expect(confirmSpy).not.toHaveBeenCalled()
   })
 
-  it('gives every row action the tonal button style', () => {
+  it('styles Reset as destructive', () => {
     render(<SettingsScreen db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
-    for (const button of screen.getAllByRole('button')) {
-      expect(button).toHaveClass('ui-button--tonal')
-    }
+    expect(screen.getByRole('button', { name: 'Reset Firebase configuration' })).toHaveClass('ui-button--destructive')
   })
 
   it('signs out', () => {
