@@ -145,6 +145,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
   }, [handoff])
 
   const dialogHandoff = dialog?.kind === 'add' ? dialog.handoff : undefined
+  const dialogLink = dialog?.kind === 'add' ? dialog.link : undefined
 
   /** What a closed hand-off dialog still owes the hand-off: leave for its return URL, or only forget it without one. */
   const handoffCompletion = useRef<(() => void) | undefined>(undefined)
@@ -447,7 +448,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
         item={editedItem}
         restoring={dialog?.kind === 'restore'}
         initialName={dialogHandoff?.name ?? (dialog?.kind === 'add' ? dialog.name : undefined)}
-        initialState={dialogHandoff === undefined ? undefined : 'out'}
+        initialState={dialogHandoff === undefined && dialogLink === undefined ? undefined : 'out'}
         barcode={pendingBarcode}
         categories={categories}
         shops={shops}

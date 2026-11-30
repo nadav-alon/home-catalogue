@@ -3504,6 +3504,16 @@ describe('ItemsManager Recipe filter', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Honey')
   })
 
+  it('saves the Item added from an Unlinked Ingredient as out', async () => {
+    renderWithRecipes([recipe('curry', 'Curry', [{ name: 'Honey' }])])
+    await pressRecipe('Curry')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Honey to Catalogue' }))
+    saveNewItem(createItem, core.itemId('honey-item'), 'cleaning')
+
+    expect(createItem).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ name: 'Honey', state: 'out' }))
+  })
+
   it('keeps the Item and says it was not linked when the link fails', async () => {
     renderWithRecipes([recipe('curry', 'Curry', [{ name: 'Sriracha' }])])
     render(<SnackbarHost />)
