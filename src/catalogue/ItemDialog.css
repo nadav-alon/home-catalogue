@@ -10,3 +10,28 @@
   flex-wrap: wrap;
   gap: var(--md-sys-spacing-2);
 }
+
+/* The dialog is a column: the header and the actions row keep their height and the form body takes the rest and scrolls. */
+.item-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.item-dialog .item-form {
+  flex: 1;
+  min-height: 0;
+}
+
+.item-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.item-form__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-4);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}

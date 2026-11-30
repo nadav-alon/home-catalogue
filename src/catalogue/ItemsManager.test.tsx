@@ -589,6 +589,50 @@ describe('adding an Item', () => {
   })
 })
 
+describe('the Item dialog layout', () => {
+  function openAddDialog() {
+    renderWith([], [medicine], [pharmacy])
+    fireEvent.click(screen.getByRole('button', { name: 'Add Item' }))
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('is a full-screen dialog whose header Save submits the form below 600px', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    renderWith([], [medicine], [pharmacy])
+    fireEvent.click(screen.getByRole('button', { name: 'Add Item' }))
+    const dialog = screen.getByRole('dialog', { name: 'Add Item' })
+
+    expect(dialog).toHaveClass('ui-dialog--full-screen')
+    const save = within(dialog.querySelector('.ui-dialog__header') as HTMLElement).getByRole('button', { name: 'Save' })
+    expect(save).toHaveAttribute('type', 'submit')
+    expect(save).toHaveAttribute('form', dialog.querySelector('form')?.id)
+    fireEvent.click(save)
+    expect(await screen.findByText('An Item needs a name.')).toBeInTheDocument()
+  })
+
+  it('keeps the actions row outside the scrolling form body in its stylesheet', () => {
+    const css = readFileSync('src/catalogue/ItemDialog.css', 'utf8')
+
+    expect(css).toMatch(/\.item-form__body\s*{[^}]*overflow-y:\s*auto/)
+    expect(css).toMatch(/\.item-dialog\[open\]\s*{[^}]*flex-direction:\s*column/)
+    expect(css).not.toMatch(/\.item-form\s*{[^}]*overflow/)
+    const { form, actions } = (() => {
+      openAddDialog()
+      const form = screen.getByRole('dialog', { name: 'Add Item' }).querySelector('form') as HTMLElement
+      return { form, actions: form.querySelector('.ui-dialog-actions') as HTMLElement }
+    })()
+    expect(form.querySelector('.item-form__body')).not.toContainElement(actions)
+  })
+})
+
 describe('editing an Item', () => {
   const waterproofBandages: ItemRecord = { ...bandages, brandNote: 'the waterproof ones', shopId: grocery.id }
 

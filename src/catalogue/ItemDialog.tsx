@@ -56,6 +56,8 @@ export interface ItemDialogProps {
   onClose: () => void
 }
 
+/** The form's id, so the full-screen header's Save button can submit it from outside. */
+const ITEM_FORM_ID = 'item-form'
 const NO_SHOP_OVERRIDE = ''
 /** The Category picker's value for "+ New Category"; never a Category id. */
 const NEW_CATEGORY = '+new'
@@ -102,7 +104,19 @@ function parseItemFormValues(values: ItemFormValues): { input: ItemInput } | { e
 export function ItemDialog({ open, item, restoring, initialName, initialState, barcode, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose }: ItemDialogProps) {
   const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false)
   return (
-    <Dialog open={open} title={restoring ? 'Restore Item' : item ? 'Edit Item' : 'Add Item'} onClose={onClose} hasUnsavedEdits={hasUnsavedEdits}>
+    <Dialog
+      open={open}
+      class="item-dialog"
+      variant="full-screen"
+      confirm={
+        <Button variant="text" type="submit" form={ITEM_FORM_ID}>
+          Save
+        </Button>
+      }
+      title={restoring ? 'Restore Item' : item ? 'Edit Item' : 'Add Item'}
+      onClose={onClose}
+      hasUnsavedEdits={hasUnsavedEdits}
+    >
       {(close) =>
         open && (
           <ItemForm
@@ -317,7 +331,8 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
   const currentAisle = aisles.find((aisle) => aisle.id === aisleId)
 
   return (
-    <form class="item-form" onSubmit={handleSubmit}>
+    <form id={ITEM_FORM_ID} class="item-form" onSubmit={handleSubmit}>
+      <div class="item-form__body">
       {saveError !== null && <p role="alert">{saveError}</p>}
       <TextField label="Name" error={errors.name} value={values.name} onInput={(event) => set('name', event.currentTarget.value)} />
       <TextField
@@ -460,6 +475,7 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
           </ul>
         </section>
       )}
+      </div>
       <DialogActions
         destructive={
           item && onDelete ? (
