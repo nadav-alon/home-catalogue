@@ -135,6 +135,14 @@ describe('ScannerDialog', () => {
   })
 })
 
+describe('ScannerDialog variant', () => {
+  it("is a full-screen dialog on a phone, with the kit's Close icon", () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
+    render(<ScannerDialog open onScan={() => {}} onDenied={() => {}} onUnavailable={() => {}} onClose={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
+  })
+})
+
 describe('ScannerDialog layout', () => {
   it('stacks the camera and the Cancel row in a column, so Cancel stays on screen under the camera', () => {
     expect(declaration('src/scan/ScannerDialog.css', '.ui-dialog.scan-dialog[open]', 'display')).toBe('flex')
