@@ -343,12 +343,14 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
     clearSearch()
     onFilterChange?.(NO_ITEMS_FILTER)
   }
-  const emptyAction = {
-    'no-items': undefined,
-    both: { label: 'Clear filters', onClick: clearFilters },
-    filters: { label: 'Clear filters', onClick: clearFilters },
-    search: { label: 'Clear search', onClick: clearSearch },
-    scan: undefined,
+  const clearFiltersAction = { label: 'Clear filters', onClick: clearFilters }
+  const addSearchedItem = { label: `Add '${searchText}'`, onClick: () => setDialog({ kind: 'add', name: searchText }) }
+  const emptyActions = {
+    'no-items': [],
+    both: [clearFiltersAction, addSearchedItem],
+    filters: [clearFiltersAction],
+    search: [{ label: 'Clear search', onClick: clearSearch }, addSearchedItem],
+    scan: [],
   }[emptyCause]
   // A search, scan or chip filter shows its matches whatever was collapsed; the remembered state is left alone for when it clears.
   const filterActive = scanFiltered || searching || chipFiltered
@@ -429,11 +431,11 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
       {items !== undefined && visibleItems.length === 0 && (
         <div class="items-manager__empty">
           <p>{emptyMessage}</p>
-          {emptyAction !== undefined && (
-            <Button variant="tonal" onClick={emptyAction.onClick}>
-              {emptyAction.label}
+          {emptyActions.map((action) => (
+            <Button key={action.label} variant="tonal" onClick={action.onClick}>
+              {action.label}
             </Button>
-          )}
+          ))}
         </div>
       )}
       {groups.map(({ category, items: categoryItems }) => (

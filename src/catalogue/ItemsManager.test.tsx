@@ -2605,6 +2605,52 @@ describe('ItemsManager Category and Shop filter', () => {
     expect(screen.getByText('Bandages')).toBeInTheDocument()
   })
 
+  it('offers Add beside Clear search, opening Add Item with the trimmed search text as the Name', () => {
+    renderWith([bandages], [medicine], [pharmacy])
+    fireEvent.input(screen.getByRole('searchbox', { name: 'Search Items' }), { target: { value: '  zzz ' } })
+
+    const emptyState = screen.getByText('No Items match "zzz".').parentElement!
+    expect(within(emptyState).getByRole('button', { name: 'Clear search' })).toBeInTheDocument()
+    fireEvent.click(within(emptyState).getByRole('button', { name: "Add 'zzz'" }))
+
+    expect(screen.getByLabelText('Name')).toHaveValue('zzz')
+  })
+
+  it('offers Add when filters are active too, and not in the filters-only state', () => {
+    renderFiltered({ categoryId: medicine.id })
+    fireEvent.input(screen.getByRole('searchbox', { name: 'Search Items' }), { target: { value: '   ' } })
+    expect(screen.queryByRole('button', { name: /^Add '/ })).not.toBeInTheDocument()
+
+    fireEvent.input(screen.getByRole('searchbox', { name: 'Search Items' }), { target: { value: 'soap' } })
+    expect(screen.getByRole('button', { name: "Add 'soap'" })).toBeInTheDocument()
+  })
+
+  it('prefills the Name and keeps the filtered Category when Add is pressed with filters active', () => {
+    renderFiltered({ categoryId: medicine.id })
+    fireEvent.input(screen.getByRole('searchbox', { name: 'Search Items' }), { target: { value: ' soap ' } })
+
+    fireEvent.click(screen.getByRole('button', { name: "Add 'soap'" }))
+
+    expect(screen.getByLabelText('Name')).toHaveValue('soap')
+    expect(dialogField('Category')).toHaveValue(medicine.id)
+  })
+
+  it('lists the saved Item under the still-active search', async () => {
+    const { publishItems } = renderWith([bandages], [medicine], [pharmacy])
+    const search = screen.getByRole('searchbox', { name: 'Search Items' })
+    fireEvent.input(search, { target: { value: 'zzz' } })
+    fireEvent.click(screen.getByRole('button', { name: "Add 'zzz'" }))
+    saveNewItem(createItem, core.itemId('zzz'), medicine.id)
+    await waitFor(() => expect(createItem).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ name: 'zzz' })))
+
+    act(() => publishItems([bandages, { ...bandages, id: core.itemId('zzz'), name: 'zzz' }]))
+
+    expect(search).toHaveValue('zzz')
+    expect(screen.getByText('zzz')).toBeInTheDocument()
+    expect(screen.queryByText('No Items match "zzz".')).not.toBeInTheDocument()
+    expect(screen.queryByText('Bandages')).not.toBeInTheDocument()
+  })
+
   it("empties the search and restores the list from the SearchBar's clear button", () => {
     const soap: ItemRecord = { ...bandages, id: core.itemId('soap'), name: 'Dish soap' }
     renderWith([bandages, soap], [medicine], [pharmacy])
