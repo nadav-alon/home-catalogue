@@ -182,7 +182,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
         const sortingStore = shop === undefined ? undefined : sortingStores.get(shop.id)
         return (
           <div key={shop?.id ?? kind}>
-            <h2>{name}</h2>
+            <SectionHeading level={2}>{name}</SectionHeading>
             {shop !== undefined && sortingStore !== undefined && options.length > 1 && (
               <Select
                 label="Store"

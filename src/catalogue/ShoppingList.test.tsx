@@ -213,7 +213,8 @@ describe('ShoppingList', () => {
       tagIds: [],
     }
     renderWith([bandages], [medicine], [pharmacy])
-
+    expect(screen.getByRole('heading', { level: 2, name: 'Pharmacy' })).toHaveClass('ui-section-heading')
+    expect(screen.getByRole('heading', { name: 'Pharmacy' })).not.toHaveClass('ui-section-heading--subhead')
     expect(screen.getByRole('heading', { level: 2, name: 'Pharmacy' })).toBeInTheDocument()
   })
 
