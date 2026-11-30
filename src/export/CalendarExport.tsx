@@ -188,7 +188,7 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
                 value={date}
                 onInput={(event) => setDate(event.currentTarget.value)}
               />
-    
+
               <DialogActions>
                 <Button variant="text" onClick={close}>
                   Cancel
