@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { act, fireEvent, render, screen } from '@testing-library/preact'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WriteRejectionBanner } from './WriteRejectionBanner.tsx'
@@ -5,7 +6,7 @@ import { declaration, defined, read, tokenUsage } from '../testing/css.ts'
 import { reportWriteRejection, resetWriteRejections } from './writeRejections.ts'
 
 const css = read('src/catalogue/WriteRejectionBanner.css')
-const alertBannerCss = read('src/catalogue/AlertBanner.css')
+const kitAlertBannerCss = read(fileURLToPath(import.meta.resolve('household-ui/ui/AlertBanner.css')))
 
 afterEach(() => {
   resetWriteRejections()
@@ -58,12 +59,12 @@ describe('WriteRejectionBanner', () => {
     expect(undefinedTokens).toEqual([])
   })
 
-  it("gives the notice's text and Dismiss button the AlertBanner's inset", () => {
+  it("gives the notice's text and Dismiss button the kit AlertBanner's inset", () => {
     const inset = (sheet: string, selector: string) =>
       sheet.match(new RegExp(`\\.${selector}\\s*{[^}]*?padding:\\s*([^;]+);`))?.[1]
 
     expect(inset(css, 'write-rejection-banner')).toBeDefined()
-    expect(inset(css, 'write-rejection-banner')).toBe(inset(alertBannerCss, 'alert-banner'))
+    expect(inset(css, 'write-rejection-banner')).toBe(inset(kitAlertBannerCss, 'ui-alert-banner'))
   })
 
   it('spaces each notice from whatever stacks beneath it, using a spacing token', () => {

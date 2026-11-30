@@ -1,6 +1,7 @@
 import { catalogue, core } from 'data-platform'
+import type { AlertBannerProps as KitAlertBannerProps } from 'household-ui/ui/AlertBanner.tsx'
+import { AlertBanner as KitAlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { alertLevel, type AlertLevel } from './alerts.ts'
-import './AlertBanner.css'
 
 export interface AlertBannerItem {
   necessity: catalogue.Necessity
@@ -17,18 +18,10 @@ function itemNoun(count: number): string {
 
 const BANNERS: Record<
   Exclude<AlertLevel, 'none'>,
-  { role: 'alert' | 'status'; className: string; text: (count: number) => string }
+  { tone: NonNullable<KitAlertBannerProps['tone']>; text: (count: number) => string }
 > = {
-  now: {
-    role: 'alert',
-    className: 'alert-banner alert-banner--now',
-    text: (count) => `${count} urgent ${itemNoun(count)}`,
-  },
-  soon: {
-    role: 'status',
-    className: 'alert-banner alert-banner--soon',
-    text: (count) => `${count} ${itemNoun(count)} to buy soon (not urgent)`,
-  },
+  now: { tone: 'urgent', text: (count) => `${count} urgent ${itemNoun(count)}` },
+  soon: { tone: 'advisory', text: (count) => `${count} ${itemNoun(count)} to buy soon (not urgent)` },
 }
 
 /**
@@ -37,12 +30,8 @@ const BANNERS: Record<
  * differ.
  */
 function banner(level: Exclude<AlertLevel, 'none'>, count: number) {
-  const { role, className, text } = BANNERS[level]
-  return (
-    <div role={role} class={className}>
-      <p>{text(count)}</p>
-    </div>
-  )
+  const { tone, text } = BANNERS[level]
+  return <KitAlertBanner tone={tone} message={text(count)} />
 }
 
 /**
