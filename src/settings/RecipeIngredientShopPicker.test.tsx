@@ -11,6 +11,11 @@ const watchShops = vi.fn()
 const watchRecipeIngredientShop = vi.fn()
 const setRecipeIngredientShop = vi.fn()
 const reportFailure = vi.fn()
+const showSnackbar = vi.fn()
+
+vi.mock('household-ui/ui/Snackbar.tsx', () => ({
+  showSnackbar: (...args: unknown[]) => showSnackbar(...args),
+}))
 
 vi.mock('../catalogue/shops.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../catalogue/shops.ts')>()),
@@ -90,6 +95,32 @@ describe('RecipeIngredientShopPicker', () => {
     fireEvent.change(picker, { target: { value: '' } })
 
     expect(setRecipeIngredientShop).toHaveBeenCalledWith(db, undefined)
+  })
+
+  it('describes the picker with the supporting line', () => {
+    const picker = renderPicker()
+
+    const line = screen.getByText('Items a Wanted Recipe needs go on the list under this Shop.')
+    expect(picker.getAttribute('aria-describedby')?.split(' ')).toContain(line.id)
+  })
+
+  it('shows a Saved snackbar once the write succeeds', async () => {
+    const picker = renderPicker()
+
+    fireEvent.change(picker, { target: { value: grocery.id } })
+    await act(async () => {})
+
+    expect(showSnackbar).toHaveBeenCalledWith({ text: 'Saved' })
+  })
+
+  it('shows no Saved snackbar when the write is refused', async () => {
+    setRecipeIngredientShop.mockRejectedValue(new Error('refused'))
+    const picker = renderPicker()
+
+    fireEvent.change(picker, { target: { value: grocery.id } })
+    await act(async () => {})
+
+    expect(showSnackbar).not.toHaveBeenCalled()
   })
 
   it('reports a refused write', async () => {

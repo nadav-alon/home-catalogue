@@ -1,6 +1,6 @@
 import { AddDeviceQrCode } from '../setup/AddDeviceQrCode.tsx'
 import type { Firestore } from 'firebase/firestore'
-import type { FirebaseWebConfig } from 'data-platform/client'
+import type { AuthUser, FirebaseWebConfig } from 'data-platform/client'
 import { RecipeIngredientShopPicker } from './RecipeIngredientShopPicker.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Icon } from 'household-ui/ui/Icon.tsx'
@@ -20,6 +20,8 @@ const MEMBERS = route('/settings/members')
 export interface SettingsScreenProps {
   db: Firestore
   config: FirebaseWebConfig
+  /** The signed-in account. */
+  email: AuthUser['email']
   /** Forgets the stored Firebase configuration; called once the user has confirmed. */
   onResetConfig: () => void | Promise<void>
   onSignOut: () => void | Promise<void>
@@ -29,7 +31,7 @@ export interface SettingsScreenProps {
  * The Settings screen: a list of rows, each opening a sub-page, editing a Household-wide setting inline,
  * or running a device-level action.
  */
-export function SettingsScreen({ db, config, onResetConfig, onSignOut }: SettingsScreenProps) {
+export function SettingsScreen({ db, config, email, onResetConfig, onSignOut }: SettingsScreenProps) {
   return (
     <ul>
       <NavigationRow to={SHOPS} />
@@ -45,10 +47,11 @@ export function SettingsScreen({ db, config, onResetConfig, onSignOut }: Setting
       </li>
       <ListRow
         headline="Reset Firebase configuration"
-        trailing={<ResetConfigButton variant="tonal" onResetConfig={onResetConfig} />}
+        trailing={<ResetConfigButton onResetConfig={onResetConfig} />}
       />
       <ListRow
         headline="Sign out"
+        supporting={`Signed in as ${email}`}
         trailing={
           <Button variant="tonal" onClick={() => void onSignOut()}>
             Sign out

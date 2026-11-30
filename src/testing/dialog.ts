@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/preact'
+import { fireEvent, screen, within } from '@testing-library/preact'
 import { expect, vi } from 'vitest'
 import { stubModalDialog as stubKitModalDialog } from 'household-ui/testing/dialog.ts'
 
@@ -18,4 +18,23 @@ export function stubModalDialog(): void {
 export function keepEditing(): void {
   expect(screen.getByText('Discard changes?')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+}
+
+/** Test-only: answers the open "Reset this device?" dialog. */
+export function answerResetDialog(answer: 'Reset' | 'Cancel'): void {
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Reset this device?' })).getByRole('button', { name: answer }))
+}
+
+/** Test-only: opens the Reset dialog from `reset` twice, cancelling it first and confirming it second: only the second may reach `onResetConfig`. */
+export function expectResetOnlyAfterConfirm(reset: HTMLElement, onResetConfig: () => void): void {
+  const confirmSpy = vi.spyOn(window, 'confirm')
+
+  fireEvent.click(reset)
+  answerResetDialog('Cancel')
+  expect(onResetConfig).not.toHaveBeenCalled()
+
+  fireEvent.click(reset)
+  answerResetDialog('Reset')
+  expect(onResetConfig).toHaveBeenCalledTimes(1)
+  expect(confirmSpy).not.toHaveBeenCalled()
 }

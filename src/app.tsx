@@ -18,16 +18,18 @@ import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import type { AddItemHandoff, ItemsFilter, Route } from './ui/route.ts'
 import { navigateToItemsFilter, setItemsFilter, useAddItemHandoff, useItemsFilter, useItemIds, useRoute } from './ui/useRoute.ts'
 import './app.css'
-import type { FirebaseWebConfig } from 'data-platform/client'
+import type { AuthUser, FirebaseWebConfig } from 'data-platform/client'
 
 export interface AppProps {
   db: Firestore
   config: FirebaseWebConfig
+  /** The signed-in account, shown in Settings. */
+  email: AuthUser['email']
   onResetConfig: () => void | Promise<void>
   onSignOut: () => void | Promise<void>
 }
 
-export function App({ db, config, onResetConfig, onSignOut }: AppProps) {
+export function App({ db, config, email, onResetConfig, onSignOut }: AppProps) {
   const current = useRoute()
   const itemIds = useItemIds()
   const filter = useItemsFilter()
@@ -42,7 +44,7 @@ export function App({ db, config, onResetConfig, onSignOut }: AppProps) {
             <UpdateNotice />
             <OfflineStrip />
             <WriteRejectionBanner />
-            <Screen route={current} itemIds={itemIds} filter={filter} handoff={handoff} db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />
+            <Screen route={current} itemIds={itemIds} filter={filter} handoff={handoff} db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />
           </main>
         </TopAppBar>
       </div>
@@ -59,6 +61,7 @@ function Screen({
   handoff,
   db,
   config,
+  email,
   onResetConfig,
   onSignOut,
 }: { route: Route; itemIds: readonly core.ItemId[]; filter: ItemsFilter; handoff: AddItemHandoff | undefined } & AppProps) {
@@ -68,7 +71,7 @@ function Screen({
     case '/items':
       return <ItemsManager db={db} itemIds={itemIds} filter={filter} onFilterChange={setItemsFilter} onClearFilter={navigateToItemsFilter} handoff={handoff} />
     case '/settings':
-      return <SettingsScreen db={db} config={config} onResetConfig={onResetConfig} onSignOut={onSignOut} />
+      return <SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />
     case '/settings/shops':
       return <ShopsManager db={db} />
     case '/settings/categories':

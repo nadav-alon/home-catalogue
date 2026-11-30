@@ -11,6 +11,7 @@ import {
 import { householdTransferUrl } from './firebase/householdTransferUrl.ts'
 import { uxWiring } from './firebase/uxMode.ts'
 import { resetHash } from './testing/hash.ts'
+import { answerResetDialog, stubModalDialog } from './testing/dialog.ts'
 
 // These tests are about the Firebase config lifecycle, not auth, so the auth gate is
 // stubbed as an already-signed-in member throughout.
@@ -122,8 +123,8 @@ function startOnSettings() {
 }
 
 async function resetFromSettings() {
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
   fireEvent.click(await screen.findByRole('button', { name: 'Reset Firebase configuration' }))
+  answerResetDialog('Reset')
 }
 
 function startSignedOut() {
@@ -140,8 +141,8 @@ function startAsNonMember() {
 /** The pre-sign-in cards offer Reset; `cardHeading` is the card each test expects to be showing. */
 async function clickResetOn(cardHeading: string, confirmed: boolean) {
   await screen.findByRole('heading', { name: cardHeading })
-  vi.spyOn(window, 'confirm').mockReturnValue(confirmed)
   fireEvent.click(screen.getByRole('button', { name: 'Reset Firebase configuration' }))
+  answerResetDialog(confirmed ? 'Reset' : 'Cancel')
 }
 
 afterEach(async () => {
@@ -150,6 +151,7 @@ afterEach(async () => {
 })
 
 beforeEach(() => {
+  stubModalDialog()
   localStorage.clear()
   history.replaceState(null, '', '/')
   initFirebase.mockClear()
@@ -284,6 +286,14 @@ describe('Root', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
 
     expect(signOut).toHaveBeenCalledWith(fakeClient.app)
+  })
+
+  it('shows the signed-in email in Settings', async () => {
+    saveFirebaseWebConfig(validConfig)
+    startOnSettings()
+    render(<Root />)
+
+    expect(await screen.findByText('Signed in as owner@example.com')).toBeInTheDocument()
   })
 
   it('unsubscribes every catalogue listener when the member signs out', async () => {

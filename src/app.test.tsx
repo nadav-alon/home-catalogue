@@ -16,6 +16,8 @@ import { announceNewBuild, stubServiceWorker, unstubServiceWorker } from './test
 import { resetUpdateWatch } from 'household-ui/ui/updates.ts'
 import { registerUpdates } from './registerUpdates.ts'
 
+const email = core.email('owner@example.com')
+
 vi.mock('virtual:pwa-register', async () => (await import('./testing/pwa.ts')).pwaRegisterModule)
 
 const watchItemsCallbacks: ((items: ItemRecord[]) => void)[] = []
@@ -83,7 +85,7 @@ const fakeDb = { name: 'fake-db' } as unknown as Firestore
 function AppOnLiveCatalogue() {
   return (
     <LiveCatalogueProvider db={fakeDb}>
-      <App db={fakeDb} config={config} onResetConfig={vi.fn()} onSignOut={vi.fn()} />
+      <App db={fakeDb} config={config} email={email} onResetConfig={vi.fn()} onSignOut={vi.fn()} />
     </LiveCatalogueProvider>
   )
 }
