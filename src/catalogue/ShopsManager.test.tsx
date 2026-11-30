@@ -809,6 +809,19 @@ describe('ShopsManager aisle order', () => {
       expect(dialog.getByRole('button', { name: 'Move Produce up' })).toHaveFocus()
     })
 
+    it("moves to the closing button when both of the row's buttons become disabled", () => {
+      const dialog = openOrder({ ...osherAd, aisleOrder: [] }, [bakery])
+      const pressed = dialog.getByRole('button', { name: 'Move Bakery up' })
+      pressed.focus()
+      fireEvent.click(pressed)
+      const push = watchStores.mock.calls[0][1] as (stores: StoreRecord[]) => void
+      act(() => push([{ ...osherAd, aisleOrder: [bakery.id] }]))
+
+      expect(dialog.getByRole('button', { name: 'Move Bakery up' })).toBeDisabled()
+      expect(dialog.getByRole('button', { name: 'Move Bakery down' })).toBeDisabled()
+      expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    })
+
     it('moves to the other direction when the pressed button becomes disabled', () => {
       const dialog = pressAndSave([bakery.id, dairy.id, produce.id], 'Move Dairy up', [dairy.id, bakery.id, produce.id])
 
