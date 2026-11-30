@@ -517,8 +517,10 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
         />
         {!item && barcode !== undefined && <TextField label="Barcode" readOnly value={barcode} />}
         {keptBarcodes.length > 0 && (
-          <section aria-label="Barcodes">
-            <SectionHeading level={3}>Barcodes</SectionHeading>
+          <section aria-labelledby="item-barcodes-heading">
+            <div id="item-barcodes-heading">
+              <SectionHeading level={3}>Barcodes</SectionHeading>
+            </div>
             <ul>
               {keptBarcodes.map((barcode) => (
                 <li key={barcode}>
