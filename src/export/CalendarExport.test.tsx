@@ -186,8 +186,44 @@ describe('CalendarExport', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Export' }))
     })
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Choose a date to export to.')
+    const field = screen.getByLabelText('Date')
+    expect(field).toBeInvalid()
+    expect(field).toHaveAccessibleDescription('Choose a date to export to.')
+    expect(screen.getAllByText('Choose a date to export to.')).toHaveLength(1)
+    expect(document.querySelector('.calendar-export__error')).toBeNull()
     expect(exportShoppingList).not.toHaveBeenCalled()
+  })
+
+  it('clears an earlier outcome when submitting with the date cleared', async () => {
+    exportShoppingList.mockResolvedValueOnce({ status: 'cancelled' })
+    renderWith([outBandages], [medicine], [pharmacy])
+    await submit('2026-03-05')
+    expect(screen.getByRole('alert')).toHaveTextContent('Google sign-in was cancelled.')
+
+    await submit('')
+
+    expect(screen.queryByText('Google sign-in was cancelled.')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Date')).toHaveAccessibleDescription('Choose a date to export to.')
+  })
+
+  it('clears the Date error on input', async () => {
+    renderWith([outBandages], [medicine], [pharmacy])
+    await submit('')
+    expect(screen.getByLabelText('Date')).toBeInvalid()
+
+    fireEvent.input(screen.getByLabelText('Date'), { target: { value: '2026-03-05' } })
+
+    expect(screen.getByLabelText('Date')).not.toBeInvalid()
+  })
+
+  it('clears the Date error when the dialog is reopened', async () => {
+    renderWith([outBandages], [medicine], [pharmacy])
+    await submit('')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
+
+    expect(screen.getByLabelText('Date')).not.toBeInvalid()
   })
 
   it('disables Export to Calendar while the Shopping list has nothing to buy', () => {
@@ -517,19 +553,31 @@ describe('CalendarExport', () => {
     expect(alert).toHaveClass('calendar-export__error')
   })
 
-  it.each([
-    ['cancelled', 'Google sign-in was cancelled.'],
-    ['exported', 'Exported to Calendar.'],
-  ] as const)('keeps the %s message a plain status', async (status, copy) => {
-    exportShoppingList.mockResolvedValueOnce({ status })
+  it('keeps the exported message a plain status', async () => {
+    exportShoppingList.mockResolvedValueOnce({ status: 'exported' })
     renderWith([outBandages], [medicine], [pharmacy])
 
     await submit('2026-03-05')
 
     const message = screen.getByRole('status')
-    expect(message).toHaveTextContent(copy)
+    expect(message).toHaveTextContent('Exported to Calendar.')
     expect(message).not.toHaveClass('calendar-export__error')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows a cancelled sign-in as an error line apart from the supporting text', async () => {
+    exportShoppingList.mockResolvedValueOnce({ status: 'cancelled' })
+    renderWith([outBandages], [medicine], [pharmacy])
+
+    await submit('2026-03-05')
+
+    const message = screen.getByRole('alert')
+    expect(message).toHaveTextContent('Google sign-in was cancelled.')
+    expect(message).toHaveClass('calendar-export__signin-error')
+    expect(message).not.toBe(screen.getByText(/Creates one Calendar event per Shop/))
+    const file = 'src/export/CalendarExport.css'
+    expect(declaration(file, '.calendar-export__signin-error', 'color')).toBe('var(--md-sys-color-error)')
+    expect(declaration(file, '.calendar-export__signin-error', 'font-size')).toBe('var(--md-sys-typescale-body-medium-size)')
   })
 
   it('styles the error element on error-container from defined tokens', () => {
@@ -538,6 +586,19 @@ describe('CalendarExport', () => {
     expect(declaration(file, rule, 'background')).toBe('var(--md-sys-color-error-container)')
     expect(declaration(file, rule, 'color')).toBe('var(--md-sys-color-on-error-container)')
     expect(tokenUsage(file).undefinedTokens).toEqual([])
+  })
+
+  it('sets the supporting line in all four body-medium tokens', () => {
+    const file = 'src/export/CalendarExport.css'
+    const rule = '.calendar-export__supporting'
+    for (const [property, token] of [
+      ['font-size', 'size'],
+      ['line-height', 'line-height'],
+      ['font-weight', 'weight'],
+      ['letter-spacing', 'tracking'],
+    ]) {
+      expect(declaration(file, rule, property)).toBe(`var(--md-sys-typescale-body-medium-${token})`)
+    }
   })
 
   it('says what the export creates, before the Date field, whenever the dialog opens', () => {
