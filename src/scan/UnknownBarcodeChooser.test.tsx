@@ -30,3 +30,14 @@ describe('UnknownBarcodeChooser focus', () => {
     expect(document.activeElement).toBe(within(chooser).getByRole('searchbox', { name: 'Find an Item' }))
   })
 })
+
+describe('UnknownBarcodeChooser focus on Cancel of Move barcode', () => {
+  it('returns focus to the Find an Item field when the Move barcode step is cancelled', () => {
+    const chooser = renderChooser([{ id: core.itemId('other'), name: 'Other' }])
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    fireEvent.click(within(chooser).getByText('Bandages'))
+    expect(screen.getByRole('dialog', { name: 'Move barcode?' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Find an Item' }))
+  })
+})
