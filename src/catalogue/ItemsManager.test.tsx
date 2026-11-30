@@ -606,8 +606,7 @@ describe('the Item dialog layout', () => {
       addEventListener: () => {},
       removeEventListener: () => {},
     }))
-    renderWith([], [medicine], [pharmacy])
-    fireEvent.click(screen.getByRole('button', { name: 'Add Item' }))
+    openAddDialog()
     const dialog = screen.getByRole('dialog', { name: 'Add Item' })
 
     expect(dialog).toHaveClass('ui-dialog--full-screen')
@@ -633,9 +632,17 @@ describe('the Item dialog layout', () => {
     }
   })
 
-  it('opens with focus in Name', () => {
+  it('opens with focus in Name when adding', () => {
     openAddDialog()
 
+    expect(document.activeElement).toBe(screen.getByLabelText('Name'))
+  })
+
+  it('opens with focus in Name when editing', () => {
+    renderWith([bandages], [medicine], [pharmacy])
+    fireEvent.click(screen.getByRole('button', { name: /^Bandages/ }))
+
+    expect(screen.getByRole('dialog', { name: 'Edit Item' })).toBeInTheDocument()
     expect(document.activeElement).toBe(screen.getByLabelText('Name'))
   })
 
@@ -651,16 +658,19 @@ describe('the Item dialog layout', () => {
   })
 
   it('keeps the actions row outside the scrolling form body in its stylesheet', () => {
-    const css = readFileSync('src/catalogue/ItemDialog.css', 'utf8')
+    const sheet = 'src/catalogue/ItemDialog.css'
 
-    expect(css).toMatch(/\.item-form__body\s*{[^}]*overflow-y:\s*auto/)
-    expect(css).toMatch(/\.item-dialog\[open\]\s*{[^}]*flex-direction:\s*column/)
-    expect(css).not.toMatch(/\.item-form\s*{[^}]*overflow/)
-    const { form, actions } = (() => {
-      openAddDialog()
-      const form = screen.getByRole('dialog', { name: 'Add Item' }).querySelector('form') as HTMLElement
-      return { form, actions: form.querySelector('.ui-dialog-actions') as HTMLElement }
-    })()
+    expect(declaration(sheet, '.item-dialog[open]', 'flex-direction')).toBe('column')
+    expect(declaration(sheet, '.item-dialog .item-form', 'flex')).toBe('1')
+    expect(declaration(sheet, '.item-dialog .item-form', 'min-height')).toBe('0')
+    expect(declaration(sheet, '.item-form__body', 'overflow-y')).toBe('auto')
+    expect(declaration(sheet, '.item-form__body', 'flex')).toBe('1')
+    expect(declaration(sheet, '.item-form__body', 'min-height')).toBe('0')
+    expect(declaration(sheet, '.item-form', 'overflow-y')).toBeUndefined()
+    expect(declaration(sheet, '.item-form', 'overflow')).toBeUndefined()
+    openAddDialog()
+    const form = screen.getByRole('dialog', { name: 'Add Item' }).querySelector('form') as HTMLElement
+    const actions = form.querySelector('.ui-dialog-actions') as HTMLElement
     expect(form.querySelector('.item-form__body')).not.toContainElement(actions)
   })
 })
@@ -1814,6 +1824,17 @@ describe('a scanned barcode', () => {
     fireEvent.click(within(offer).getByRole('button', { name: 'Not now' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not look up the barcode')
+  })
+
+  it('opens with focus in Name when restoring', async () => {
+    findDeletedItemByBarcode.mockResolvedValue(bandages)
+    renderWith([], [cleaning], [grocery])
+    scan()
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Restore Item' })
+    expect(document.activeElement).toBe(within(dialog).getByLabelText('Name'))
   })
 
   it('opens the Item dialog on Restore when the deleted Item\'s Category is gone, restoring it with the new choice on save', async () => {

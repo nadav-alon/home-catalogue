@@ -29,11 +29,6 @@
   min-height: 0;
 }
 
-.item-form {
-  display: flex;
-  flex-direction: column;
-}
-
 .item-form__body {
   display: flex;
   flex-direction: column;

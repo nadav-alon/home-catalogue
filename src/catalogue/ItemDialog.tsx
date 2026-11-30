@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import { catalogue, core } from 'data-platform'
 import { isLiveReference, type ItemEdit, type ItemInput, type ItemRecord } from './items.ts'
@@ -74,13 +74,16 @@ interface ItemFormValues {
 
 type ItemFormErrors = Partial<Record<'name' | 'categoryId' | 'necessity', string>>
 
+/** The fields that can carry an error, in form order. */
+const ERROR_FIELDS = ['name', 'categoryId', 'necessity'] as const
+
 function isErrorField(field: string): field is keyof ItemFormErrors {
-  return field === 'name' || field === 'categoryId' || field === 'necessity'
+  return (ERROR_FIELDS as readonly string[]).includes(field)
 }
 
 /** The first field with an error, in form order. */
-function firstErrorField(errors: ItemFormErrors): keyof ItemFormErrors {
-  return errors.name !== undefined ? 'name' : errors.categoryId !== undefined ? 'categoryId' : 'necessity'
+function firstErrorField(errors: ItemFormErrors): keyof ItemFormErrors | undefined {
+  return ERROR_FIELDS.find((field) => errors[field] !== undefined)
 }
 
 function parseItemFormValues(values: ItemFormValues): { input: ItemInput } | { errors: ItemFormErrors } {
@@ -176,10 +179,6 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
   const [values, setValues] = useState<ItemFormValues>(opening)
   const [errors, setErrors] = useState<ItemFormErrors>({})
   const formRef = useRef<HTMLFormElement>(null)
-  // After the layout effects, by which time the enclosing dialog is showing and can take focus.
-  useEffect(() => {
-    focusField('name')
-  }, [])
   /** Every Tag id the Item carries, including those of deleted Tags, which have no chip but come back with their Tag. */
   const [tagIds, setTagIds] = useState<catalogue.TagId[]>(item?.tagIds ?? [])
   const [tagName, setTagName] = useState('')
@@ -300,7 +299,8 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
   }
 
   /** Moves focus to the form control named `field`. */
-  function focusField(field: keyof ItemFormErrors) {
+  function focusField(field: keyof ItemFormErrors | undefined) {
+    if (field === undefined) return
     formRef.current?.querySelector<HTMLElement>(`[name="${field}"]`)?.focus()
   }
 
@@ -349,148 +349,148 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
   return (
     <form id={ITEM_FORM_ID} ref={formRef} class="item-form" onSubmit={handleSubmit}>
       <div class="item-form__body">
-      {saveError !== null && <p role="alert">{saveError}</p>}
-      <TextField name="name" label="Name" error={errors.name} value={values.name} onInput={(event) => set('name', event.currentTarget.value)} />
-      <TextField
-        label="Brand note"
-        value={values.brandNote}
-        onInput={(event) => set('brandNote', event.currentTarget.value)}
-      />
-      <Select name="categoryId" label="Category" error={errors.categoryId} value={categoryDraft === null ? values.categoryId : NEW_CATEGORY} onChange={handleCategoryChange}>
-        <option value="">Choose a Category</option>
-        {categories.map((category) => (
-          <option key={category.id} value={category.id}>
-            {category.name}
-          </option>
-        ))}
-        <option value={NEW_CATEGORY}>+ New Category</option>
-      </Select>
-      {categoryDraft !== null && (
-        <div class="item-form__group" onKeyDown={handleCategoryPromptKeyDown}>
-          {categoryError?.field === 'create' && <p role="alert">{categoryError.message}</p>}
-          <TextField
-            label="New Category name"
-            error={categoryError?.field === 'name' ? categoryError.message : undefined}
-            value={categoryDraft.name}
-            onInput={(event) => editCategoryDraft('name', event.currentTarget.value)}
-          />
-          {shops.length === 0 ? (
-            <p>Add a Shop in Settings before adding a Category.</p>
-          ) : (
-            <Select
-              label="Default Shop"
-              error={categoryError?.field === 'shopId' ? categoryError.message : undefined}
-              value={categoryDraft.shopId}
-              onChange={(event) => editCategoryDraft('shopId', event.currentTarget.value)}
-            >
-              <option value="" disabled>
-                Choose a Shop
-              </option>
-              {shops.map((shop) => (
-                <option key={shop.id} value={shop.id}>
-                  {shop.name}
+        {saveError !== null && <p role="alert">{saveError}</p>}
+        <TextField autoFocus name="name" label="Name" error={errors.name} value={values.name} onInput={(event) => set('name', event.currentTarget.value)} />
+        <TextField
+          label="Brand note"
+          value={values.brandNote}
+          onInput={(event) => set('brandNote', event.currentTarget.value)}
+        />
+        <Select name="categoryId" label="Category" error={errors.categoryId} value={categoryDraft === null ? values.categoryId : NEW_CATEGORY} onChange={handleCategoryChange}>
+          <option value="">Choose a Category</option>
+          {categories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {category.name}
+            </option>
+          ))}
+          <option value={NEW_CATEGORY}>+ New Category</option>
+        </Select>
+        {categoryDraft !== null && (
+          <div class="item-form__group" onKeyDown={handleCategoryPromptKeyDown}>
+            {categoryError?.field === 'create' && <p role="alert">{categoryError.message}</p>}
+            <TextField
+              label="New Category name"
+              error={categoryError?.field === 'name' ? categoryError.message : undefined}
+              value={categoryDraft.name}
+              onInput={(event) => editCategoryDraft('name', event.currentTarget.value)}
+            />
+            {shops.length === 0 ? (
+              <p>Add a Shop in Settings before adding a Category.</p>
+            ) : (
+              <Select
+                label="Default Shop"
+                error={categoryError?.field === 'shopId' ? categoryError.message : undefined}
+                value={categoryDraft.shopId}
+                onChange={(event) => editCategoryDraft('shopId', event.currentTarget.value)}
+              >
+                <option value="" disabled>
+                  Choose a Shop
                 </option>
-              ))}
-            </Select>
-          )}
-          <div class="item-form__prompt-actions">
-            <Button variant="text" onClick={closeCategoryPrompt}>
-              Cancel new Category
-            </Button>
-            <Button onClick={handleCreateCategory}>Create Category</Button>
+                {shops.map((shop) => (
+                  <option key={shop.id} value={shop.id}>
+                    {shop.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+            <div class="item-form__prompt-actions">
+              <Button variant="text" onClick={closeCategoryPrompt}>
+                Cancel new Category
+              </Button>
+              <Button onClick={handleCreateCategory}>Create Category</Button>
+            </div>
           </div>
-        </div>
-      )}
-      <Select name="necessity" label="Necessity" error={errors.necessity} value={values.necessity} onChange={(event) => set('necessity', event.currentTarget.value)}>
-        <option value="">Choose a Necessity</option>
-        {catalogue.necessitySchema.options.map((necessity) => (
-          <option key={necessity} value={necessity}>
-            {necessity}
-          </option>
-        ))}
-      </Select>
-      {!item && (
-        <Select
-          label="State"
-          value={values.state}
-          onChange={(event) => setValues((current) => ({ ...current, state: core.stateSchema.parse(event.currentTarget.value) }))}
-        >
-          {core.stateSchema.options.map((state) => (
-            <option key={state} value={state}>
-              {state}
+        )}
+        <Select name="necessity" label="Necessity" error={errors.necessity} value={values.necessity} onChange={(event) => set('necessity', event.currentTarget.value)}>
+          <option value="">Choose a Necessity</option>
+          {catalogue.necessitySchema.options.map((necessity) => (
+            <option key={necessity} value={necessity}>
+              {necessity}
             </option>
           ))}
         </Select>
-      )}
-      <Select label="Shop override" value={values.shopId} onChange={(event) => set('shopId', event.currentTarget.value)}>
-        <option value={NO_SHOP_OVERRIDE}>Use Category default</option>
-        {shops.map((shop) => (
-          <option key={shop.id} value={shop.id}>
-            {shop.name}
-          </option>
-        ))}
-      </Select>
-      <TextField
-        label="Tags"
-        error={tagError ?? undefined}
-        value={tagName}
-        onInput={(event) => {
-          setTagName(event.currentTarget.value)
-          setTagError(null)
-        }}
-        onKeyDown={handleTagKeyDown}
-      />
-      <Button variant="text" onClick={handleAddTag}>
-        Add Tag
-      </Button>
-      {attachedTags.length > 0 && (
-        <div class="item-form__chips">
-          {attachedTags.map((tag) => (
-            <Chip
-              key={tag.id}
-              label={tag.name}
-              dismissLabel={`Remove Tag ${tag.name}`}
-              onDismiss={() => setTagIds((current) => current.filter((id) => id !== tag.id))}
-            />
-          ))}
-        </div>
-      )}
-      <TextField
-        label="Aisle"
-        error={aisleError ?? undefined}
-        value={aisleName}
-        onInput={(event) => {
-          setAisleName(event.currentTarget.value)
-          setAisleError(null)
-        }}
-        onKeyDown={handleAisleKeyDown}
-      />
-      <Button variant="text" onClick={handleSetAisle}>
-        Set Aisle
-      </Button>
-      {currentAisle !== undefined && (
-        <div class="item-form__chips">
-          <Chip label={currentAisle.name} dismissLabel={`Clear Aisle ${currentAisle.name}`} onDismiss={() => setAisleId(null)} />
-        </div>
-      )}
-      {!item && barcode !== undefined && <TextField label="Barcode" readOnly value={barcode} />}
-      {keptBarcodes.length > 0 && (
-        <section aria-labelledby="item-barcodes-heading">
-          <h3 id="item-barcodes-heading">Barcodes</h3>
-          <ul>
-            {keptBarcodes.map((barcode) => (
-              <li key={barcode}>
-                {barcode}
-                <IconButton
-                  symbol={CloseIcon}
-                  label={`Remove barcode ${barcode}`}
-                  onClick={() => setRemovedBarcodes((current) => [...current, barcode])}
-                />
-              </li>
+        {!item && (
+          <Select
+            label="State"
+            value={values.state}
+            onChange={(event) => setValues((current) => ({ ...current, state: core.stateSchema.parse(event.currentTarget.value) }))}
+          >
+            {core.stateSchema.options.map((state) => (
+              <option key={state} value={state}>
+                {state}
+              </option>
             ))}
-          </ul>
-        </section>
-      )}
+          </Select>
+        )}
+        <Select label="Shop override" value={values.shopId} onChange={(event) => set('shopId', event.currentTarget.value)}>
+          <option value={NO_SHOP_OVERRIDE}>Use Category default</option>
+          {shops.map((shop) => (
+            <option key={shop.id} value={shop.id}>
+              {shop.name}
+            </option>
+          ))}
+        </Select>
+        <TextField
+          label="Tags"
+          error={tagError ?? undefined}
+          value={tagName}
+          onInput={(event) => {
+            setTagName(event.currentTarget.value)
+            setTagError(null)
+          }}
+          onKeyDown={handleTagKeyDown}
+        />
+        <Button variant="text" onClick={handleAddTag}>
+          Add Tag
+        </Button>
+        {attachedTags.length > 0 && (
+          <div class="item-form__chips">
+            {attachedTags.map((tag) => (
+              <Chip
+                key={tag.id}
+                label={tag.name}
+                dismissLabel={`Remove Tag ${tag.name}`}
+                onDismiss={() => setTagIds((current) => current.filter((id) => id !== tag.id))}
+              />
+            ))}
+          </div>
+        )}
+        <TextField
+          label="Aisle"
+          error={aisleError ?? undefined}
+          value={aisleName}
+          onInput={(event) => {
+            setAisleName(event.currentTarget.value)
+            setAisleError(null)
+          }}
+          onKeyDown={handleAisleKeyDown}
+        />
+        <Button variant="text" onClick={handleSetAisle}>
+          Set Aisle
+        </Button>
+        {currentAisle !== undefined && (
+          <div class="item-form__chips">
+            <Chip label={currentAisle.name} dismissLabel={`Clear Aisle ${currentAisle.name}`} onDismiss={() => setAisleId(null)} />
+          </div>
+        )}
+        {!item && barcode !== undefined && <TextField label="Barcode" readOnly value={barcode} />}
+        {keptBarcodes.length > 0 && (
+          <section aria-labelledby="item-barcodes-heading">
+            <h3 id="item-barcodes-heading">Barcodes</h3>
+            <ul>
+              {keptBarcodes.map((barcode) => (
+                <li key={barcode}>
+                  {barcode}
+                  <IconButton
+                    symbol={CloseIcon}
+                    label={`Remove barcode ${barcode}`}
+                    onClick={() => setRemovedBarcodes((current) => [...current, barcode])}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
       <DialogActions
         destructive={
