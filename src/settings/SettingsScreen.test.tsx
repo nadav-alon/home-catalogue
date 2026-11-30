@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsScreen } from './SettingsScreen.tsx'
 import { resetHash } from '../testing/hash.ts'
 import { expectResetOnlyAfterConfirm, stubModalDialog } from '../testing/dialog.ts'
-import { declaration, tokenValue } from '../testing/css.ts'
+import { declaration, tokenUsage } from '../testing/css.ts'
 import { core } from 'data-platform'
 import { firebaseWebConfig } from 'data-platform/client'
 
@@ -134,7 +134,7 @@ describe('SettingsScreen', () => {
     const row = screen.getByTestId('recipe-ingredient-shop-picker').closest('li')
     expect(row).toHaveClass('settings-screen__shop-picker')
     expect(declaration('src/settings/SettingsScreen.css', '.settings-screen__shop-picker', 'margin-block-start')).toBe('var(--md-sys-spacing-4)')
-    expect(tokenValue('--md-sys-spacing-4')).toBe('1rem')
+    expect(tokenUsage('src/settings/SettingsScreen.css').undefinedTokens).toEqual([])
   })
 
   it('styles Reset as destructive', () => {
