@@ -65,9 +65,13 @@ function UnknownBarcodeChoice({
   const [picking, setPicking] = useState(false)
   const [search, setSearch] = useState('')
   const searchRef = useRef<HTMLDivElement>(null)
+  const choicesRef = useRef<HTMLDivElement>(null)
+  const opened = useRef(false)
   // Swapping steps unmounts the focused control, which drops focus to <body>; each step hands focus to its own control.
   useEffect(() => {
     if (picking && moving === undefined) searchRef.current?.querySelector('input')?.focus()
+    if (!picking && moving === undefined && opened.current) choicesRef.current?.querySelector('button')?.focus()
+    opened.current = true
   }, [picking, moving])
   if (moving !== undefined) {
     return (
@@ -90,7 +94,7 @@ function UnknownBarcodeChoice({
       <p>No {holders.length > 0 ? 'live ' : ''}Item carries {barcode}.</p>
       {!picking ? (
         <>
-          <div class="unknown-barcode-dialog__choices">
+          <div class="unknown-barcode-dialog__choices" ref={choicesRef}>
             <Button variant="tonal" onClick={() => setPicking(true)}>Add to existing Item</Button>
             <Button variant="tonal" onClick={() => (holders.length === 0 ? onNewItem([]) : setMoving({ item: undefined, from: holders }))}>
               New Item

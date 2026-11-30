@@ -41,3 +41,21 @@ describe('UnknownBarcodeChooser focus on Cancel of Move barcode', () => {
     expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Find an Item' }))
   })
 })
+
+describe('UnknownBarcodeChooser focus on Back', () => {
+  it('puts focus on Add to existing Item when Back leaves the picker', () => {
+    const chooser = renderChooser()
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Back' }))
+    expect(document.activeElement).toBe(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+  })
+})
+
+describe('UnknownBarcodeChooser first step focus', () => {
+  it('leaves focus on the dialog, not the body, when Move barcode from New Item is cancelled', () => {
+    const chooser = renderChooser([{ id: core.itemId('other'), name: 'Other' }])
+    fireEvent.click(within(chooser).getByRole('button', { name: 'New Item' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(document.activeElement).toBe(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+  })
+})
