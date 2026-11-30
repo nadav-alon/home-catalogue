@@ -521,19 +521,31 @@ describe('CalendarExport', () => {
     expect(alert).toHaveClass('calendar-export__error')
   })
 
-  it.each([
-    ['cancelled', 'Google sign-in was cancelled.'],
-    ['exported', 'Exported to Calendar.'],
-  ] as const)('keeps the %s message a plain status', async (status, copy) => {
-    exportShoppingList.mockResolvedValueOnce({ status })
+  it('keeps the exported message a plain status', async () => {
+    exportShoppingList.mockResolvedValueOnce({ status: 'exported' })
     renderWith([outBandages], [medicine], [pharmacy])
 
     await submit('2026-03-05')
 
     const message = screen.getByRole('status')
-    expect(message).toHaveTextContent(copy)
+    expect(message).toHaveTextContent('Exported to Calendar.')
     expect(message).not.toHaveClass('calendar-export__error')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows a cancelled sign-in as an error line apart from the supporting text', async () => {
+    exportShoppingList.mockResolvedValueOnce({ status: 'cancelled' })
+    renderWith([outBandages], [medicine], [pharmacy])
+
+    await submit('2026-03-05')
+
+    const message = screen.getByRole('alert')
+    expect(message).toHaveTextContent('Google sign-in was cancelled.')
+    expect(message).toHaveClass('calendar-export__outcome-error')
+    expect(message).not.toHaveClass('calendar-export__supporting')
+    const file = 'src/export/CalendarExport.css'
+    expect(declaration(file, '.calendar-export__outcome-error', 'color')).toBe('var(--md-sys-color-error)')
+    expect(tokenUsage(file).undefinedTokens).toEqual([])
   })
 
   it('styles the error element on error-container from defined tokens', () => {

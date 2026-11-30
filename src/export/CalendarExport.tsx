@@ -169,7 +169,9 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
               <p role="status">Exported to Calendar.</p>
             )}
             {status.phase === "cancelled" && (
-              <p role="status">Google sign-in was cancelled.</p>
+              <p role="alert" class="calendar-export__outcome-error">
+                Google sign-in was cancelled.
+              </p>
             )}
             {status.phase === "fallback" && (
               <div role="status">

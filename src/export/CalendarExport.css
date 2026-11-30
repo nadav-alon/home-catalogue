@@ -10,3 +10,8 @@
   font-size: var(--md-sys-typescale-label-large-size);
   color: var(--md-sys-color-on-surface-variant);
 }
+
+.calendar-export__outcome-error {
+  margin: 0 0 var(--md-sys-spacing-4);
+  color: var(--md-sys-color-error);
+}
