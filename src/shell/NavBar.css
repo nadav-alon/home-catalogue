@@ -26,7 +26,11 @@
   align-items: center;
   gap: var(--md-sys-spacing-1);
   color: var(--md-sys-color-on-surface-variant);
-  font-size: var(--md-sys-typescale-label-large-size);
+  min-width: 0;
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line-height);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+  text-align: center;
   text-decoration: none;
 }
 
@@ -68,6 +72,5 @@
 
   .shell-nav__destination {
     flex: none;
-    white-space: nowrap;
   }
 }
