@@ -307,6 +307,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
     clearSearch()
     clearFilters()
   }
+  const clearSearchAction = { label: 'Clear search', onClick: clearSearch }
   const clearFiltersAction = { label: 'Clear filters', onClick: clearFilters }
   const clearSearchAndFiltersAction = { label: 'Clear search and filters', onClick: clearSearchAndFilters }
   const addSearchedItem = { label: `Add '${searchText}'`, onClick: () => setDialog({ kind: 'add', name: searchText }) }
@@ -314,7 +315,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
     'no-items': [],
     both: [clearSearchAndFiltersAction, addSearchedItem],
     filters: [clearFiltersAction],
-    search: [{ label: 'Clear search', onClick: clearSearch }, addSearchedItem],
+    search: [clearSearchAction, addSearchedItem],
     scan: [],
   }[emptyCause]
   // A search, scan or chip filter shows its matches whatever was collapsed; the remembered state is left alone for when it clears.

@@ -2713,6 +2713,7 @@ describe('ItemsManager Category and Shop filter', () => {
     const emptyState = screen.getByText('No Items match "zzz" with these filters.').parentElement!
     expect(within(emptyState).queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument()
     expect(within(emptyState).queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+    expect(within(emptyState).getByRole('button', { name: "Add 'zzz'" })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }))
 
     expect(search).toHaveValue('')
