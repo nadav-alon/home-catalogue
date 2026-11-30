@@ -302,15 +302,17 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
     scan: 'No scanned Items found.',
   }[emptyCause]
   const clearSearch = () => setSearch('')
-  const clearFilters = () => {
+  const clearFilters = () => onFilterChange?.(NO_ITEMS_FILTER)
+  const clearSearchAndFilters = () => {
     clearSearch()
-    onFilterChange?.(NO_ITEMS_FILTER)
+    clearFilters()
   }
   const clearFiltersAction = { label: 'Clear filters', onClick: clearFilters }
+  const clearSearchAndFiltersAction = { label: 'Clear search and filters', onClick: clearSearchAndFilters }
   const addSearchedItem = { label: `Add '${searchText}'`, onClick: () => setDialog({ kind: 'add', name: searchText }) }
   const emptyActions = {
     'no-items': [],
-    both: [clearFiltersAction, addSearchedItem],
+    both: [clearSearchAndFiltersAction, addSearchedItem],
     filters: [clearFiltersAction],
     search: [{ label: 'Clear search', onClick: clearSearch }, addSearchedItem],
     scan: [],
