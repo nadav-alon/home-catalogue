@@ -618,6 +618,21 @@ describe('the Item dialog layout', () => {
     expect(await screen.findByText('An Item needs a name.')).toBeInTheDocument()
   })
 
+  it('keeps the new Category buttons outside any DialogActions main part, which the full-screen kit hides', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    openAddDialog()
+    choose(within(screen.getByRole('dialog', { name: 'Add Item' })).getByLabelText('Category'), '+new')
+
+    for (const name of ['Cancel new Category', 'Create Category']) {
+      expect(screen.getByRole('button', { name }).closest('.ui-dialog-actions__main')).toBeNull()
+    }
+  })
+
   it('opens with focus in Name', () => {
     openAddDialog()
 
@@ -1309,7 +1324,7 @@ describe('adding a Category from the Item dialog', () => {
 
     const cancel = screen.getByRole('button', { name: 'Cancel new Category' })
     const create = screen.getByRole('button', { name: 'Create Category' })
-    expect(cancel.parentElement).toHaveClass('ui-dialog-actions__main')
+    expect(cancel.parentElement).toHaveClass('item-form__prompt-actions')
     expect(create.parentElement).toBe(cancel.parentElement)
     expect(cancel.nextElementSibling).toBe(create)
   })

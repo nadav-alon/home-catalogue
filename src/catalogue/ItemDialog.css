@@ -5,6 +5,13 @@
   gap: var(--md-sys-spacing-4);
 }
 
+/* The "+ New Category" sub-form's own action row: not a DialogActions, whose main part the kit hides in a full-screen dialog. */
+.item-form__prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--md-sys-spacing-2);
+}
+
 .item-form__chips {
   display: flex;
   flex-wrap: wrap;

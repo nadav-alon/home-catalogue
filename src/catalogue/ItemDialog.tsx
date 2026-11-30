@@ -393,12 +393,12 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
               ))}
             </Select>
           )}
-          <DialogActions>
+          <div class="item-form__prompt-actions">
             <Button variant="text" onClick={closeCategoryPrompt}>
               Cancel new Category
             </Button>
             <Button onClick={handleCreateCategory}>Create Category</Button>
-          </DialogActions>
+          </div>
         </div>
       )}
       <Select name="necessity" label="Necessity" error={errors.necessity} value={values.necessity} onChange={(event) => set('necessity', event.currentTarget.value)}>
