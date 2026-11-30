@@ -43,6 +43,7 @@ const user: AuthUser = { uid: 'user-1', email: 'owner@example.com' } as unknown 
 const secondUser: AuthUser = { uid: core.uid('user-2'), email: core.email('guest@example.com') }
 const unsubscribe = vi.fn()
 const onResetConfig = vi.fn()
+const START_OVER = "Start over: reset this device's Firebase configuration"
 
 beforeEach(() => {
   stubModalDialog()
@@ -130,7 +131,7 @@ describe('AuthGate', () => {
     expect(new Set(fills).size).toBe(4)
   })
 
-  it('offers Reset Firebase configuration on the signed-out card, only after the user confirms', () => {
+  it('offers Start over on the signed-out card, only after the user confirms', () => {
     onAuthChange.mockImplementation((_app: unknown, cb: (user: AuthUser | null) => void) => {
       cb(null)
       return unsubscribe
@@ -141,7 +142,7 @@ describe('AuthGate', () => {
         <p>App content</p>
       </AuthGate>,
     )
-    const reset = screen.getByRole('button', { name: "Start over: reset this device's Firebase configuration" })
+    const reset = screen.getByRole('button', { name: START_OVER })
 
     expectResetOnlyAfterConfirm(reset, onResetConfig)
   })
@@ -159,22 +160,21 @@ describe('AuthGate', () => {
     )
 
     expect(screen.getByText('Set up for a different Household?', { exact: false })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: "Start over: reset this device's Firebase configuration" })).toHaveTextContent(
+    expect(screen.getByRole('button', { name: START_OVER })).toHaveTextContent(
       'Start over',
     )
     expect(document.body.textContent).not.toContain('Wrong Firebase configuration')
   })
 
   it('capitalises Household on every card', async () => {
-    householdExists.mockResolvedValue(true)
     isHouseholdMember.mockResolvedValue(false)
-    const cards: [string, () => void][] = [
-      ['signed-out', () => {}],
-      ['claim', () => householdExists.mockResolvedValue(false)],
-      ['non-member', () => {}],
-      ['unreachable', () => householdExists.mockRejectedValue(new Error('unavailable'))],
+    const cards: [string, string, () => void][] = [
+      ['signed-out', 'Sign in', () => {}],
+      ['claim', 'Claim this Household', () => householdExists.mockResolvedValue(false)],
+      ['non-member', 'Not a member', () => {}],
+      ['unreachable', "Couldn't reach your Household", () => householdExists.mockRejectedValue(new Error('unavailable'))],
     ]
-    for (const [card, arrange] of cards) {
+    for (const [card, title, arrange] of cards) {
       householdExists.mockResolvedValue(true)
       arrange()
       onAuthChange.mockImplementation((_app: unknown, cb: (u: AuthUser | null) => void) => {
@@ -186,7 +186,7 @@ describe('AuthGate', () => {
           <p>App content</p>
         </AuthGate>,
       )
-      await screen.findByRole('heading')
+      await screen.findByRole('heading', { name: title })
       expect(container.textContent, card).not.toMatch(/household/)
       unmount()
     }
@@ -368,7 +368,7 @@ describe('AuthGate', () => {
     expect(householdExists).toHaveBeenCalledTimes(2)
   })
 
-  it('offers Sign out and, after confirming, Reset Firebase configuration on the error card', async () => {
+  it('offers Sign out and, after confirming, Start over on the error card', async () => {
     onAuthChange.mockImplementation((_app: unknown, cb: (user: AuthUser | null) => void) => {
       cb(user)
       return unsubscribe
@@ -383,10 +383,10 @@ describe('AuthGate', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
     expect(signOut).toHaveBeenCalledWith('fake-app')
 
-    expectResetOnlyAfterConfirm(screen.getByRole('button', { name: "Start over: reset this device's Firebase configuration" }), onResetConfig)
+    expectResetOnlyAfterConfirm(screen.getByRole('button', { name: START_OVER }), onResetConfig)
   })
 
-  it('offers Reset Firebase configuration on the non-member card, only after the user confirms', async () => {
+  it('offers Start over on the non-member card, only after the user confirms', async () => {
     onAuthChange.mockImplementation((_app: unknown, cb: (user: AuthUser | null) => void) => {
       cb(user)
       return unsubscribe
@@ -399,7 +399,7 @@ describe('AuthGate', () => {
         <p>App content</p>
       </AuthGate>,
     )
-    const reset = await screen.findByRole('button', { name: "Start over: reset this device's Firebase configuration" })
+    const reset = await screen.findByRole('button', { name: START_OVER })
 
     expectResetOnlyAfterConfirm(reset, onResetConfig)
   })

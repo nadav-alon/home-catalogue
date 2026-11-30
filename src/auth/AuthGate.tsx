@@ -12,7 +12,7 @@ import {
   type FirebaseClient,
 } from 'data-platform/client'
 import { Button } from 'household-ui/ui/Button.tsx'
-import { ResetConfigButton, type ResetConfigButtonProps } from '../setup/ResetConfigButton.tsx'
+import { ResetConfigButton, type ResetConfigButtonProps, type ResetTrigger } from '../setup/ResetConfigButton.tsx'
 import { CentredCard } from 'household-ui/ui/CentredCard.tsx'
 import { GoogleMark } from './GoogleMark.tsx'
 
@@ -160,7 +160,7 @@ function SignOutButton({ app }: { app: FirebaseClient['app'] }) {
   )
 }
 
-const startOverTrigger = { label: 'Start over', accessibleName: "Start over: reset this device's Firebase configuration" }
+const startOverTrigger: ResetTrigger = { label: 'Start over', accessibleName: "Start over: reset this device's Firebase configuration" }
 
 function ResetConfigRow({ onResetConfig }: Pick<ResetConfigButtonProps, 'onResetConfig'>) {
   return (
