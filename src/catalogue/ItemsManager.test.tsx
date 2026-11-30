@@ -14,7 +14,7 @@ import { fakeRecipes } from './recipesFake.ts'
 import type { TagRecord } from './tags.ts'
 import { NO_ITEMS_FILTER, returnUrl, type AddItemHandoff, type ItemsFilter } from '../ui/route.ts'
 import { setItemsFilter, useItemsFilter } from '../ui/useRoute.ts'
-import { resetHash, untilHashChange } from '../testing/hash.ts'
+import { resetHash, untilHashChange, untilPopState } from '../testing/hash.ts'
 import { bandages, bandagesWithBarcodes, cleaning, grocery, medicine, pharmacy } from './testFixtures.ts'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
@@ -24,7 +24,7 @@ import { dialogField, saveNewItem } from '../testing/saveItem.ts'
 import { resetPendingPop } from 'household-ui/testing/pendingPop.ts'
 import { teardownDialogs } from 'household-ui/testing/dialog.ts'
 import { declaration, mediaBlock, outsideMediaBlock, tokenUsage } from '../testing/css.ts'
-import { stubModalDialog } from '../testing/dialog.ts'
+import { stubModalDialog, keepEditing } from '../testing/dialog.ts'
 
 const sheet = 'src/catalogue/ItemsManager.css'
 
@@ -894,10 +894,9 @@ describe('leaving the Item dialog with unsaved edits', () => {
   })
 
   it('returns exactly one step on the Back after Cancel', async () => {
-    window.location.hash = '#/start'
-    window.location.hash = '#/items'
-    // jsdom delivers a hash change's popstate asynchronously; it must land before the dialog opens, or it is taken for a pop the dialog issued.
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    // jsdom delivers a hash change's popstate asynchronously; each must land before the dialog opens, or it is taken for a pop the dialog issued.
+    await untilPopState(() => (window.location.hash = '#/start'))
+    await untilPopState(() => (window.location.hash = '#/items'))
     await fillAndDiscard(() => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' })))
     await waitFor(() => expect(history.state?.['ui-dialog']).toBeUndefined())
     await new Promise((resolve) => setTimeout(resolve, 20))
@@ -949,8 +948,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
       fireEvent.click(dialog, { clientX: 50, clientY: 200 })
     })
 
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
     expect(screen.getByLabelText('Name')).toHaveValue('Plasters')
   })
 
@@ -979,8 +977,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Soap' } })
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
   })
 
   it('counts text typed into the Tags field as an unsaved edit', () => {
@@ -989,8 +986,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
     fireEvent.input(screen.getByLabelText('Tags'), { target: { value: 'sti' } })
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
   })
 
   it('counts an open "+ New Category" prompt as an unsaved edit', () => {
@@ -999,8 +995,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
     choose(dialogField('Category'), '+new')
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
   })
 
   it('counts a removed barcode as an unsaved edit', () => {
@@ -1009,8 +1004,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove barcode 12345678' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
   })
 
   it('saves and deletes without asking', async () => {
@@ -2988,8 +2982,7 @@ describe('Aisle in the Item dialog', () => {
     fireEvent.input(screen.getByLabelText('Aisle'), { target: { value: 'fro' } })
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
   })
 })
 

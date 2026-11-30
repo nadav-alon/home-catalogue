@@ -12,3 +12,10 @@ export async function untilHashChange(action: () => void): Promise<void> {
   action()
   await changed
 }
+
+/** Test-only: runs `action` and resolves once the `popstate` it causes has fired. jsdom delivers a hash change's popstate asynchronously. */
+export async function untilPopState(action: () => void): Promise<void> {
+  const popped = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }))
+  action()
+  await popped
+}
