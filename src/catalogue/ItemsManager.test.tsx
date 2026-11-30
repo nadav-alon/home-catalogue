@@ -3062,7 +3062,7 @@ describe('Aisle in the Item dialog', () => {
 
     setAisle('  Frozen ')
 
-    expect(await screen.findByRole('button', { name: 'Clear Aisle Frozen' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText('Aisle')).toHaveValue('Frozen'))
     expect(createAisle).toHaveBeenCalledWith(fakeDb, 'Frozen')
     save()
     expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ aisleId: frozen.id }), expect.anything())
@@ -3074,7 +3074,49 @@ describe('Aisle in the Item dialog', () => {
 
     setAisle('frozen')
 
-    expect(await screen.findByRole('button', { name: 'Clear Aisle Frozen' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText('Aisle')).toHaveValue('Frozen'))
+    expect(createAisle).not.toHaveBeenCalled()
+  })
+
+  it('has no full-width Set Aisle button; the inline one shows only once text is typed', () => {
+    renderWithAisles([frozen])
+    openEdit()
+
+    expect(screen.queryByRole('button', { name: 'Set Aisle' })).not.toBeInTheDocument()
+    fireEvent.input(screen.getByLabelText('Aisle'), { target: { value: 'Fro' } })
+    expect(screen.getAllByRole('button', { name: 'Set Aisle' })).toHaveLength(1)
+  })
+
+  it('opens with the Item\'s Aisle name in the field and no chip', () => {
+    renderWithAisles([frozen], [{ ...bandages, aisleId: frozen.id }])
+    openEdit()
+
+    expect(screen.getByLabelText('Aisle')).toHaveValue('Frozen')
+    expect(screen.queryByRole('button', { name: 'Clear Aisle Frozen' })).not.toBeInTheDocument()
+  })
+
+  it('suggests existing Aisles and sets a chosen one without creating an Aisle', async () => {
+    renderWithAisles([frozen, dairy])
+    openEdit()
+
+    fireEvent.input(screen.getByLabelText('Aisle'), { target: { value: 'fro' } })
+    expect(screen.queryByRole('option', { name: 'Dairy' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('option', { name: 'Frozen' }))
+
+    expect(screen.getByLabelText('Aisle')).toHaveValue('Frozen')
+    expect(createAisle).not.toHaveBeenCalled()
+    save()
+    expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ aisleId: frozen.id }), expect.anything())
+  })
+
+  it('sets the existing Aisle on Enter for a name with a trailing space and other case', async () => {
+    renderWithAisles([frozen])
+    openEdit()
+
+    fireEvent.input(screen.getByLabelText('Aisle'), { target: { value: 'frozen ' } })
+    fireEvent.keyDown(screen.getByLabelText('Aisle'), { key: 'Enter' })
+
+    await waitFor(() => expect(screen.getByLabelText('Aisle')).toHaveValue('Frozen'))
     expect(createAisle).not.toHaveBeenCalled()
   })
 
@@ -3084,8 +3126,7 @@ describe('Aisle in the Item dialog', () => {
 
     setAisle('Dairy')
 
-    expect(await screen.findByRole('button', { name: 'Clear Aisle Dairy' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Clear Aisle Frozen' })).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText('Aisle')).toHaveValue('Dairy'))
     save()
     expect(updateItem).toHaveBeenCalledWith(fakeDb, expect.anything(), expect.objectContaining({ aisleId: dairy.id }), expect.anything())
   })
@@ -3094,7 +3135,9 @@ describe('Aisle in the Item dialog', () => {
     renderWithAisles([frozen], [{ ...bandages, aisleId: frozen.id }])
     openEdit()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear Aisle Frozen' }))
+    expect(screen.getByLabelText('Aisle')).toHaveValue('Frozen')
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Aisle' }))
+    expect(screen.getByLabelText('Aisle')).toHaveValue('')
     save()
 
     expect(updateItem).toHaveBeenCalledWith(fakeDb, expect.anything(), expect.objectContaining({ aisleId: null }), expect.anything())
@@ -3104,6 +3147,7 @@ describe('Aisle in the Item dialog', () => {
     renderWithAisles([], [{ ...bandages, aisleId: frozen.id }])
     openEdit()
 
+    expect(screen.getByLabelText('Aisle')).toHaveValue('')
     expect(screen.queryByRole('button', { name: /Clear Aisle/ })).not.toBeInTheDocument()
     save()
 
