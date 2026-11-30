@@ -14,6 +14,9 @@
   color: var(--md-sys-color-on-secondary-container);
   font: inherit;
   font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
   cursor: pointer;
 }
 

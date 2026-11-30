@@ -1530,6 +1530,11 @@ describe('ShoppingList "for <Recipe>" chip style', () => {
     expect(css).toMatch(/\.shopping-list__recipe-chip\s*{[^}]*background: var\(--md-sys-color-secondary-container\)[^}]*color: var\(--md-sys-color-on-secondary-container\)/)
     expect(css).toMatch(/\.shopping-list__recipe-chips\s*{[^}]*gap: var\(--md-sys-spacing-2\)/)
   })
+
+  it('sets the text in label-large: size, line height, weight and tracking', () => {
+    const chip = /\.shopping-list__recipe-chip\s*{([^}]*)}/.exec(css)?.[1] ?? ''
+    for (const token of ['size', 'line-height', 'weight', 'tracking']) expect(chip).toContain(`var(--md-sys-typescale-label-large-${token})`)
+  })
 })
 
 describe('ShoppingList Sort by aisle chip', () => {
