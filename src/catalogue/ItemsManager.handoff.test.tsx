@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { core } from 'data-platform'
-import { ItemsManager } from './ItemsManager.tsx'
+import { ItemsManagerOnLiveCatalogue } from '../testing/itemsOnLiveCatalogue.tsx'
 import type { AddItemHandoff } from '../ui/route.ts'
 import { useAddItemHandoff } from '../ui/useRoute.ts'
 import { resetHash } from '../testing/hash.ts'
@@ -76,7 +76,7 @@ const savedBack = `${window.location.origin}/?itemId=stale#/list`
 const cancelledBack = `${window.location.origin}/#/list`
 
 function Screen() {
-  return <ItemsManager db={fakeDb} handoff={useAddItemHandoff()} />
+  return <ItemsManagerOnLiveCatalogue db={fakeDb} handoff={useAddItemHandoff()} />
 }
 
 /** Mounts alongside the screen and records what `useAddItemHandoff` returns on each render. */
