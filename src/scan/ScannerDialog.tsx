@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { core } from 'data-platform'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
+import { TextField } from 'household-ui/ui/TextField.tsx'
 import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { nativeBarcodeDetector, type BarcodeFormat } from './barcodeDetector.ts'
 import './ScannerDialog.css'
@@ -56,6 +57,11 @@ function CameraReader({
 }: Pick<ScannerDialogProps, 'onScan' | 'onDenied' | 'onUnavailable'>) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(false)
+  const [typing, setTyping] = useState(false)
+  const [typed, setTyped] = useState('')
+  const [typedError, setTypedError] = useState<string>()
+  /** Stops the camera and hands a Barcode to the caller, as a detection does. */
+  const finishRef = useRef<(barcode: core.Barcode) => void>(() => {})
   const onScanRef = useRef(onScan)
   onScanRef.current = onScan
   const onDeniedRef = useRef(onDenied)
@@ -105,6 +111,11 @@ function CameraReader({
       }
     }
 
+    finishRef.current = (barcode) => {
+      stopped = true
+      release()
+      onScanRef.current(barcode)
+    }
     void read()
     return () => {
       stopped = true
@@ -119,6 +130,34 @@ function CameraReader({
         {!playing && <p class="scan-loading">Starting the camera…</p>}
       </div>
       <p class="scan-hint">Point the camera at a barcode</p>
+      {typing ? (
+        <form
+          class="scan-typed"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const value = typed.trim()
+            if (core.isBarcode(value)) finishRef.current(value)
+            else setTypedError('Not a barcode')
+          }}
+        >
+          <TextField
+            autoFocus
+            label="Barcode"
+            inputMode="numeric"
+            value={typed}
+            error={typedError}
+            onInput={(event) => {
+              setTyped(event.currentTarget.value)
+              setTypedError(undefined)
+            }}
+          />
+          <Button type="submit">Use barcode</Button>
+        </form>
+      ) : (
+        <Button variant="text" onClick={() => setTyping(true)}>
+          Type the barcode
+        </Button>
+      )}
     </>
   )
 }

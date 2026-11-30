@@ -153,6 +153,33 @@ describe('ScannerDialog preview', () => {
   })
 })
 
+describe('ScannerDialog typed barcode', () => {
+  async function openTyping(onScan: (barcode: string) => void) {
+    render(<ScannerDialog open onScan={onScan} onDenied={() => {}} onUnavailable={() => {}} onClose={() => {}} />)
+    await waitFor(() => expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('button', { name: 'Type the barcode' }))
+    return screen.getByLabelText('Barcode') as HTMLInputElement
+  }
+
+  it('scans a typed Barcode once and releases the camera, as a detection does', async () => {
+    const onScan = vi.fn()
+    const field = await openTyping(onScan)
+    fireEvent.input(field, { target: { value: '4006381333931' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Use barcode' }))
+    expect(onScan).toHaveBeenCalledExactlyOnceWith('4006381333931')
+    await waitFor(() => expect(track.stop).toHaveBeenCalled())
+  })
+
+  it('shows "Not a barcode" for an invalid value and does not scan', async () => {
+    const onScan = vi.fn()
+    const field = await openTyping(onScan)
+    fireEvent.input(field, { target: { value: '12345' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Use barcode' }))
+    expect(await screen.findByText('Not a barcode')).toBeTruthy()
+    expect(onScan).not.toHaveBeenCalled()
+  })
+})
+
 describe('ScannerDialog variant', () => {
   it("is a full-screen dialog on a phone, with the kit's Close icon", () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
