@@ -868,6 +868,14 @@ describe('editing an Item', () => {
     expect(updateItem).toHaveBeenCalledWith(fakeDb, movedElsewhere, expect.anything(), expect.anything())
   })
 
+  it('sets the Barcodes heading through SectionHeading', () => {
+    renderWith([bandagesWithBarcodes], [medicine], [pharmacy])
+
+    openRow('Bandages')
+
+    expect(screen.getByRole('heading', { name: 'Barcodes', level: 3 })).toHaveClass('ui-section-heading')
+
+
   it("lists the Item's barcodes as digits", () => {
     renderWith([bandagesWithBarcodes], [medicine], [pharmacy])
 
