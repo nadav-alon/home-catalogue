@@ -2918,6 +2918,38 @@ describe('ItemsManager Tag filter', () => {
     expect(screen.queryByText('Bandages')).not.toBeInTheDocument()
   })
 
+  it('opens Add Item with the filtered Category selected', () => {
+    renderTagged([gauze], undefined, '#/items?category=medicine')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Item' }))
+
+    expect(dialogField('Category')).toHaveValue('medicine')
+  })
+
+  it('keeps Edit on the Item’s own Category while a Category filter is active', () => {
+    renderTagged([gauze], undefined, '#/items?category=medicine')
+
+    fireEvent.click(screen.getByText('Gauze'))
+
+    expect(dialogField('Category')).toHaveValue('medicine')
+  })
+
+  it('opens Add Item with the Category empty when the filter names no live Category', () => {
+    renderTagged([gauze], undefined, '#/items?category=gone')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Item' }))
+
+    expect(dialogField('Category')).toHaveValue('')
+  })
+
+  it('opens Add Item with the Category empty when no Category is filtered', () => {
+    renderTagged([gauze])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Item' }))
+
+    expect(dialogField('Category')).toHaveValue('')
+  })
+
   it('narrows a pressed Tag by the Category filter', async () => {
     renderTagged([flour, honey, gauze], undefined, '#/items?category=medicine')
 
@@ -3502,6 +3534,17 @@ describe('ItemsManager Recipe filter', () => {
 
     expect(screen.getByRole('dialog', { name: 'Add Item' })).toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue('Honey')
+  })
+
+  it('saves the Item added from an Unlinked Ingredient as out', async () => {
+    renderWithRecipes([recipe('curry', 'Curry', [{ name: 'Honey' }])])
+    await pressRecipe('Curry')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Honey to Catalogue' }))
+    expect(screen.getByLabelText('State')).toHaveValue('out')
+    saveNewItem(createItem, core.itemId('honey-item'), 'cleaning')
+
+    expect(createItem).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ name: 'Honey', state: 'out' }))
   })
 
   it('keeps the Item and says it was not linked when the link fails', async () => {

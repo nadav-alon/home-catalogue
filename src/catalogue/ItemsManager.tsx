@@ -145,6 +145,9 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
   }, [handoff])
 
   const dialogHandoff = dialog?.kind === 'add' ? dialog.handoff : undefined
+  const dialogLink = dialog?.kind === 'add' ? dialog.link : undefined
+  // A hand-off or a Recipe's "Add to Catalogue" is for something already missing, so its Item opens out.
+  const opensOut = dialogHandoff !== undefined || dialogLink !== undefined
 
   /** What a closed hand-off dialog still owes the hand-off: leave for its return URL, or only forget it without one. */
   const handoffCompletion = useRef<(() => void) | undefined>(undefined)
@@ -447,7 +450,8 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
         item={editedItem}
         restoring={dialog?.kind === 'restore'}
         initialName={dialogHandoff?.name ?? (dialog?.kind === 'add' ? dialog.name : undefined)}
-        initialState={dialogHandoff === undefined ? undefined : 'out'}
+        initialState={opensOut ? 'out' : undefined}
+        initialCategoryId={activeCategoryId}
         barcode={pendingBarcode}
         categories={categories}
         shops={shops}
