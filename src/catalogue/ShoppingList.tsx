@@ -274,7 +274,6 @@ function ShoppingListRow({ item, neededBy, onTick }: ShoppingListRowProps) {
       headline={item.name}
       supporting={runningLow ? 'running low' : undefined}
       muted={runningLow}
-      stackTrailing
       onActivate={onTick}
       trailing={<RowEnd recipes={neededBy} name={item.name} onTick={onTick} />}
     />
@@ -283,7 +282,7 @@ function ShoppingListRow({ item, neededBy, onTick }: ShoppingListRowProps) {
 
 /** A Recipe row: the Ingredient's name and its Recipe's chip, with no State flag. */
 function ShoppingListRecipeRow({ row, onTick }: { row: RecipeRow; onTick: () => void }) {
-  return <ListRow headline={row.name} stackTrailing onActivate={onTick} trailing={<RowEnd recipes={[row.recipe]} name={row.name} onTick={onTick} />} />
+  return <ListRow headline={row.name} onActivate={onTick} trailing={<RowEnd recipes={[row.recipe]} name={row.name} onTick={onTick} />} />
 }
 
 /** The end of a row: its "for <Recipe>" chips and the tick checkbox. The chips are buttons, so they sit beside the checkbox rather than inside a label that would hand them its tap. */
@@ -296,8 +295,9 @@ function RowEnd({ recipes, name, onTick }: { recipes: readonly RecipeRecord[]; n
   )
 }
 
-/** The "for <Recipe>" chips of a row: the one place a chip's markup and class live. */
+/** The "for <Recipe>" chips of a row: the one place a chip's markup and class live; none for a row no Recipe needs, so the wrapper never renders empty. */
 function RecipeChips({ recipes }: { recipes: readonly RecipeRecord[] }) {
+  if (recipes.length === 0) return null
   return (
     <div class="shopping-list__recipe-chips">
       {recipeChipLabels(recipes).map(({ key, label, filterName }) => (
