@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue, core, recipes } from 'data-platform'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
-import { ItemsManager } from '../testing/itemsOnLiveCatalogue.tsx'
-import { ItemsManager as ItemsScreen } from './ItemsManager.tsx'
-import { LiveCatalogueProvider, realWatchers } from './liveCatalogue.tsx'
+import { ItemsManagerOnLiveCatalogue, watchers } from '../testing/itemsOnLiveCatalogue.tsx'
+import { ItemsManager } from './ItemsManager.tsx'
+import { LiveCatalogueProvider } from './liveCatalogue.tsx'
 import type { ItemRecord } from './items.ts'
 import type { CategoryRecord } from './categories.ts'
 import type { ShopRecord } from './shops.ts'
@@ -155,7 +155,7 @@ function recordHistoryOrder() {
 
 /** The Items screen as the app mounts it: its filter read from, and written to, the URL hash. */
 function RoutedItemsManager() {
-  return <ItemsManager db={fakeDb} filter={useItemsFilter()} onFilterChange={setItemsFilter} />
+  return <ItemsManagerOnLiveCatalogue db={fakeDb} filter={useItemsFilter()} onFilterChange={setItemsFilter} />
 }
 
 function renderWith(
@@ -196,7 +196,7 @@ function renderWith(
         {routed ? (
           <RoutedItemsManager />
         ) : (
-          <ItemsManager db={fakeDb} itemIds={itemIds} onClearFilter={onClearFilter} filter={filter} handoff={handoff} />
+          <ItemsManagerOnLiveCatalogue db={fakeDb} itemIds={itemIds} onClearFilter={onClearFilter} filter={filter} handoff={handoff} />
         )}
       </TopAppBar>,
     ),
@@ -234,7 +234,7 @@ afterEach(async () => {
 
 describe('ItemsManager', () => {
   it('opens no listener of its own', () => {
-    render(<ItemsScreen db={fakeDb} />)
+    render(<ItemsManager db={fakeDb} />)
 
     for (const watch of [watchItems, watchCategories, watchShops, watchTags, watchAisles, watchRecipes]) expect(watch).not.toHaveBeenCalled()
   })
@@ -254,14 +254,16 @@ describe('ItemsManager', () => {
     })
     function Router({ onItems }: { onItems: boolean }) {
       return (
-        <LiveCatalogueProvider db={fakeDb} watchers={{ ...realWatchers, stores: () => () => {}, recipeIngredientShop: () => () => {} }}>
-          {onItems ? <ItemsScreen db={fakeDb} /> : <p>Elsewhere</p>}
+        <LiveCatalogueProvider db={fakeDb} watchers={watchers}>
+          {onItems ? <ItemsManager db={fakeDb} /> : <p>Elsewhere</p>}
         </LiveCatalogueProvider>
       )
     }
     const { rerender } = render(<Router onItems={true} />)
     expect(screen.getByText('Bandages')).toBeInTheDocument()
 
+    // From here the listeners never deliver again, so what the remounted screen shows can only have come from the store.
+    for (const watch of [watchItems, watchCategories, watchShops]) watch.mockImplementation(() => vi.fn())
     rerender(<Router onItems={false} />)
     rerender(<Router onItems={true} />)
 
@@ -306,7 +308,7 @@ describe('ItemsManager', () => {
     const { rerender } = renderWith([bandages], [medicine], [pharmacy])
     fireEvent.input(screen.getByRole('searchbox', { name: 'Search Items' }), { target: { value: 'zzz' } })
 
-    rerender(<ItemsManager db={fakeDb} itemIds={[bandages.id]} />)
+    rerender(<ItemsManagerOnLiveCatalogue db={fakeDb} itemIds={[bandages.id]} />)
 
     expect(screen.getByText('Bandages')).toBeInTheDocument()
   })
@@ -830,7 +832,7 @@ describe('editing an Item', () => {
     })
     watchCategories.mockImplementation(() => vi.fn())
     watchShops.mockImplementation(() => vi.fn())
-    render(<ItemsManager db={fakeDb} />)
+    render(<ItemsManagerOnLiveCatalogue db={fakeDb} />)
     render(<SnackbarHost />)
 
     openRow('Bandages')
@@ -1296,7 +1298,7 @@ describe('the empty state', () => {
       cb([pharmacy])
       return vi.fn()
     })
-    render(<ItemsManager db={fakeDb} />)
+    render(<ItemsManagerOnLiveCatalogue db={fakeDb} />)
 
     expect(screen.queryByText(/^No Items/)).not.toBeInTheDocument()
   })
@@ -1664,7 +1666,7 @@ describe('an add-Item hand-off', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add Item' })).not.toBeInTheDocument())
     const manager = (handoff: AddItemHandoff | undefined) => (
       <TopAppBar title="Items">
-        <ItemsManager db={fakeDb} handoff={handoff} />
+        <ItemsManagerOnLiveCatalogue db={fakeDb} handoff={handoff} />
       </TopAppBar>
     )
     rerender(manager(undefined))
@@ -1679,7 +1681,7 @@ describe('an add-Item hand-off', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add Item' })).not.toBeInTheDocument())
     rerender(
       <TopAppBar title="Items">
-        <ItemsManager db={fakeDb} handoff={{ name: 'Flour', returnUrl: undefined }} />
+        <ItemsManagerOnLiveCatalogue db={fakeDb} handoff={{ name: 'Flour', returnUrl: undefined }} />
       </TopAppBar>,
     )
 
@@ -2094,7 +2096,7 @@ describe('a scanned barcode', () => {
     watchShops.mockReturnValue(vi.fn())
     render(
       <TopAppBar title="Items">
-        <ItemsManager db={fakeDb} />
+        <ItemsManagerOnLiveCatalogue db={fakeDb} />
         <SnackbarHost />
       </TopAppBar>,
     )
@@ -2491,7 +2493,7 @@ describe('collapsing a Category', () => {
 
     expect(screen.getByText('Bandages')).toBeInTheDocument()
 
-    rerender(<ItemsManager db={fakeDb} itemIds={[]} />)
+    rerender(<ItemsManagerOnLiveCatalogue db={fakeDb} itemIds={[]} />)
 
     expect(screen.queryByText('Bandages')).not.toBeInTheDocument()
     expect(headingToggle('Medicine')).toHaveAttribute('aria-expanded', 'false')
@@ -2553,7 +2555,7 @@ describe('ItemsManager Category and Shop filter', () => {
       cb([pharmacy, grocery])
       return vi.fn()
     })
-    render(<ItemsManager db={fakeDb} itemIds={itemIds} filter={{ categoryId: filter.categoryId, shopId: filter.shopId, recipeId: undefined, tagIds: [] }} onFilterChange={onFilterChange} onClearFilter={onClearFilter} />)
+    render(<ItemsManagerOnLiveCatalogue db={fakeDb} itemIds={itemIds} filter={{ categoryId: filter.categoryId, shopId: filter.shopId, recipeId: undefined, tagIds: [] }} onFilterChange={onFilterChange} onClearFilter={onClearFilter} />)
     return onFilterChange
   }
 
@@ -2767,7 +2769,7 @@ describe('ItemsManager Category and Shop filter', () => {
       cb([pharmacy, grocery])
       return vi.fn()
     })
-    render(<ItemsManager db={fakeDb} filter={{ ...NO_ITEMS_FILTER, shopId: pharmacy.id }} />)
+    render(<ItemsManagerOnLiveCatalogue db={fakeDb} filter={{ ...NO_ITEMS_FILTER, shopId: pharmacy.id }} />)
 
     expect(screen.getByText('Bandages')).toBeInTheDocument()
     expect(screen.queryByText('No Items match your filters.')).not.toBeInTheDocument()
