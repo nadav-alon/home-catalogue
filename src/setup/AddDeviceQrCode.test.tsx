@@ -20,7 +20,7 @@ describe('AddDeviceQrCode', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
 
-  it('sets the heading through SectionHeading, in title-medium', () => {
+  it('sets the heading through SectionHeading', () => {
     render(<AddDeviceQrCode config={config} />)
 
     expect(screen.getByRole('heading', { name: 'Add a device', level: 2 })).toHaveClass('ui-section-heading')
