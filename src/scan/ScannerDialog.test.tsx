@@ -52,12 +52,12 @@ describe('ScannerDialog', () => {
     expect(track.stop).toHaveBeenCalled()
   })
 
-  it('closes from ✕ without returning anything, and releases the camera once closed', async () => {
+  it('closes from Cancel without returning anything, and releases the camera once closed', async () => {
     const onScan = vi.fn()
     const onClose = vi.fn()
     const { rerender } = render(<ScannerDialog open onScan={onScan} onDenied={() => {}} onUnavailable={() => {}} onClose={onClose} />)
     await waitFor(() => expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalled())
-    const buttons = screen.getAllByRole('button', { name: 'Close' })
+    const buttons = screen.getAllByRole('button', { name: 'Cancel' })
     expect(buttons).toHaveLength(1)
     fireEvent.click(buttons[0])
     expect(onClose).toHaveBeenCalledOnce()
