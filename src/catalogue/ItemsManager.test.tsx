@@ -3153,6 +3153,12 @@ describe('ItemsManager Recipe filter', () => {
     await act(() => untilHashChange(() => fireEvent.click(recipeChip(name))))
   }
 
+  it('renders no Recipe chip while there are no Recipes', () => {
+    renderWithRecipes([])
+
+    expect(screen.queryByRole('button', { name: 'Recipe' })).not.toBeInTheDocument()
+  })
+
   it('collapses the Recipes behind one unpressed Recipe chip, however many there are', () => {
     renderWithRecipes(Array.from({ length: 8 }, (_, n) => recipe(`r${n}`, `Recipe ${n}`, [])))
 
