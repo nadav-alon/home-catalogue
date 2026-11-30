@@ -7,6 +7,7 @@ import { findTagByName, type TagRecord } from './tags.ts'
 import { validateCategoryDraft, type CategoryDraft, type CategoryRecord } from './categories.ts'
 import type { ShopRecord } from './shops.ts'
 import { Button } from 'household-ui/ui/Button.tsx'
+import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { Chip } from 'household-ui/ui/Chip.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
@@ -517,7 +518,9 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
         {!item && barcode !== undefined && <TextField label="Barcode" readOnly value={barcode} />}
         {keptBarcodes.length > 0 && (
           <section aria-labelledby="item-barcodes-heading">
-            <h3 id="item-barcodes-heading">Barcodes</h3>
+            <div id="item-barcodes-heading">
+              <SectionHeading level={3}>Barcodes</SectionHeading>
+            </div>
             <ul>
               {keptBarcodes.map((barcode) => (
                 <li key={barcode}>
