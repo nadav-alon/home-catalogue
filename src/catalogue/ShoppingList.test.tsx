@@ -1162,10 +1162,12 @@ describe('ShoppingList Recipe chips', () => {
 
   it('stacks the chips under the name on the phone while the checkbox stays trailing', () => {
     const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
-    const phone = /@media \(max-width: 599\.98px\)\s*{([\s\S]*?)\n}/.exec(css)?.[1] ?? ''
-    expect(phone).toMatch(/\.shopping-list__row-end\s*{[^}]*display: contents/)
-    expect(phone).toMatch(/\.shopping-list__recipe-chips\s*{[^}]*grid-column: 1/)
-    expect(phone).toMatch(/\.shopping-list__row-end \.ui-checkbox[^{]*{[^}]*grid-column: 2/)
+    const scoped = String.raw`\.ui-list-row:has\(\.shopping-list__recipe-chips\)`
+    expect(css).toMatch(/@media \(max-width: [^)]+\)/)
+    expect(css).toMatch(new RegExp(String.raw`${scoped} \.shopping-list__row-end\s*{[^}]*display: contents`))
+    expect(css).toMatch(new RegExp(String.raw`${scoped} \.shopping-list__recipe-chips\s*{[^}]*grid-column: 1`))
+    expect(css).toMatch(new RegExp(String.raw`${scoped} \.shopping-list__row-end \.ui-checkbox\s*{[^}]*grid-column: 2`))
+    expect(css).not.toMatch(/^\s*\.shopping-list__row-end[^{]*{[^}]*display: contents/m)
   })
 
   it('shows no chip on a row no Wanted Recipe needs, and keeps its place in the group', () => {

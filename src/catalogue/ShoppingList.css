@@ -43,7 +43,7 @@
   text-align: center;
 }
 
-/* On the phone a row with chips lays the name over its chips in one column and keeps the checkbox trailing, centred over both; a row without chips keeps ListRow's own one-line layout. */
+/* On the phone a row with chips lays the name over its chips in one column and keeps the checkbox trailing, centred over both. Every rule is scoped to a Shopping list row that has chips, so a row without chips keeps ListRow's own one-line layout untouched. */
 @media (max-width: 599.98px) {
   .ui-list-row:has(.shopping-list__recipe-chips) {
     display: grid;
@@ -57,16 +57,16 @@
   }
 
   .ui-list-row:has(.shopping-list__recipe-chips) > .ui-list-row__trailing,
-  .shopping-list__row-end {
+  .ui-list-row:has(.shopping-list__recipe-chips) .shopping-list__row-end {
     display: contents;
   }
 
-  .shopping-list__recipe-chips {
+  .ui-list-row:has(.shopping-list__recipe-chips) .shopping-list__recipe-chips {
     grid-column: 1;
     grid-row: 2;
   }
 
-  .shopping-list__row-end .ui-checkbox {
+  .ui-list-row:has(.shopping-list__recipe-chips) .shopping-list__row-end .ui-checkbox {
     grid-column: 2;
     grid-row: 1 / span 2;
     align-self: center;

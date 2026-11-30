@@ -289,14 +289,15 @@ function ShoppingListRecipeRow({ row, onTick }: { row: RecipeRow; onTick: () => 
 function RowEnd({ recipes, name, onTick }: { recipes: readonly RecipeRecord[]; name: string; onTick: () => void }) {
   return (
     <div class="shopping-list__row-end">
-      {recipes.length > 0 && <RecipeChips recipes={recipes} />}
+      <RecipeChips recipes={recipes} />
       <Checkbox checked={false} aria-label={name} onChange={onTick} />
     </div>
   )
 }
 
-/** The "for <Recipe>" chips of a row: the one place a chip's markup and class live. */
+/** The "for <Recipe>" chips of a row: the one place a chip's markup and class live; none for a row no Recipe needs, so the wrapper never renders empty. */
 function RecipeChips({ recipes }: { recipes: readonly RecipeRecord[] }) {
+  if (recipes.length === 0) return null
   return (
     <div class="shopping-list__recipe-chips">
       {recipeChipLabels(recipes).map(({ key, label, filterName }) => (
