@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { core } from 'data-platform'
+import { ConfirmDialog } from 'household-ui/ui/ConfirmDialog.tsx'
 import { App } from './app.tsx'
 import { LiveCatalogueProvider } from './catalogue/liveCatalogue.tsx'
 import { AuthGate } from './auth/AuthGate.tsx'
@@ -25,17 +26,25 @@ import { PlatformBanner } from './platform/PlatformBanner.tsx'
 interface RootState {
   config: FirebaseWebConfig | null
   setupError: string | null
+  /** A scanned configuration differing from the stored one, held until the user answers the replace dialog. */
+  pendingReplacement: FirebaseWebConfig | null
+}
+
+/** Stores `config` and makes it the current one. */
+function adopt(config: FirebaseWebConfig): RootState {
+  saveFirebaseWebConfig(config)
+  return { config, setupError: null, pendingReplacement: null }
 }
 
 /**
  * Resolves a `#config=` fragment left by a device transfer QR code, if any, against whatever is
- * already stored: saves it and strips the fragment, asking first when it would replace a
- * different stored config. In ux mode the demo config is used and storage is never read. Runs
- * once, synchronously, before the first paint.
+ * already stored: saves it and strips the fragment, holding it as pending when it would
+ * replace a different stored config, for `Root` to ask about. In ux mode the demo config is
+ * used and storage is never read. Runs once, synchronously, before the first paint.
  */
 function resolveInitialState(): RootState {
   const ux = uxWiring()
-  if (ux !== null) return { config: ux.config, setupError: null }
+  if (ux !== null) return { config: ux.config, setupError: null, pendingReplacement: null }
 
   migrateLegacyFirebaseConfig()
   const stored = getStoredFirebaseWebConfig()
@@ -46,39 +55,48 @@ function resolveInitialState(): RootState {
   } catch (err) {
     history.replaceState(null, '', location.pathname + location.search)
     const message = err instanceof InvalidFirebaseWebConfigError ? err.message : 'Invalid device transfer link.'
-    return { config: stored, setupError: message }
+    return { config: stored, setupError: message, pendingReplacement: null }
   }
-  if (incoming === null) return { config: stored, setupError: null }
+  if (incoming === null) return { config: stored, setupError: null, pendingReplacement: null }
 
   history.replaceState(null, '', location.pathname + location.search)
 
   if (stored !== null) {
-    if (sameFirebaseWebConfig(stored, incoming)) return { config: stored, setupError: null }
-    if (!confirm('Replace the stored Firebase configuration with the scanned one?')) {
-      return { config: stored, setupError: null }
-    }
+    if (sameFirebaseWebConfig(stored, incoming)) return { config: stored, setupError: null, pendingReplacement: null }
+    return { config: stored, setupError: null, pendingReplacement: incoming }
   }
 
-  saveFirebaseWebConfig(incoming)
-  return { config: incoming, setupError: null }
+  return adopt(incoming)
 }
 
 export function Root() {
-  const [{ config, setupError }, setState] = useState<RootState>(resolveInitialState)
+  const [{ config, setupError, pendingReplacement }, setState] = useState<RootState>(resolveInitialState)
+
+  if (pendingReplacement !== null) {
+    return (
+      <ConfirmDialog
+        open
+        title="Replace the stored configuration?"
+        supportingText="This device is set up for a Household. Replace its Firebase configuration with the one you scanned?"
+        confirmLabel="Replace"
+        cancelLabel="Cancel"
+        destructive
+        onConfirm={() => setState(adopt(pendingReplacement))}
+        onCancel={() => setState({ config, setupError, pendingReplacement: null })}
+      />
+    )
+  }
 
   if (config === null) {
     return (
       <SetupScreen
         initialError={setupError}
-        onConfigured={(newConfig) => {
-          saveFirebaseWebConfig(newConfig)
-          setState({ config: newConfig, setupError: null })
-        }}
+        onConfigured={(newConfig) => setState(adopt(newConfig))}
       />
     )
   }
 
-  return <Connected config={config} onReset={() => setState({ config: null, setupError: null })} />
+  return <Connected config={config} onReset={() => setState({ config: null, setupError: null, pendingReplacement: null })} />
 }
 
 function Connected({ config, onReset }: { config: FirebaseWebConfig; onReset: () => void }) {
