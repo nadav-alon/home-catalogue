@@ -1147,6 +1147,27 @@ describe('ShoppingList Recipe chips', () => {
     expect(chipsOf('Flour')).toEqual(['for Bread'])
   })
 
+  it('renders no chips wrapper on a row without chips, and keeps the checkbox in the trailing slot on a row with them', () => {
+    recipes = fakeRecipes([recipeNeeding('Bread', flour.id)])
+    renderWith([flour, salt], [cleaning], [grocery])
+
+    const rowOf = (name: string) => screen.getByText(name).closest('li')!
+    expect(rowOf('Salt').querySelector('.shopping-list__recipe-chips')).toBeNull()
+    for (const name of ['Flour', 'Salt']) {
+      expect(rowOf(name).querySelector('.ui-list-row__trailing')).toContainElement(screen.getByRole('checkbox', { name }))
+      expect(rowOf(name)).not.toHaveClass('ui-list-row--stack-trailing')
+    }
+    expect(rowOf('Flour').querySelector('.ui-list-row__trailing .shopping-list__recipe-chips')).not.toBeNull()
+  })
+
+  it('stacks the chips under the name on the phone while the checkbox stays trailing', () => {
+    const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
+    const phone = /@media \(max-width: 599\.98px\)\s*{([\s\S]*?)\n}/.exec(css)?.[1] ?? ''
+    expect(phone).toMatch(/\.shopping-list__row-end\s*{[^}]*display: contents/)
+    expect(phone).toMatch(/\.shopping-list__recipe-chips\s*{[^}]*grid-column: 1/)
+    expect(phone).toMatch(/\.shopping-list__row-end \.ui-checkbox[^{]*{[^}]*grid-column: 2/)
+  })
+
   it('shows no chip on a row no Wanted Recipe needs, and keeps its place in the group', () => {
     recipes = fakeRecipes([recipeNeeding('Bread', flour.id), recipeNeeding('Soup', salt.id, false)])
     renderWith([flour, salt], [cleaning], [grocery])
@@ -1585,7 +1606,7 @@ describe('ShoppingList "for <Recipe>" chip button', () => {
     renderWith([flour], [cleaning], [grocery])
     await resetHash()
 
-    expect(screen.getByText('Flour').closest('li')).toHaveClass('ui-list-row--stack-trailing')
+    expect(screen.getByText('Flour').closest('li')).not.toHaveClass('ui-list-row--stack-trailing')
     fireEvent.click(screen.getByText('Flour'))
 
     expect(window.location.hash).toBe('#/list')

@@ -20,7 +20,7 @@
   cursor: pointer;
 }
 
-/* The chips, then the tick checkbox; the row's `stackTrailing` drops them under the name on the phone. */
+/* The chips, then the tick checkbox, side by side; the phone layout below stacks the chips under the name. */
 .shopping-list__row-end {
   display: flex;
   align-items: center;
@@ -41,4 +41,34 @@
   gap: var(--md-sys-spacing-4);
   padding: var(--md-sys-spacing-8) var(--md-sys-spacing-4);
   text-align: center;
+}
+
+/* On the phone a row with chips lays the name over its chips in one column and keeps the checkbox trailing, centred over both; a row without chips keeps ListRow's own one-line layout. */
+@media (max-width: 599.98px) {
+  .ui-list-row:has(.shopping-list__recipe-chips) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: var(--md-sys-spacing-4);
+  }
+
+  .ui-list-row:has(.shopping-list__recipe-chips) > .ui-list-row__text {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .ui-list-row:has(.shopping-list__recipe-chips) > .ui-list-row__trailing,
+  .shopping-list__row-end {
+    display: contents;
+  }
+
+  .shopping-list__recipe-chips {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .shopping-list__row-end .ui-checkbox {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
 }
