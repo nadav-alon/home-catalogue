@@ -7,7 +7,7 @@ import { clearAddItemHandoff, leaveTo, navigate, navigateToItems, useAddItemHand
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { stubModalDialog } from '../testing/dialog.ts'
 import { resetHash } from '../testing/hash.ts'
-import { resetPendingPop } from 'household-ui/ui/pendingPop.ts'
+import { resetPendingPop } from 'household-ui/testing/pendingPop.ts'
 
 beforeEach(stubModalDialog)
 
