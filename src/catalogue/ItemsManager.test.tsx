@@ -2918,6 +2918,30 @@ describe('ItemsManager Tag filter', () => {
     expect(screen.queryByText('Bandages')).not.toBeInTheDocument()
   })
 
+  it('opens Add Item with the filtered Category selected', () => {
+    renderTagged([gauze], undefined, '#/items?category=medicine')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Item' }))
+
+    expect(dialogField('Category')).toHaveValue('medicine')
+  })
+
+  it('opens Add Item with the Category empty when the filter names no live Category', () => {
+    renderTagged([gauze], undefined, '#/items?category=gone')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Item' }))
+
+    expect(dialogField('Category')).toHaveValue('')
+  })
+
+  it('opens Add Item with the Category empty when no Category is filtered', () => {
+    renderTagged([gauze])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Item' }))
+
+    expect(dialogField('Category')).toHaveValue('')
+  })
+
   it('narrows a pressed Tag by the Category filter', async () => {
     renderTagged([flour, honey, gauze], undefined, '#/items?category=medicine')
 

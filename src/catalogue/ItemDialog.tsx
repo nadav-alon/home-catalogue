@@ -31,6 +31,8 @@ export interface ItemDialogProps {
   initialName?: string
   /** The State an added Item's form opens at, `enough` when omitted; ignored when editing. */
   initialState?: core.State
+  /** The Category an added Item's form opens with; ignored when editing, and when it names no live Category the select opens empty. */
+  initialCategoryId?: catalogue.CategoryId
   /** The scanned Barcode the new Item will carry, shown read-only; ignored when editing. */
   barcode?: core.Barcode
   categories: readonly CategoryRecord[]
@@ -111,7 +113,7 @@ function parseItemFormValues(values: ItemFormValues): { input: ItemInput } | { e
 }
 
 /** The form for an Item's name, brand note, Category, Necessity, Shop override and Tags, plus its State when adding, plus its Barcodes when editing or, when adding from a scan, the pending `barcode` shown read-only, in a dialog that starts from `item`, or empty, on each open. */
-export function ItemDialog({ open, item, restoring, initialName, initialState, barcode, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose }: ItemDialogProps) {
+export function ItemDialog({ open, item, restoring, initialName, initialState, initialCategoryId, barcode, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose }: ItemDialogProps) {
   const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false)
   return (
     <Dialog
@@ -134,6 +136,7 @@ export function ItemDialog({ open, item, restoring, initialName, initialState, b
             restoring={restoring}
             initialName={initialName}
             initialState={initialState}
+            initialCategoryId={initialCategoryId}
             barcode={barcode}
             categories={categories}
             shops={shops}
@@ -154,11 +157,14 @@ export function ItemDialog({ open, item, restoring, initialName, initialState, b
   )
 }
 
-function openingValues({ item, restoring, categories, shops, initialName, initialState }: Pick<ItemDialogProps, 'item' | 'restoring' | 'categories' | 'shops' | 'initialName' | 'initialState'>): ItemFormValues {
+function openingValues({ item, restoring, categories, shops, initialName, initialState, initialCategoryId }: Pick<ItemDialogProps, 'item' | 'restoring' | 'categories' | 'shops' | 'initialName' | 'initialState' | 'initialCategoryId'>): ItemFormValues {
   return {
     name: item?.name ?? initialName ?? '',
     brandNote: item?.brandNote ?? '',
-    categoryId: item === undefined || (restoring && !isLiveReference(categories, item.categoryId)) ? '' : item.categoryId,
+    categoryId:
+      item === undefined
+        ? initialCategoryId !== undefined && categories.some((category) => category.id === initialCategoryId) ? initialCategoryId : ''
+        : restoring && !isLiveReference(categories, item.categoryId) ? '' : item.categoryId,
     necessity: item?.necessity ?? '',
     state: initialState ?? 'enough',
     shopId: restoring && !isLiveReference(shops, item?.shopId) ? NO_SHOP_OVERRIDE : (item?.shopId ?? NO_SHOP_OVERRIDE),
@@ -176,8 +182,8 @@ interface ItemFormProps extends Omit<ItemDialogProps, 'open'> {
   onUnsavedEditsChange: (hasUnsavedEdits: boolean) => void
 }
 
-function ItemForm({ item, restoring, initialName, initialState, barcode, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose, onCancel, onUnsavedEditsChange }: ItemFormProps) {
-  const [opening] = useState(() => openingValues({ item, restoring, categories, shops, initialName, initialState }))
+function ItemForm({ item, restoring, initialName, initialState, initialCategoryId, barcode, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose, onCancel, onUnsavedEditsChange }: ItemFormProps) {
+  const [opening] = useState(() => openingValues({ item, restoring, categories, shops, initialName, initialState, initialCategoryId }))
   const [values, setValues] = useState<ItemFormValues>(opening)
   const [errors, setErrors] = useState<ItemFormErrors>({})
   const formRef = useRef<HTMLFormElement>(null)

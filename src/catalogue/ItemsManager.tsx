@@ -449,6 +449,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
         restoring={dialog?.kind === 'restore'}
         initialName={dialogHandoff?.name ?? (dialog?.kind === 'add' ? dialog.name : undefined)}
         initialState={dialogHandoff === undefined && dialogLink === undefined ? undefined : 'out'}
+        initialCategoryId={categoryId}
         barcode={pendingBarcode}
         categories={categories}
         shops={shops}
