@@ -166,7 +166,12 @@ export function ShoppingList({ db }: ShoppingListProps) {
       {scanFlow.waiting && <p role="status">Items are still loading, scan again in a moment</p>}
       {items !== null && recipes !== null && groups.length === 0 &&
         (selectedRecipe !== undefined ? (
-          <p>Nothing on the list is for {selectedRecipe.title}.</p>
+          <div>
+            <p>Nothing on the list is for {selectedRecipe.title}.</p>
+            <Button variant="text" onClick={() => setRecipeFilter(undefined)}>
+              Show the whole list
+            </Button>
+          </div>
         ) : (
           <div class="shopping-list__empty">
             <Icon symbol={CheckIcon} size="48px" />

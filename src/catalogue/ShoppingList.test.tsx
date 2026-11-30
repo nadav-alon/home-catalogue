@@ -1525,6 +1525,27 @@ describe('ShoppingList filter by Recipe', () => {
     expect(screen.queryByRole('heading', { name: 'You have enough of everything' })).toBeNull()
   })
 
+  it('offers Show the whole list when the Recipe has nothing on the list, and pressing it drops recipe= and shows the whole list', async () => {
+    recipes = fakeRecipes([party, { ...wash, ingredients: [{ name: 'Soap', itemId: soap.id }] }])
+    window.location.hash = '#/list?x=1&recipe=wash'
+    renderWith([candles, { ...soap, state: 'enough' }], [cleaning], [grocery, pharmacy])
+
+    expect(screen.getByText('Nothing on the list is for Wash.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show the whole list' }))
+
+    await waitFor(() => expect(window.location.hash).toBe('#/list?x=1'))
+    await waitFor(() => expect(screen.queryByText('Nothing on the list is for Wash.')).toBeNull())
+    expect(rowNames()).toContain('Candles')
+  })
+
+  it('offers no Show the whole list when the Recipe has rows', () => {
+    recipes = fakeRecipes([party, wash])
+    window.location.hash = '#/list?recipe=wash'
+    renderWith([candles, soap], [cleaning], [grocery, pharmacy])
+
+    expect(screen.queryByRole('button', { name: 'Show the whole list' })).toBeNull()
+  })
+
   describe('offers only Recipes with something on the list', () => {
     const chips = () => within(screen.getByRole('group', { name: 'Filter by Recipe' })).getAllByRole('button').map((chip) => chip.textContent)
     const dinner: RecipeRecord = { ...wash, id: recipesApi.recipeId('dinner'), title: 'Dinner', ingredients: [{ name: 'Pasta', assumed: true }] }
