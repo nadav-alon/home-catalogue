@@ -959,7 +959,7 @@ describe('a scanned barcode', () => {
     scan()
     const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
 
-    fireEvent.click(within(chooser).getByRole('button', { name: 'Close' }))
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Cancel' }))
 
     expect(attachBarcode).not.toHaveBeenCalled()
     expect(setItemState).not.toHaveBeenCalled()
