@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { catalogue, core, recipes } from 'data-platform'
 import { declaration, tokenUsage } from '../testing/css.ts'
 import { CalendarExport } from './CalendarExport.tsx'
+import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
+import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { wantedRecipesByItem, type RecipeRecord } from '../catalogue/recipes.ts'
 import { shoppingListGroups } from '../catalogue/shoppingListGroups.ts'
@@ -14,6 +16,7 @@ import type { SortingStores } from '../catalogue/aisleSort.ts'
 import type { StoreRecord } from '../catalogue/stores.ts'
 import { bandages, cleaning, grocery, medicine, pharmacy } from '../catalogue/testFixtures.ts'
 import type { ExportResult } from './exportShoppingList.ts'
+
 
 const exportShoppingList = vi.fn()
 vi.mock('./exportShoppingList.ts', () => ({
@@ -40,6 +43,7 @@ beforeEach(() => {
     this.dispatchEvent(new Event('close'))
   })
   exportShoppingList.mockReset()
+  resetSnackbar()
 })
 
 afterEach(() => {
@@ -208,13 +212,34 @@ describe('CalendarExport', () => {
   })
 
   it('rejects exporting while offline, without attempting the export', async () => {
-    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     renderWith([outBandages], [medicine], [pharmacy])
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
 
     await submit('2026-03-05')
 
     expect(screen.getByRole('alert')).toHaveTextContent('Exporting to Calendar needs a connection.')
     expect(exportShoppingList).not.toHaveBeenCalled()
+  })
+
+  it('says Export needs a connection, opening no dialog, when pressed offline', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    renderExport([outBandages])
+    render(<SnackbarHost />)
+
+    const button = screen.getByRole('button', { name: 'Export to Calendar' })
+    expect(button).toBeEnabled()
+    fireEvent.click(button)
+
+    expect(screen.getByText('Export needs a connection')).toBeInTheDocument()
+    expect(HTMLDialogElement.prototype.showModal).not.toHaveBeenCalled()
+    expect(exportShoppingList).not.toHaveBeenCalled()
+  })
+
+  it('shows Export to Calendar as an icon button with no visible text', () => {
+    renderExport([outBandages])
+
+    expect(screen.getByRole('button', { name: 'Export to Calendar' })).toHaveTextContent('')
+    expect(screen.getByRole('button', { name: 'Export to Calendar' }).querySelector('svg')).not.toBeNull()
   })
 
   it('exports the pending Items grouped by Shop, on the chosen date', async () => {
@@ -278,8 +303,8 @@ describe('CalendarExport', () => {
   })
 
   it('shows no error when the dialog is reopened after an offline export attempt', async () => {
-    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     renderWith([outBandages], [medicine], [pharmacy])
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     await submit('2026-03-05')
     expect(screen.getByRole('alert')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -329,6 +354,27 @@ describe('CalendarExport', () => {
     await finish({ status: 'exported' })
     expect(screen.getByText('Exported to Calendar.')).toBeInTheDocument()
     expect(exportButton).toBeEnabled()
+  })
+
+  it('reopens the dialog on the result of an export started online when pressed after going offline', async () => {
+    const { finish } = await startExportThenClose()
+    await finish({ status: 'exported' })
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
+
+    expect(screen.queryByText('Export needs a connection')).not.toBeInTheDocument()
+    expect(screen.getByText('Exported to Calendar.')).toBeInTheDocument()
+  })
+
+  it('reopens the dialog on an export still in flight when pressed after going offline', async () => {
+    await startExportThenClose()
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
+
+    expect(screen.queryByText('Export needs a connection')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled()
   })
 
   it('keeps a result that landed while the dialog was closed reachable after the list empties', async () => {
@@ -461,8 +507,8 @@ describe('CalendarExport', () => {
   })
 
   it('shows the offline message in the same error element', async () => {
-    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     renderWith([outBandages], [medicine], [pharmacy])
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
 
     await submit('2026-03-05')
 
