@@ -165,6 +165,33 @@ describe('AuthGate', () => {
     expect(document.body.textContent).not.toContain('Wrong Firebase configuration')
   })
 
+  it('capitalises Household on every card', async () => {
+    householdExists.mockResolvedValue(true)
+    isHouseholdMember.mockResolvedValue(false)
+    const cards: [string, () => void][] = [
+      ['signed-out', () => {}],
+      ['claim', () => householdExists.mockResolvedValue(false)],
+      ['non-member', () => {}],
+      ['unreachable', () => householdExists.mockRejectedValue(new Error('unavailable'))],
+    ]
+    for (const [card, arrange] of cards) {
+      householdExists.mockResolvedValue(true)
+      arrange()
+      onAuthChange.mockImplementation((_app: unknown, cb: (u: AuthUser | null) => void) => {
+        cb(card === 'signed-out' ? null : user)
+        return unsubscribe
+      })
+      const { container, unmount } = render(
+        <AuthGate client={fakeClient} onResetConfig={onResetConfig}>
+          <p>App content</p>
+        </AuthGate>,
+      )
+      await screen.findByRole('heading')
+      expect(container.textContent, card).not.toMatch(/household/)
+      unmount()
+    }
+  })
+
   it('offers to claim the household when meta/household does not exist', async () => {
     onAuthChange.mockImplementation((_app: unknown, cb: (user: AuthUser | null) => void) => {
       cb(user)
@@ -178,7 +205,7 @@ describe('AuthGate', () => {
       </AuthGate>,
     )
 
-    expect(await screen.findByRole('button', { name: 'Claim household' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Claim Household' })).toBeInTheDocument()
     expect(isHouseholdMember).not.toHaveBeenCalled()
   })
 
@@ -194,7 +221,7 @@ describe('AuthGate', () => {
         <p>App content</p>
       </AuthGate>,
     )
-    fireEvent.click(await screen.findByRole('button', { name: 'Claim household' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Claim Household' }))
 
     expect(claimHousehold).toHaveBeenCalledWith('fake-db', 'user-1', 'owner@example.com')
     expect(await screen.findByText('App content')).toBeInTheDocument()
@@ -503,7 +530,7 @@ describe('AuthGate', () => {
       </AuthGate>,
     )
     reportAuth(user)
-    fireEvent.click(await screen.findByRole('button', { name: 'Claim household' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Claim Household' }))
     reportAuth(null)
     await settle(() => claim.resolve())
 
@@ -524,7 +551,7 @@ describe('AuthGate', () => {
       </AuthGate>,
     )
     reportAuth(user)
-    fireEvent.click(await screen.findByRole('button', { name: 'Claim household' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Claim Household' }))
     reportAuth(secondUser)
     expect(await screen.findByText('Ask the Owner to invite guest@example.com, then sign in again.')).toBeInTheDocument()
     await settle(() => claim.resolve())
@@ -545,7 +572,7 @@ describe('AuthGate', () => {
       </AuthGate>,
     )
     reportAuth(user)
-    fireEvent.click(await screen.findByRole('button', { name: 'Claim household' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Claim Household' }))
     unmount()
     setGateState.mockClear()
     await settle(() => claim.resolve())
@@ -573,7 +600,7 @@ describe('AuthGate', () => {
 describe('AuthGate styling', () => {
   it.each([
     ['signed out', null, undefined, 'Sign in with Google'],
-    ['claimable', user, false, 'Claim household'],
+    ['claimable', user, false, 'Claim Household'],
     ['not a member', user, true, 'Sign out'],
   ] as const)('shows the %s screen as a card under the app name with a primitive button', async (_name, who, exists, button) => {
     onAuthChange.mockImplementation((_app: unknown, cb: (user: AuthUser | null) => void) => {

@@ -95,8 +95,8 @@ export function AuthGate({ client, onResetConfig, children }: AuthGateProps) {
 
     case 'claim-available':
       return (
-        <CentredCard appName={appName} title="Claim this household">
-          <p>No one has claimed this household yet.</p>
+        <CentredCard appName={appName} title="Claim this Household">
+          <p>No one has claimed this Household yet.</p>
           <Button
             onClick={async () => {
               const setIfCurrent = captureGuardedSetter()
@@ -104,7 +104,7 @@ export function AuthGate({ client, onResetConfig, children }: AuthGateProps) {
               setIfCurrent({ status: 'member', user: state.user })
             }}
           >
-            Claim household
+            Claim Household
           </Button>
         </CentredCard>
       )
