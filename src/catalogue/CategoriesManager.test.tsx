@@ -5,7 +5,7 @@ import { CategoriesManager } from './CategoriesManager.tsx'
 import { type CategoryRecord } from './categories.ts'
 import type { ShopRecord } from './shops.ts'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
-import { actionLabels } from '../testing/dialog.ts'
+import { actionLabels, keepEditing } from '../testing/dialog.ts'
 import { resetHash } from '../testing/hash.ts'
 import { choose } from '../testing/select.ts'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
@@ -408,27 +408,6 @@ describe('CategoriesManager', () => {
     expect(createCategory).not.toHaveBeenCalled()
   })
 
-  it('closes the Add dialog from Cancel without creating a Category', () => {
-    renderWith([], [pharmacy])
-    fireEvent.click(screen.getByRole('button', { name: 'Add Category' }))
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(createCategory).not.toHaveBeenCalled()
-  })
-
-  it('closes the Edit dialog from Cancel without saving', () => {
-    renderWith([medicine], [pharmacy])
-    openEditor('Medicine')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(renameCategory).not.toHaveBeenCalled()
-    expect(deleteCategory).not.toHaveBeenCalled()
-  })
-
   it('orders the Add dialog actions Cancel, Add', () => {
     renderWith([], [pharmacy])
     fireEvent.click(screen.getByRole('button', { name: 'Add Category' }))
@@ -494,8 +473,7 @@ describe('closing a Category dialog over unsaved edits', () => {
     fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'Snacks' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
     expect(screen.getByLabelText('New Category name')).toHaveValue('Snacks')
   })
 
@@ -505,8 +483,7 @@ describe('closing a Category dialog over unsaved edits', () => {
     choose(screen.getByLabelText('Default Shop'), pharmacy.id)
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
   })
 
   it('closes the Add dialog without asking while it is as it opened', () => {
@@ -523,14 +500,12 @@ describe('closing a Category dialog over unsaved edits', () => {
     openEditor('Medicine')
     fireEvent.input(screen.getByLabelText('Category name'), { target: { value: 'Meds' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
 
     fireEvent.input(screen.getByLabelText('Category name'), { target: { value: 'Medicine' } })
     choose(screen.getByLabelText('Default Shop'), grocery.id)
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
   })
 
   it('asks while the "+ New Shop" prompt is open', () => {
@@ -539,8 +514,7 @@ describe('closing a Category dialog over unsaved edits', () => {
     choose(screen.getByLabelText('Default Shop'), '+new')
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
   })
 
   it('closes the Edit dialog without asking while it is as it opened', () => {
@@ -569,8 +543,7 @@ describe('closing a Category dialog over unsaved edits', () => {
     fireEvent.input(screen.getByLabelText('Category name'), { target: { value: 'Meds' } })
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
 
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
