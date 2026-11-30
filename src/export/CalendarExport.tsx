@@ -51,6 +51,8 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState("");
   const [status, setStatus] = useState<ExportStatus>({ phase: "idle" });
+  // A missing date belongs to the Date field, not to the export's status.
+  const [dateError, setDateError] = useState<string>();
   // A result that landed while the dialog was closed and has not been shown yet.
   const [unseenResult, setUnseenResult] = useState(false);
   // Mirrors `open` for the async export continuation, which needs the current value, not its render's.
@@ -71,9 +73,10 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
     if (exportDisabled) return;
 
     if (!isExportDate(date)) {
-      setStatus({ phase: "error", message: "Choose a date to export to." });
+      setDateError("Choose a date to export to.");
       return;
     }
+    setDateError(undefined);
 
     if (groups.length === 0) {
       setStatus({
@@ -117,6 +120,7 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
     // result lands beside the date it was made for.
     if (!resumesExport) {
       setDate(todayExportDate());
+      setDateError(undefined);
       setStatus({ phase: "idle" });
     }
     setUnseenResult(false);
@@ -195,7 +199,11 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
                 label="Date"
                 type="date"
                 value={date}
-                onInput={(event) => setDate(event.currentTarget.value)}
+                error={dateError}
+                onInput={(event) => {
+                  setDate(event.currentTarget.value);
+                  setDateError(undefined);
+                }}
               />
 
               <DialogActions>

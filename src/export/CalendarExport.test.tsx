@@ -186,7 +186,11 @@ describe('CalendarExport', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Export' }))
     })
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Choose a date to export to.')
+    const field = screen.getByLabelText('Date')
+    expect(field).toBeInvalid()
+    expect(field).toHaveAccessibleDescription('Choose a date to export to.')
+    expect(screen.getAllByText('Choose a date to export to.')).toHaveLength(1)
+    expect(document.querySelector('.calendar-export__error')).toBeNull()
     expect(exportShoppingList).not.toHaveBeenCalled()
   })
 
