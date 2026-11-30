@@ -2,6 +2,9 @@ import { useRef, useState } from "preact/hooks";
 import type { JSX } from "preact";
 import type { ShoppingListGroup } from "../catalogue/shoppingListGroups.ts";
 import { Button } from "household-ui/ui/Button.tsx";
+import { IconButton } from "household-ui/ui/IconButton.tsx";
+import { showSnackbar } from "household-ui/ui/Snackbar.tsx";
+import CalendarIcon from "~icons/material-symbols/calendar-month-outline";
 import { Dialog } from "household-ui/ui/Dialog.tsx";
 import { DIALOG_FORM_CLASS, DialogActions } from "household-ui/ui/DialogActions.tsx";
 import { TextField } from "household-ui/ui/TextField.tsx";
@@ -103,6 +106,11 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
   }
 
   function openDialog() {
+    // Offline the export cannot reach Google, so say so instead of opening a dialog that could only fail.
+    if (!navigator.onLine) {
+      showSnackbar({ text: "Export needs a connection" });
+      return;
+    }
     // An export still in flight keeps the dialog showing it, date included, so Export stays disabled and its
     // result lands beside the date it was made for.
     if (status.phase !== "exporting" && !unseenResult) {
@@ -128,13 +136,12 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
   return (
     <>
       <TopAppBarActions>
-        <Button
-          variant="text"
+        <IconButton
+          symbol={CalendarIcon}
+          label="Export to Calendar"
           disabled={nothingToBuy && !unseenResult}
           onClick={openDialog}
-        >
-          Export to Calendar
-        </Button>
+        />
       </TopAppBarActions>
       <Dialog
         open={open}
