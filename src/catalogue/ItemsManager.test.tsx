@@ -954,7 +954,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Plasters')
   })
 
-  it('closes at once from the Close icon when no field differs from how it opened', () => {
+  it('closes at once from Cancel when no field differs from how it opened', () => {
     renderWith([bandages], [medicine], [pharmacy])
     fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
