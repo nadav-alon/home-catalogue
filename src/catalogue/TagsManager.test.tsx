@@ -8,7 +8,7 @@ import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { resetHash } from '../testing/hash.ts'
-import { stubModalDialog } from '../testing/dialog.ts'
+import { stubModalDialog, keepEditing } from '../testing/dialog.ts'
 
 const watchTags = vi.fn()
 const createTag = vi.fn()
@@ -127,8 +127,7 @@ describe('TagsManager', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
       fireEvent.input(screen.getByLabelText('New Tag name'), { target: { value: 'Organic' } })
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-      expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      keepEditing()
       expect(screen.queryByText('Discard changes?')).toBeNull()
       expect(screen.getByRole('dialog', { name: 'Add Tag' })).toBeInTheDocument()
       expect(screen.getByLabelText('New Tag name')).toHaveValue('Organic')
@@ -205,8 +204,7 @@ describe('TagsManager', () => {
       fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: 'Sugary' } })
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-      expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      keepEditing()
       expect(screen.getByRole('dialog', { name: 'Edit Tag' })).toBeInTheDocument()
       expect(screen.getByLabelText('Tag name')).toHaveValue('Sugary')
     })
@@ -236,8 +234,7 @@ describe('TagsManager', () => {
       fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: 'Sugary' } })
       fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
 
-      expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      keepEditing()
       expect(screen.getByRole('dialog', { name: 'Edit Tag' })).toBeInTheDocument()
     })
 

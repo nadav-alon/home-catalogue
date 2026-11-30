@@ -8,7 +8,7 @@ import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { resetHash } from '../testing/hash.ts'
-import { stubModalDialog } from '../testing/dialog.ts'
+import { stubModalDialog, keepEditing } from '../testing/dialog.ts'
 
 const watchAisles = vi.fn()
 const createAisle = vi.fn()
@@ -150,8 +150,7 @@ describe('AislesManager', () => {
       fireEvent.input(screen.getByLabelText('Aisle name'), { target: { value: 'Sugary' } })
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-      expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      keepEditing()
       expect(screen.getByRole('dialog', { name: 'Edit Aisle' })).toBeInTheDocument()
       expect(screen.getByLabelText('Aisle name')).toHaveValue('Sugary')
     })
@@ -181,8 +180,7 @@ describe('AislesManager', () => {
       fireEvent.input(screen.getByLabelText('Aisle name'), { target: { value: 'Sugary' } })
       fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
 
-      expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      keepEditing()
       expect(screen.getByRole('dialog', { name: 'Edit Aisle' })).toBeInTheDocument()
     })
 

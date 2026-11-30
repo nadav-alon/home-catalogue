@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue } from 'data-platform'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
-import { actionLabels } from '../testing/dialog.ts'
+import { actionLabels, keepEditing } from '../testing/dialog.ts'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { ShopsManager, SHOP_DELETED_MESSAGE } from './ShopsManager.tsx'
@@ -470,8 +470,7 @@ describe('closing a Shop dialog over unsaved edits', () => {
     fireEvent.input(screen.getByLabelText('New Shop name'), { target: { value: 'Hardware' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
     expect(screen.getByLabelText('New Shop name')).toHaveValue('Hardware')
   })
 
@@ -490,8 +489,7 @@ describe('closing a Shop dialog over unsaved edits', () => {
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: 'Market' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
     expect(screen.getByLabelText('Shop name')).toHaveValue('Market')
   })
 
@@ -520,8 +518,7 @@ describe('closing a Shop dialog over unsaved edits', () => {
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: 'Market' } })
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
 
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
     expect(screen.getByRole('dialog', { name: 'Edit Shop' })).toBeInTheDocument()
   })
 
@@ -613,8 +610,7 @@ describe('ShopsManager Stores', () => {
     fireEvent.input(screen.getByLabelText('Store name'), { target: { value: 'Osher Ad' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(screen.getByText('Discard changes?')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    keepEditing()
     expect(screen.getByLabelText('Store name')).toHaveValue('Osher Ad')
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
