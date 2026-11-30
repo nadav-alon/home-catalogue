@@ -12,7 +12,7 @@ import {
   type FirebaseClient,
 } from 'data-platform/client'
 import { Button } from 'household-ui/ui/Button.tsx'
-import { ResetConfigButton, type ResetConfigButtonProps } from '../setup/ResetConfigButton.tsx'
+import { ResetConfigButton, type ResetConfigButtonProps, type ResetTrigger } from '../setup/ResetConfigButton.tsx'
 import { CentredCard } from 'household-ui/ui/CentredCard.tsx'
 import { GoogleMark } from './GoogleMark.tsx'
 
@@ -95,8 +95,8 @@ export function AuthGate({ client, onResetConfig, children }: AuthGateProps) {
 
     case 'claim-available':
       return (
-        <CentredCard appName={appName} title="Claim this household">
-          <p>No one has claimed this household yet.</p>
+        <CentredCard appName={appName} title="Claim this Household">
+          <p>No one has claimed this Household yet.</p>
           <Button
             onClick={async () => {
               const setIfCurrent = captureGuardedSetter()
@@ -104,7 +104,7 @@ export function AuthGate({ client, onResetConfig, children }: AuthGateProps) {
               setIfCurrent({ status: 'member', user: state.user })
             }}
           >
-            Claim household
+            Claim Household
           </Button>
         </CentredCard>
       )
@@ -113,7 +113,7 @@ export function AuthGate({ client, onResetConfig, children }: AuthGateProps) {
       return (
         <CentredCard appName={appName} title="Not a member">
           <p>Signed in as {state.user.email}.</p>
-          <p>You are not a member of this household.</p>
+          <p>Ask the Owner to invite {state.user.email}, then sign in again.</p>
           <SignOutButton app={client.app} />
           <ResetConfigRow onResetConfig={onResetConfig} />
         </CentredCard>
@@ -160,10 +160,12 @@ function SignOutButton({ app }: { app: FirebaseClient['app'] }) {
   )
 }
 
+const startOverTrigger: ResetTrigger = { label: 'Start over', accessibleName: "Start over: reset this device's Firebase configuration" }
+
 function ResetConfigRow({ onResetConfig }: Pick<ResetConfigButtonProps, 'onResetConfig'>) {
   return (
     <p>
-      Wrong Firebase configuration? <ResetConfigButton onResetConfig={onResetConfig} />
+      Set up for a different Household? <ResetConfigButton onResetConfig={onResetConfig} trigger={startOverTrigger} />
     </p>
   )
 }

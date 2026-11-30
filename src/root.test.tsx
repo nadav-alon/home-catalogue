@@ -35,6 +35,7 @@ const listenerCalls = vi.hoisted(() => {
 })
 const member: AuthUser = { uid: 'owner-uid', email: 'owner@example.com' } as unknown as AuthUser
 const onAuthChange = vi.fn()
+const START_OVER = "Start over: reset this device's Firebase configuration"
 const signOut = vi.fn()
 const householdExists = vi.fn()
 const isHouseholdMember = vi.fn()
@@ -138,10 +139,10 @@ function startAsNonMember() {
   isHouseholdMember.mockResolvedValue(false)
 }
 
-/** The pre-sign-in cards offer Reset; `cardHeading` is the card each test expects to be showing. */
+/** The pre-sign-in cards offer Start over; `cardHeading` is the card each test expects to be showing. */
 async function clickResetOn(cardHeading: string, confirmed: boolean) {
   await screen.findByRole('heading', { name: cardHeading })
-  fireEvent.click(screen.getByRole('button', { name: 'Reset Firebase configuration' }))
+  fireEvent.click(screen.getByRole('button', { name: START_OVER }))
   answerResetDialog(confirmed ? 'Reset' : 'Cancel')
 }
 
