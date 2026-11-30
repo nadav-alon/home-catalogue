@@ -618,6 +618,23 @@ describe('the Item dialog layout', () => {
     expect(await screen.findByText('An Item needs a name.')).toBeInTheDocument()
   })
 
+  it('opens with focus in Name', () => {
+    openAddDialog()
+
+    expect(document.activeElement).toBe(screen.getByLabelText('Name'))
+  })
+
+  it('moves focus to the first invalid field when Save fails validation', () => {
+    openAddDialog()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('Name'))
+
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(document.activeElement).toBe(within(screen.getByRole('dialog', { name: 'Add Item' })).getByLabelText('Category'))
+  })
+
   it('keeps the actions row outside the scrolling form body in its stylesheet', () => {
     const css = readFileSync('src/catalogue/ItemDialog.css', 'utf8')
 

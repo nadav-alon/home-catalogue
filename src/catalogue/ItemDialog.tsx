@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import { catalogue, core } from 'data-platform'
 import { isLiveReference, type ItemEdit, type ItemInput, type ItemRecord } from './items.ts'
@@ -76,6 +76,11 @@ type ItemFormErrors = Partial<Record<'name' | 'categoryId' | 'necessity', string
 
 function isErrorField(field: string): field is keyof ItemFormErrors {
   return field === 'name' || field === 'categoryId' || field === 'necessity'
+}
+
+/** The first field with an error, in form order. */
+function firstErrorField(errors: ItemFormErrors): keyof ItemFormErrors {
+  return errors.name !== undefined ? 'name' : errors.categoryId !== undefined ? 'categoryId' : 'necessity'
 }
 
 function parseItemFormValues(values: ItemFormValues): { input: ItemInput } | { errors: ItemFormErrors } {
@@ -170,6 +175,11 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
   const [opening] = useState(() => openingValues({ item, restoring, categories, shops, initialName, initialState }))
   const [values, setValues] = useState<ItemFormValues>(opening)
   const [errors, setErrors] = useState<ItemFormErrors>({})
+  const formRef = useRef<HTMLFormElement>(null)
+  // After the layout effects, by which time the enclosing dialog is showing and can take focus.
+  useEffect(() => {
+    focusField('name')
+  }, [])
   /** Every Tag id the Item carries, including those of deleted Tags, which have no chip but come back with their Tag. */
   const [tagIds, setTagIds] = useState<catalogue.TagId[]>(item?.tagIds ?? [])
   const [tagName, setTagName] = useState('')
@@ -289,11 +299,17 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
     void handleSetAisle()
   }
 
+  /** Moves focus to the form control named `field`. */
+  function focusField(field: keyof ItemFormErrors) {
+    formRef.current?.querySelector<HTMLElement>(`[name="${field}"]`)?.focus()
+  }
+
   async function handleSubmit(event: JSX.TargetedEvent<HTMLFormElement>) {
     event.preventDefault()
     const result = parseItemFormValues(values)
     if ('errors' in result) {
       setErrors(result.errors)
+      focusField(firstErrorField(result.errors))
       return
     }
     setErrors({})
@@ -331,16 +347,16 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
   const currentAisle = aisles.find((aisle) => aisle.id === aisleId)
 
   return (
-    <form id={ITEM_FORM_ID} class="item-form" onSubmit={handleSubmit}>
+    <form id={ITEM_FORM_ID} ref={formRef} class="item-form" onSubmit={handleSubmit}>
       <div class="item-form__body">
       {saveError !== null && <p role="alert">{saveError}</p>}
-      <TextField label="Name" error={errors.name} value={values.name} onInput={(event) => set('name', event.currentTarget.value)} />
+      <TextField name="name" label="Name" error={errors.name} value={values.name} onInput={(event) => set('name', event.currentTarget.value)} />
       <TextField
         label="Brand note"
         value={values.brandNote}
         onInput={(event) => set('brandNote', event.currentTarget.value)}
       />
-      <Select label="Category" error={errors.categoryId} value={categoryDraft === null ? values.categoryId : NEW_CATEGORY} onChange={handleCategoryChange}>
+      <Select name="categoryId" label="Category" error={errors.categoryId} value={categoryDraft === null ? values.categoryId : NEW_CATEGORY} onChange={handleCategoryChange}>
         <option value="">Choose a Category</option>
         {categories.map((category) => (
           <option key={category.id} value={category.id}>
@@ -385,7 +401,7 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
           </DialogActions>
         </div>
       )}
-      <Select label="Necessity" error={errors.necessity} value={values.necessity} onChange={(event) => set('necessity', event.currentTarget.value)}>
+      <Select name="necessity" label="Necessity" error={errors.necessity} value={values.necessity} onChange={(event) => set('necessity', event.currentTarget.value)}>
         <option value="">Choose a Necessity</option>
         {catalogue.necessitySchema.options.map((necessity) => (
           <option key={necessity} value={necessity}>
