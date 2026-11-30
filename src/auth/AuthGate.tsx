@@ -113,7 +113,7 @@ export function AuthGate({ client, onResetConfig, children }: AuthGateProps) {
       return (
         <CentredCard appName={appName} title="Not a member">
           <p>Signed in as {state.user.email}.</p>
-          <p>You are not a member of this household.</p>
+          <p>Ask the Owner to invite {state.user.email}, then sign in again.</p>
           <SignOutButton app={client.app} />
           <ResetConfigRow onResetConfig={onResetConfig} />
         </CentredCard>

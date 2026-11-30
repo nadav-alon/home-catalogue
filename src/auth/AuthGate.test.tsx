@@ -232,8 +232,8 @@ describe('AuthGate', () => {
       </AuthGate>,
     )
 
-    expect(await screen.findByText('You are not a member of this household.')).toBeInTheDocument()
-    expect(screen.getByText('owner@example.com', { exact: false })).toBeInTheDocument()
+    expect(await screen.findByText('Ask the Owner to invite owner@example.com, then sign in again.')).toBeInTheDocument()
+    expect(screen.getByText('Signed in as owner@example.com.')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(signOut).toHaveBeenCalledWith('fake-app')
@@ -281,7 +281,7 @@ describe('AuthGate', () => {
       </AuthGate>,
     )
 
-    expect(await screen.findByText('You are not a member of this household.')).toBeInTheDocument()
+    expect(await screen.findByText('Ask the Owner to invite owner@example.com, then sign in again.')).toBeInTheDocument()
     expect(screen.queryByText("Couldn't reach your Household")).not.toBeInTheDocument()
   })
 
@@ -430,7 +430,7 @@ describe('AuthGate', () => {
     await settle(() => firstLookup.resolve(true))
 
     expect(screen.getByText('App content')).toBeInTheDocument()
-    expect(screen.queryByText('You are not a member of this household.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Ask the Owner to invite guest@example.com, then sign in again.')).not.toBeInTheDocument()
   })
 
   it('keeps the Sign in card when a lookup started by Retry settles after auth reports signed out', async () => {
@@ -507,10 +507,10 @@ describe('AuthGate', () => {
     reportAuth(user)
     fireEvent.click(await screen.findByRole('button', { name: 'Claim household' }))
     reportAuth(secondUser)
-    expect(await screen.findByText('You are not a member of this household.')).toBeInTheDocument()
+    expect(await screen.findByText('Ask the Owner to invite guest@example.com, then sign in again.')).toBeInTheDocument()
     await settle(() => claim.resolve())
 
-    expect(screen.getByText('You are not a member of this household.')).toBeInTheDocument()
+    expect(screen.getByText('Ask the Owner to invite guest@example.com, then sign in again.')).toBeInTheDocument()
     expect(screen.queryByText('App content')).not.toBeInTheDocument()
   })
 
