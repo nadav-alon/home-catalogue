@@ -1,0 +1,28 @@
+.suggest-field {
+  position: relative;
+}
+
+/* Sits over the field container's trailing edge, centred on its 56px height whatever error text is under it. */
+.suggest-field__trailing {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: var(--md-sys-spacing-1);
+  height: 3.5rem;
+  display: flex;
+  align-items: center;
+}
+
+.suggest-field .ui-field__control {
+  padding-inline-end: calc(var(--md-sys-spacing-4) + 3rem);
+}
+
+.suggest-field__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggest-field__option {
+  padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4);
+  cursor: pointer;
+}

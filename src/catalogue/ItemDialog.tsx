@@ -12,7 +12,9 @@ import { Chip } from 'household-ui/ui/Chip.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { Select } from 'household-ui/ui/Select.tsx'
+import { SuggestField } from './SuggestField.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
+import AddIcon from '~icons/material-symbols/add'
 import CloseIcon from '~icons/material-symbols/close'
 import './ItemDialog.css'
 
@@ -257,6 +259,13 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
     }
   }
 
+  /** Attaches the Tag `id` and empties the Tags field. */
+  function attachTag(id: catalogue.TagId) {
+    setTagIds((current) => (current.includes(id) ? current : [...current, id]))
+    setTagName('')
+    setTagError(null)
+  }
+
   /** Attaches the live Tag named `tagName`, ignoring case and surrounding spaces, creating it when there is none. */
   async function handleAddTag() {
     const name = tagName.trim()
@@ -264,8 +273,7 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
     setTagError(null)
     try {
       const id = findTagByName(tags, name)?.id ?? (await onCreateTag(name))
-      setTagIds((current) => (current.includes(id) ? current : [...current, id]))
-      setTagName('')
+      attachTag(id)
     } catch (err) {
       setTagError(err instanceof Error ? err.message : 'Could not add Tag')
     }
@@ -344,6 +352,8 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
   }, [hasUnsavedEdits, onUnsavedEditsChange])
 
   const attachedTags = tags.filter((tag) => tagIds.includes(tag.id))
+  const tagQuery = tagName.trim().toLowerCase()
+  const tagSuggestions = tagQuery === '' ? [] : tags.filter((tag) => !tagIds.includes(tag.id) && tag.name.toLowerCase().includes(tagQuery))
   const currentAisle = aisles.find((aisle) => aisle.id === aisleId)
 
   return (
@@ -430,19 +440,19 @@ function ItemForm({ item, restoring, initialName, initialState, barcode, categor
             </option>
           ))}
         </Select>
-        <TextField
+        <SuggestField
           label="Tags"
           error={tagError ?? undefined}
           value={tagName}
-          onInput={(event) => {
-            setTagName(event.currentTarget.value)
+          onInput={(value) => {
+            setTagName(value)
             setTagError(null)
           }}
           onKeyDown={handleTagKeyDown}
+          suggestions={tagSuggestions}
+          onChoose={(tag) => attachTag(tag.id)}
+          trailing={<IconButton symbol={AddIcon} label="Add Tag" disabled={tagName.trim() === ''} onClick={handleAddTag} />}
         />
-        <Button variant="text" onClick={handleAddTag}>
-          Add Tag
-        </Button>
         {attachedTags.length > 0 && (
           <div class="item-form__chips">
             {attachedTags.map((tag) => (

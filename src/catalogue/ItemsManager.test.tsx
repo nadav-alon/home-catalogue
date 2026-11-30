@@ -2742,6 +2742,44 @@ describe('Tags in the Item dialog', () => {
     expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ tagIds: [sweet.id] }), expect.anything())
   })
 
+  it('has no full-width Add Tag button, only the inline one, disabled while the field is empty', () => {
+    renderWithTags([sweet])
+    openEdit()
+
+    expect(screen.getAllByRole('button', { name: 'Add Tag' })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Add Tag' })).toBeDisabled()
+    fireEvent.input(screen.getByLabelText('Tags'), { target: { value: 's' } })
+    expect(screen.getByRole('button', { name: 'Add Tag' })).toBeEnabled()
+  })
+
+  it('suggests existing Tags containing the text and attaches a chosen one without creating a Tag', async () => {
+    const organic: TagRecord = { id: catalogue.tagId('organic'), name: 'Organic' }
+    renderWithTags([sweet, organic])
+    openEdit()
+
+    fireEvent.input(screen.getByLabelText('Tags'), { target: { value: 'org' } })
+    expect(screen.queryByRole('option', { name: 'sweet' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('option', { name: 'Organic' }))
+
+    expect(await screen.findByRole('button', { name: 'Remove Tag Organic' })).toBeInTheDocument()
+    expect(createTag).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Tags')).toHaveValue('')
+    save()
+    expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ tagIds: [organic.id] }), expect.anything())
+  })
+
+  it('attaches the existing Tag on Enter for a name with a trailing space and other case', async () => {
+    const organic: TagRecord = { id: catalogue.tagId('organic'), name: 'Organic' }
+    renderWithTags([organic])
+    openEdit()
+
+    fireEvent.input(screen.getByLabelText('Tags'), { target: { value: 'organic ' } })
+    fireEvent.keyDown(screen.getByLabelText('Tags'), { key: 'Enter' })
+
+    expect(await screen.findByRole('button', { name: 'Remove Tag Organic' })).toBeInTheDocument()
+    expect(createTag).not.toHaveBeenCalled()
+  })
+
   it('confirms a name with Enter without saving the Item', async () => {
     renderWithTags([sweet])
     openEdit()
