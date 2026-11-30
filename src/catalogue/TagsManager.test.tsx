@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue } from 'data-platform'
 import { BLANK_TAG_NAME_MESSAGE, TagsManager } from './TagsManager.tsx'
@@ -33,16 +33,9 @@ const savoury: TagRecord = { id: catalogue.tagId('savoury-id'), name: 'Savoury' 
 
 afterEach(resetHash)
 
-// Closing over unsaved edits asks; tests agree to discard unless they refuse.
-let confirmSpy: MockInstance<typeof window.confirm>
-
-afterEach(() => {
-  cleanup()
-  confirmSpy.mockRestore()
-})
+afterEach(cleanup)
 
 beforeEach(() => {
-  confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
   stubModalDialog()
   createTag.mockReset().mockResolvedValue('new-id')
   renameTag.mockReset().mockResolvedValue(undefined)
@@ -125,18 +118,20 @@ describe('TagsManager', () => {
     })
 
     it('asks before closing over a typed name, and closes without asking when blank', () => {
-      confirmSpy.mockReturnValue(false)
       renderWith([sweet])
       fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-      expect(confirmSpy).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(screen.queryByText('Discard changes?')).toBeNull()
       expect(screen.queryByRole('dialog')).toBeNull()
 
       fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
       fireEvent.input(screen.getByLabelText('New Tag name'), { target: { value: 'Organic' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-      expect(confirmSpy).toHaveBeenCalledOnce()
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      expect(screen.queryByText('Discard changes?')).toBeNull()
+      expect(screen.getByRole('dialog', { name: 'Add Tag' })).toBeInTheDocument()
+      expect(screen.getByLabelText('New Tag name')).toHaveValue('Organic')
     })
   })
 
@@ -204,46 +199,46 @@ describe('TagsManager', () => {
   })
 
   describe('closing the Edit dialog', () => {
-    it('asks before the Close button discards an edited name, and stays open when declined', () => {
-      confirmSpy.mockReturnValue(false)
+    it('asks before Cancel discards an edited name, and stays open when Keep editing is chosen', () => {
       renderWith([sweet])
       fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
       fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: 'Sugary' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-      expect(confirmSpy).toHaveBeenCalledOnce()
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      expect(screen.getByRole('dialog', { name: 'Edit Tag' })).toBeInTheDocument()
       expect(screen.getByLabelText('Tag name')).toHaveValue('Sugary')
     })
 
     it('closes without asking when the name is unchanged', () => {
       renderWith([sweet])
       fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-      expect(confirmSpy).not.toHaveBeenCalled()
+      expect(screen.queryByText('Discard changes?')).toBeNull()
       expect(screen.queryByRole('dialog')).toBeNull()
     })
 
-    it('discards an edited name at once from Cancel', () => {
+    it('discards an edited name from Cancel once Discard is chosen', () => {
       renderWith([sweet])
       fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
       fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: 'Sugary' } })
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
 
-      expect(confirmSpy).not.toHaveBeenCalled()
       expect(screen.queryByRole('dialog')).toBeNull()
     })
 
-    it('asks on Escape over an edit, and stays open when declined', () => {
-      confirmSpy.mockReturnValue(false)
+    it('asks on Escape over an edit, and stays open when Keep editing is chosen', () => {
       renderWith([sweet])
       fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
       fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: 'Sugary' } })
       fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
 
-      expect(confirmSpy).toHaveBeenCalledOnce()
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      expect(screen.getByText('Discard changes?')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      expect(screen.getByRole('dialog', { name: 'Edit Tag' })).toBeInTheDocument()
     })
 
     it('saves an edit without asking', async () => {
@@ -253,7 +248,7 @@ describe('TagsManager', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-      expect(confirmSpy).not.toHaveBeenCalled()
+      expect(screen.queryByText('Discard changes?')).toBeNull()
     })
 
     it('deletes over an edit without asking', async () => {
@@ -263,7 +258,7 @@ describe('TagsManager', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-      expect(confirmSpy).not.toHaveBeenCalled()
+      expect(screen.queryByText('Discard changes?')).toBeNull()
     })
   })
 
