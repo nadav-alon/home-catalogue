@@ -567,7 +567,7 @@ describe('MembersScreen stylesheet', () => {
     expect(declaration(css, '.members-invite-form', 'gap')).toBe('var(--md-sys-spacing-4)')
   })
 
-  it('stretches the invite field to the column while the Invite button keeps its width', () => {
+  it('stretches the invite field to the column', () => {
     expect(declaration(css, '.members-invite-form .ui-field', 'align-self')).toBe('stretch')
   })
 

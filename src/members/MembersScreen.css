@@ -17,10 +17,21 @@
   margin-block-end: var(--md-sys-spacing-6);
 }
 
+/* The field fills the form's column, which the shell already caps, while the Invite button keeps its own width. */
+.members-invite-form .ui-field {
+  align-self: stretch;
+}
+
 /* A long address breaks anywhere rather than running under the row's trailing buttons. */
 .members-invites .ui-list-row__headline {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* Share and Revoke keep the 8dp minimum between adjacent targets. */
+.members-invites .ui-list-row__trailing {
+  display: flex;
+  gap: var(--md-sys-spacing-2);
 }
 
 /* On the phone the buttons keep beside the address while it fits, and wrap onto their own line under it when it does not. */
@@ -33,15 +44,4 @@
     flex: 1 0 auto;
     max-width: 100%;
   }
-}
-
-/* The field fills the form's column, which the shell already caps, while the Invite button keeps its own width. */
-.members-invite-form .ui-field {
-  align-self: stretch;
-}
-
-/* Share and Revoke keep the 8dp minimum between adjacent targets. */
-.members-invites .ui-list-row__trailing {
-  display: flex;
-  gap: var(--md-sys-spacing-2);
 }
