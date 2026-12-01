@@ -209,6 +209,11 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
         <>
           <div ref={listRef}>
             <p class="aisle-order-support">Changes save as you go.</p>
+            {placedRows.length > 0 && (
+              <SectionHeading level={3} subhead>
+                In order
+              </SectionHeading>
+            )}
             {orderList(placedRows, 0)}
             {unplacedRows.length > 0 && (
               <div {...dropHandlers((from) => placeAisle(arranged, from))}>

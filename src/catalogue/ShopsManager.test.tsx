@@ -704,6 +704,18 @@ describe('ShopsManager aisle order', () => {
     expect(dialog.getByText('Changes save as you go.')).toBeInTheDocument()
   })
 
+  it('heads the placed list "In order" whenever it has an Aisle', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id] }, [dairy])
+
+    expect(dialog.getByRole('heading', { name: 'In order' })).toBeInTheDocument()
+  })
+
+  it('has no "In order" heading when no Aisle is placed', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [] }, [bakery])
+
+    expect(dialog.queryByRole('heading', { name: 'In order' })).toBeNull()
+  })
+
   it('saves the whole order when a row is dragged onto another', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [bakery, dairy, produce])
 
