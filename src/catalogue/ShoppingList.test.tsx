@@ -1299,6 +1299,7 @@ describe('ShoppingList Recipe chips', () => {
     expect(css).toMatch(new RegExp(String.raw`${scoped} > \.ui-list-row__trailing\s*{[^}]*display: contents`))
     expect(css).toMatch(new RegExp(String.raw`${scoped} \.shopping-list__recipe-chips\s*{[^}]*grid-column: 2`))
     expect(css).toMatch(new RegExp(String.raw`${scoped} > \.ui-list-row__leading\s*{[^}]*grid-column: 1`))
+    expect(css).not.toMatch(/^\s*\.ui-list-row__trailing[^{]*{[^}]*display: contents/m)
   })
 
   it('shows no chip on a row no Wanted Recipe needs, and keeps its place in the group', () => {

@@ -40,7 +40,7 @@
   text-align: center;
 }
 
-/* On the phone a row with chips lays the name over its chips in one column beside the leading checkbox, centred over both. Every rule is scoped to a Shopping list row that has chips, so a row without chips keeps ListRow's own layout untouched. */
+/* On the phone a row with chips lays the name over its chips in one column, with the leading checkbox centred against both lines. Every rule is scoped to a Shopping list row that has chips, so a row without chips keeps ListRow's own layout untouched. */
 @media (max-width: 599.98px) {
   .ui-list-row:has(.shopping-list__recipe-chips) {
     display: grid;

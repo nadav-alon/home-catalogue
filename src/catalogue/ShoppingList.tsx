@@ -24,7 +24,7 @@ import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Icon } from 'household-ui/ui/Icon.tsx'
 import CheckIcon from '~icons/material-symbols/check'
-import TrendingDownIcon from '~icons/material-symbols/trending-down'
+import { STATE_ICONS } from './stateIcons.ts'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { narrowedToRecipe, recipesOnList, shoppingListGroups } from './shoppingListGroups.ts'
 import { navigate, setRecipeFilter, useRecipeFilter } from '../ui/useRoute.ts'
@@ -302,11 +302,11 @@ interface ShoppingListRowProps {
 
 function ShoppingListRow({ item, neededBy, onTick }: ShoppingListRowProps) {
   const runningLow = item.state === 'running low'
+  const flag = runningLow ? { supporting: 'Running low', supportingIcon: STATE_ICONS['running low'] } : {}
   return (
     <ListRow
       headline={item.name}
-      supporting={runningLow ? 'Running low' : undefined}
-      supportingIcon={runningLow ? TrendingDownIcon : undefined}
+      {...flag}
       onActivate={onTick}
       leading={<TickCheckbox name={item.name} onTick={onTick} />}
       trailing={<RecipeChips recipes={neededBy} />}
@@ -319,7 +319,7 @@ function ShoppingListRecipeRow({ row, onTick }: { row: RecipeRow; onTick: () => 
   return <ListRow headline={row.name} onActivate={onTick} leading={<TickCheckbox name={row.name} onTick={onTick} />} trailing={<RecipeChips recipes={[row.recipe]} />} />
 }
 
-/** The tick checkbox leading a row. It sits outside the row's text button, so it ticks on its own and the row's chips stay separate buttons. */
+/** The tick checkbox leading a row. It sits outside the row's text button, so it ticks on its own. */
 function TickCheckbox({ name, onTick }: { name: string; onTick: () => void }) {
   return <Checkbox checked={false} aria-label={name} onChange={onTick} />
 }
