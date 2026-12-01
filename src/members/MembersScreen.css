@@ -34,3 +34,8 @@
     max-width: 100%;
   }
 }
+
+/* The field fills the form's column, which the shell already caps, while the Invite button keeps its own width. */
+.members-invite-form .ui-field {
+  align-self: stretch;
+}
