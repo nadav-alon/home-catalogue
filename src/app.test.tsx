@@ -15,7 +15,7 @@ import { stubModalDialog } from './testing/dialog.ts'
 import { announceNewBuild, stubServiceWorker, unstubServiceWorker } from './testing/pwa.ts'
 import { resetUpdateWatch } from 'household-ui/ui/updates.ts'
 import { registerUpdates } from './registerUpdates.ts'
-import { declaration } from './testing/css.ts'
+import { declaration, tokenValue } from './testing/css.ts'
 
 const email = core.email('owner@example.com')
 
@@ -108,6 +108,7 @@ afterEach(() => {
   resetSnackbar()
   resetHash()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 async function goTo(hash: string) {
@@ -159,6 +160,20 @@ describe('App', () => {
     expect(notice?.nextElementSibling).toBe(strip)
     expect(notice).toHaveClass('ui-alert-banner')
     expect(declaration('src/app.css', '.app-content main .ui-alert-banner + .offline-strip:not(:empty)', 'margin-block-start')).toBe('var(--md-sys-spacing-2)')
+    expect(tokenValue('--md-sys-spacing-2')).toBe('0.5rem')
+  })
+
+  it('leaves a lone update notice where it is: the empty offline strip beside it does not take the 8dp rule', () => {
+    stubServiceWorker()
+    registerUpdates()
+    render(<AppOnLiveCatalogue />)
+
+    act(() => announceNewBuild())
+
+    const notice = within(screen.getByRole('main')).getByText('A new version is available.').closest('[role="alert"]')
+    expect(notice?.nextElementSibling).toHaveClass('offline-strip')
+    expect(notice?.nextElementSibling).toBeEmptyDOMElement()
+    expect(notice?.nextElementSibling?.matches('.ui-alert-banner + .offline-strip:not(:empty)')).toBe(false)
   })
 
   it('puts Calendar Export in the top app bar on the Shopping list screen', () => {
