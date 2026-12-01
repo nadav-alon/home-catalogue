@@ -18,3 +18,8 @@
     padding-left: var(--shell-rail-width);
   }
 }
+
+/* The update notice and the offline strip, when both show, stand 8dp apart; either alone keeps its place. */
+.app-content main .ui-alert-banner + .offline-strip:not(:empty) {
+  margin-block-start: var(--md-sys-spacing-2);
+}

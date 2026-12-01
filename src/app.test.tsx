@@ -15,6 +15,7 @@ import { stubModalDialog } from './testing/dialog.ts'
 import { announceNewBuild, stubServiceWorker, unstubServiceWorker } from './testing/pwa.ts'
 import { resetUpdateWatch } from 'household-ui/ui/updates.ts'
 import { registerUpdates } from './registerUpdates.ts'
+import { declaration } from './testing/css.ts'
 
 const email = core.email('owner@example.com')
 
@@ -143,6 +144,21 @@ describe('App', () => {
     act(() => announceNewBuild())
 
     expect(within(screen.getByRole('main')).getByText('A new version is available.')).toBeInTheDocument()
+  })
+
+  it('stands the update notice 8dp above the offline strip when both show', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    stubServiceWorker()
+    registerUpdates()
+    render(<AppOnLiveCatalogue />)
+
+    act(() => announceNewBuild())
+
+    const notice = within(screen.getByRole('main')).getByText('A new version is available.').closest('[role="alert"]')
+    const strip = screen.getByText(/^Offline\./).closest('.offline-strip')
+    expect(notice?.nextElementSibling).toBe(strip)
+    expect(notice).toHaveClass('ui-alert-banner')
+    expect(declaration('src/app.css', '.app-content main .ui-alert-banner + .offline-strip:not(:empty)', 'margin-block-start')).toBe('var(--md-sys-spacing-2)')
   })
 
   it('puts Calendar Export in the top app bar on the Shopping list screen', () => {
