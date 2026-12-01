@@ -716,6 +716,18 @@ describe('ShopsManager aisle order', () => {
     expect(dialog.queryByRole('heading', { name: 'In order' })).toBeNull()
   })
 
+  it('says how to place an Aisle while one is unplaced', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [] }, [bakery])
+
+    expect(dialog.getByText('Move an aisle up to place it')).toBeInTheDocument()
+  })
+
+  it('does not say how to place an Aisle when none is unplaced', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id] }, [dairy])
+
+    expect(dialog.queryByText('Move an aisle up to place it')).toBeNull()
+  })
+
   it('saves the whole order when a row is dragged onto another', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [bakery, dairy, produce])
 
