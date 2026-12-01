@@ -469,6 +469,12 @@ interface ItemGroupProps {
   onOpen: (item: ItemRecord) => void
 }
 
+/** An Item row's supporting line: its State first, then brand note, Necessity and Aisle name where present. */
+function itemSupporting(item: ItemRecord, aisles: readonly AisleRecord[]): string {
+  const aisleName = aisles.find((aisle) => aisle.id === item.aisleId)?.name
+  return [item.state, item.brandNote, item.necessity, aisleName].filter((part) => part !== undefined).join(' · ')
+}
+
 /** The heading of a collapsed group, followed by how many of its Items are running low or out; unchanged when none are. */
 function collapsedHeading(heading: string, items: ItemRecord[]): string {
   const counts = (['running low', 'out'] as const).map((state) => ({
@@ -501,7 +507,7 @@ function ItemGroup({ heading, collapsed, toggleDisabled, onToggle, items, aisles
             <ListRow
               key={item.id}
               headline={item.name}
-              supporting={[item.state, item.brandNote, item.necessity, aisles.find((aisle) => aisle.id === item.aisleId)?.name].filter((part) => part !== undefined).join(' · ')}
+              supporting={itemSupporting(item, aisles)}
               onActivate={() => onOpen(item)}
               trailing={
                 <SegmentedButton
