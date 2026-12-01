@@ -414,7 +414,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
       )}
       <RestoreDeletedItemOffer {...scanFlow.offer} />
       <UnknownBarcodeChooser {...scanFlow.chooser} />
-      <Fab symbol={AddIcon} label="Add Item" onClick={() => openDialog(undefined)} />
+      <Fab extended symbol={AddIcon} label="Add Item" onClick={() => openDialog(undefined)} />
       <ItemDialog
         open={dialog !== null}
         item={editedItem}
