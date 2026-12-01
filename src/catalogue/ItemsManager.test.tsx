@@ -458,7 +458,7 @@ describe('adding an Item', () => {
     fireEvent.input(screen.getByLabelText('Brand note'), { target: { value: 'the waterproof ones' } })
     choose(dialogField('Category'), medicine.id)
     choose(screen.getByLabelText('Necessity'), 'essential')
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(createItem).toHaveBeenCalledWith(fakeDb, {
       name: 'Bandages',
@@ -488,7 +488,7 @@ describe('adding an Item', () => {
     choose(dialogField('Category'), medicine.id)
     choose(screen.getByLabelText('Necessity'), 'essential')
     choose(screen.getByLabelText('State'), 'out')
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(createItem).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ name: 'Bandages', state: 'out' }))
   })
@@ -500,7 +500,7 @@ describe('adding an Item', () => {
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Bandages' } })
     choose(dialogField('Category'), medicine.id)
     choose(screen.getByLabelText('Necessity'), 'essential')
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
@@ -513,7 +513,7 @@ describe('adding an Item', () => {
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Bandages' } })
     choose(dialogField('Category'), medicine.id)
     choose(screen.getByLabelText('Necessity'), 'essential')
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the database')
     expect(screen.getByRole('dialog', { name: 'Add Item' })).toBeInTheDocument()
@@ -530,7 +530,7 @@ describe('adding an Item', () => {
     choose(dialogField('Category'), medicine.id)
     choose(screen.getByLabelText('Necessity'), 'essential')
     choose(screen.getByLabelText('Shop override'), grocery.id)
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(createItem).toHaveBeenCalledWith(fakeDb, {
       name: 'Bandages',
@@ -549,7 +549,7 @@ describe('adding an Item', () => {
 
     choose(dialogField('Category'), medicine.id)
     choose(screen.getByLabelText('Necessity'), 'essential')
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('An Item needs a name.')
     expect(createItem).not.toHaveBeenCalled()
@@ -559,7 +559,7 @@ describe('adding an Item', () => {
     renderWith([], [medicine], [pharmacy])
     openDialog()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(screen.getByLabelText('Name')).toBeInvalid()
     expect(dialogField('Category')).toBeInvalid()
@@ -572,7 +572,7 @@ describe('adding an Item', () => {
     renderWith([], [medicine], [pharmacy])
     openDialog()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('An Item needs a name.')
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Bandages' } })
 
@@ -586,7 +586,7 @@ describe('adding an Item', () => {
 
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Bandages' } })
     choose(screen.getByLabelText('Necessity'), 'essential')
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(dialogField('Category')).toHaveAccessibleDescription('Choose a Category.')
     expect(createItem).not.toHaveBeenCalled()
@@ -596,7 +596,7 @@ describe('adding an Item', () => {
     renderWith([], [medicine], [pharmacy])
     openDialog()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     expect(dialogField('Category')).toHaveAccessibleDescription('Choose a Category.')
     choose(dialogField('Category'), medicine.id)
 
@@ -608,7 +608,7 @@ describe('adding an Item', () => {
     renderWith([], [medicine], [pharmacy])
     openDialog()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     expect(screen.getByLabelText('Necessity')).toHaveAccessibleDescription('Choose a Necessity.')
     choose(screen.getByLabelText('Necessity'), 'essential')
 
@@ -622,7 +622,7 @@ describe('adding an Item', () => {
 
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Bandages' } })
     choose(dialogField('Category'), medicine.id)
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(screen.getByLabelText('Necessity')).toHaveAccessibleDescription('Choose a Necessity.')
     expect(createItem).not.toHaveBeenCalled()
@@ -688,11 +688,11 @@ describe('the Item dialog layout', () => {
 
   it('moves focus to the first invalid field when Save fails validation', () => {
     openAddDialog()
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     expect(document.activeElement).toBe(screen.getByLabelText('Name'))
 
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(document.activeElement).toBe(within(screen.getByRole('dialog', { name: 'Add Item' })).getByLabelText('Category'))
   })
@@ -1455,7 +1455,7 @@ describe('adding a Category from the Item dialog', () => {
     choose(screen.getByLabelText('Default Shop'), pharmacy.id)
     fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     expect(dialogField('Category')).toHaveAccessibleDescription('Choose a Category.')
     act(() => publishCategories([medicine, created]))
     resolveCreate(created.id)
@@ -1625,7 +1625,7 @@ describe('an add-Item hand-off', () => {
     createItem.mockResolvedValue(newId)
     choose(dialogField('Category'), medicine.id)
     choose(screen.getByLabelText('Necessity'), 'essential')
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     await waitFor(() => expect(createItem).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ name: 'Flour', state: 'enough' })))
   })
@@ -1661,7 +1661,7 @@ describe('an add-Item hand-off', () => {
     renderHandoff()
     choose(dialogField('Category'), medicine.id)
     choose(screen.getByLabelText('Necessity'), 'essential')
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     await waitFor(() => expect(createItem).toHaveBeenCalled())
     expect(leaveTo).not.toHaveBeenCalled()
@@ -2195,7 +2195,7 @@ describe('a scanned barcode', () => {
       fireEvent.input(within(dialog).getByLabelText('Name'), { target: { value: 'Dish soap' } })
       choose(within(dialog).getByLabelText('Category'), medicine.id)
       choose(within(dialog).getByLabelText('Necessity'), 'essential')
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
 
       await waitFor(() =>
         expect(createItem).toHaveBeenCalledWith(
@@ -2237,7 +2237,7 @@ describe('a scanned barcode', () => {
     const addDialog = await screen.findByRole('dialog', { name: 'Add Item' })
     const addConfirm = within(addDialog).getByRole('button', { name: 'Cancel' }).parentElement
     expect(addConfirm?.parentElement).toHaveClass('ui-dialog-actions')
-    expect(within(addDialog).getByRole('button', { name: 'Save' }).parentElement).toBe(addConfirm)
+    expect(within(addDialog).getByRole('button', { name: 'Add' }).parentElement).toBe(addConfirm)
     fireEvent.click(within(addDialog).getByRole('button', { name: 'Cancel' }))
 
     fireEvent.click(screen.getByRole('button', { name: /^Bandages/ }))
@@ -2301,7 +2301,7 @@ describe('a scanned barcode', () => {
     fireEvent.input(within(dialog).getByLabelText('Name'), { target: { value: 'Dish soap' } })
     choose(within(dialog).getByLabelText('Category'), medicine.id)
     choose(within(dialog).getByLabelText('Necessity'), 'essential')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
 
     await waitFor(() =>
       expect(createItem).toHaveBeenCalledWith(
@@ -2323,7 +2323,7 @@ describe('a scanned barcode', () => {
     choose(within(dialog).getByLabelText('Category'), medicine.id)
     choose(within(dialog).getByLabelText('Necessity'), 'essential')
     choose(within(dialog).getByLabelText('State'), 'out')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
 
     await waitFor(() =>
       expect(createItem).toHaveBeenCalledWith(
@@ -2344,7 +2344,7 @@ describe('a scanned barcode', () => {
     choose(within(dialog).getByLabelText('Category'), medicine.id)
     choose(within(dialog).getByLabelText('Necessity'), 'essential')
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
 
     await waitFor(() => expect(window.location.hash).toBe('#/items?item=dish-soap'))
   })
@@ -2364,7 +2364,7 @@ describe('a scanned barcode', () => {
     const { order, stop } = recordHistoryOrder()
 
     try {
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
       await waitFor(() => expect(order).toContain('#/items?item=dish-soap'))
     } finally {
       stop()
@@ -2382,7 +2382,7 @@ describe('a scanned barcode', () => {
     choose(within(dialog).getByLabelText('Category'), medicine.id)
     choose(within(dialog).getByLabelText('Necessity'), 'essential')
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
 
     await waitFor(() => expect(createItem).toHaveBeenCalled())
     await waitFor(() => expect(dialog).not.toHaveAttribute('open'))
@@ -2416,7 +2416,7 @@ describe('a scanned barcode', () => {
     fireEvent.input(within(dialog).getByLabelText('Name'), { target: { value: 'Tape' } })
     choose(within(dialog).getByLabelText('Category'), medicine.id)
     choose(within(dialog).getByLabelText('Necessity'), 'essential')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
 
     await waitFor(() => expect(createItem).toHaveBeenCalled())
     expect(createItem.mock.calls[0]![1].barcode).toBeUndefined()
@@ -2959,7 +2959,7 @@ describe('Tags in the Item dialog', () => {
 
     addTag('sweet')
     await screen.findByRole('button', { name: 'Remove Tag sweet' })
-    save()
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(createItem).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ tagIds: [sweet.id] }))
   })

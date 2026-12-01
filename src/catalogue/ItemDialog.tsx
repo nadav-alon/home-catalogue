@@ -548,7 +548,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
         <Button variant="text" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit">Save</Button>
+        <Button type="submit">{item ? "Save" : "Add"}</Button>
       </DialogActions>
     </form>
   )

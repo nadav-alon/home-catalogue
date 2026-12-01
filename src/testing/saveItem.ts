@@ -17,5 +17,5 @@ export function saveNewItem(
   createItem.mockResolvedValue(id);
   choose(dialogField("Category"), categoryId);
   choose(screen.getByLabelText("Necessity"), "essential");
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
 }
