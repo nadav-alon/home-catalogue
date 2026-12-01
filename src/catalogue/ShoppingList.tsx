@@ -63,6 +63,8 @@ export function ShoppingList({ db }: ShoppingListProps) {
   const [itemToRestore, setItemToRestore] = useState<ItemRecord>()
   /** The Barcode a new Item carries from the start, while the Item dialog is open. */
   const [newItemBarcode, setNewItemBarcode] = useState<CarriedBarcode>()
+  /** What the last scan attached, shown beside the Undo snackbar that names only the State change; cleared by the next scan. */
+  const [attachNotice, setAttachNotice] = useState<string>()
 
   async function handleSetState(item: ItemRecord, state: core.State) {
     try {
@@ -73,10 +75,10 @@ export function ShoppingList({ db }: ShoppingListProps) {
     }
   }
 
-  function handleTick(item: ItemRecord, text = `Marked ${item.name} enough`) {
+  function handleTick(item: ItemRecord) {
     void handleSetState(item, 'enough')
     showSnackbar({
-      text,
+      text: `Marked ${item.name} enough`,
       action: { label: 'Undo', onAction: () => void handleSetState(item, item.state) },
     })
   }
@@ -113,10 +115,13 @@ export function ShoppingList({ db }: ShoppingListProps) {
     },
     onRestored: (item) => showSnackbar({ text: `Restored ${item.name}` }),
     onRestoreNeedsEdit: setItemToRestore,
-    // Attaching sets the picked Item `enough` with Undo, unless it already is; Undo reverts the State, not the attach.
+    // Attaching sets the picked Item `enough` with Undo, unless it already is. Undo reverts the State, not the attach, so the
+    // snackbar names only the State and the attach is acknowledged apart from it.
     onAttached: (item, moved) => {
-      if (item.state === 'enough') showSnackbar({ text: `${moved ? 'Moved' : 'Added'} barcode to ${item.name}` })
-      else handleTick(item, `Added barcode to ${item.name} and marked it enough`)
+      const attached = `${moved ? 'Moved' : 'Added'} barcode to ${item.name}`
+      if (item.state === 'enough') return showSnackbar({ text: attached })
+      setAttachNotice(attached)
+      handleTick(item)
     },
     onNewItem: setNewItemBarcode,
   })
@@ -156,7 +161,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
           <a href={hashOf(SETTINGS_SHOPS)}>Add a Store and order its aisles in Settings → Shops</a>
         </p>
       )}
-      <ScanEntry onScan={scanFlow.scan} />
+      <ScanEntry onScan={(barcode) => { setAttachNotice(undefined); scanFlow.scan(barcode) }} />
       <RecipeFilter recipes={recipesOnList(allGroups, recipes ?? [], recipesByItem, selectedRecipe?.id)} selectedId={selectedRecipe?.id} onChange={setRecipeFilter} />
       <AlertBanner items={items ?? []} />
       {/* Export ignores the Recipe filter. */}
@@ -164,6 +169,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
       {failedListenerError !== null && <p role="alert">{failedListenerError.message}</p>}
       {error !== null && <p role="alert">{error}</p>}
       {scanFlow.waiting && <p role="status">Items are still loading, scan again in a moment</p>}
+      {attachNotice !== undefined && <p role="status">{attachNotice}</p>}
       {items !== null && recipes !== null && groups.length === 0 &&
         (selectedRecipe !== undefined ? (
           <div class="shopping-list__empty">

@@ -683,6 +683,21 @@ describe('a scanned barcode', () => {
     expect(setItemState).toHaveBeenCalledWith(fakeDb, unscanned, 'out')
   })
 
+  it('names only the State in the Undo snackbar, and acknowledges the attach apart from it', async () => {
+    render(<SnackbarHost />)
+    const unscanned: ItemRecord = { ...bandages, barcodes: undefined }
+    renderWith([unscanned], [medicine], [pharmacy])
+    scan()
+    const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
+
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    fireEvent.click(within(chooser).getByText('Bandages'))
+
+    expect(await screen.findByText('Marked Bandages enough')).toBeInTheDocument()
+    expect(screen.queryByText(/marked it enough/)).not.toBeInTheDocument()
+    expect(screen.getByText('Added barcode to Bandages')).toBeInTheDocument()
+  })
+
   it('only confirms the attach when the picked Item is already enough', async () => {
     render(<SnackbarHost />)
     const stocked: ItemRecord = { ...bandages, barcodes: undefined, state: 'enough' }
