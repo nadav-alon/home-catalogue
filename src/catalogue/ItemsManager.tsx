@@ -31,8 +31,11 @@ import { Chip } from 'household-ui/ui/Chip.tsx'
 import { FilterChip } from 'household-ui/ui/FilterChip.tsx'
 import StorefrontIcon from '~icons/material-symbols/storefront'
 import AddIcon from '~icons/material-symbols/add'
+import CheckCircleIcon from '~icons/material-symbols/check-circle'
+import TrendingDownIcon from '~icons/material-symbols/trending-down'
+import BlockIcon from '~icons/material-symbols/block'
 import ExpandMoreIcon from '~icons/material-symbols/expand-more'
-import { Icon } from 'household-ui/ui/Icon.tsx'
+import { Icon, type IconSymbol } from 'household-ui/ui/Icon.tsx'
 import './ItemsManager.css'
 
 export interface ItemsManagerProps {
@@ -466,6 +469,12 @@ interface ItemGroupProps {
   onOpen: (item: ItemRecord) => void
 }
 
+/** An Item row's supporting line: its State first, then brand note, Necessity and Aisle name where present. */
+function itemSupporting(item: ItemRecord, aisles: readonly AisleRecord[]): string {
+  const aisleName = aisles.find((aisle) => aisle.id === item.aisleId)?.name
+  return [item.state, item.brandNote, item.necessity, aisleName].filter((part) => part !== undefined).join(' · ')
+}
+
 /** The heading of a collapsed group, followed by how many of its Items are running low or out; unchanged when none are. */
 function collapsedHeading(heading: string, items: ItemRecord[]): string {
   const counts = (['running low', 'out'] as const).map((state) => ({
@@ -474,6 +483,13 @@ function collapsedHeading(heading: string, items: ItemRecord[]): string {
   }))
   const summary = counts.filter(({ count }) => count > 0).map(({ count, label }) => `${count} ${label}`).join(', ')
   return summary === '' ? heading : `${heading} · ${summary}`
+}
+
+/** One icon per State; the State's name stays each button's accessible name. */
+const STATE_ICONS: Record<core.State, IconSymbol> = {
+  enough: CheckCircleIcon,
+  'running low': TrendingDownIcon,
+  out: BlockIcon,
 }
 
 function ItemGroup({ heading, collapsed, toggleDisabled, onToggle, items, aisles, onSetState, onOpen }: ItemGroupProps) {
@@ -491,12 +507,13 @@ function ItemGroup({ heading, collapsed, toggleDisabled, onToggle, items, aisles
             <ListRow
               key={item.id}
               headline={item.name}
-              supporting={[item.brandNote, item.necessity, aisles.find((aisle) => aisle.id === item.aisleId)?.name].filter((part) => part !== undefined).join(' · ')}
+              supporting={itemSupporting(item, aisles)}
               onActivate={() => onOpen(item)}
               trailing={
                 <SegmentedButton
                   label={`State for ${item.name}`}
-                  options={core.stateSchema.options.map((state) => ({ value: state, label: state }))}
+                  iconOnly
+                  options={core.stateSchema.options.map((state) => ({ value: state, label: state, icon: STATE_ICONS[state] }))}
                   value={item.state}
                   onChange={(state) => {
                     if (state !== item.state) void onSetState(item, state)
