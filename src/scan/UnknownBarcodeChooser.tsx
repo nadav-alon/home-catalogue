@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { core } from 'data-platform'
-import { describeHolder, matchesName, type BarcodeHolder, type ItemRecord } from '../catalogue/items.ts'
+import { describeHolder, matchesName, noItemsMatchSentence, type BarcodeHolder, type ItemRecord } from '../catalogue/items.ts'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
-import { TextField } from 'household-ui/ui/TextField.tsx'
+import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
 import './UnknownBarcodeChooser.css'
 
 export interface UnknownBarcodeChooserProps {
@@ -46,6 +46,17 @@ interface Moving {
   from: readonly BarcodeHolder[]
 }
 
+const nameList = new Intl.ListFormat('en', { type: 'conjunction' })
+
+/**
+ * Step one's sentence: that no Item carries `barcode`, and, when it still sits on Items, which.
+ * Every holder is deleted: a live holder would have matched the scan, so the chooser would not have opened.
+ */
+function unknownBarcodeSentence(barcode: core.Barcode, holders: readonly BarcodeHolder[]): string {
+  if (holders.length === 0) return `No Item carries ${barcode}.`
+  return `No Item carries ${barcode} now. It was on ${nameList.format(holders.map((holder) => holder.name))}, which ${holders.length === 1 ? 'is' : 'are'} deleted.`
+}
+
 function UnknownBarcodeChoice({
   barcode,
   items,
@@ -67,11 +78,12 @@ function UnknownBarcodeChoice({
   const stepRef = useRef<HTMLDivElement>(null)
   const pastFirstRender = useRef(false)
   // Swapping steps unmounts the focused control, which drops focus to <body>; each step marks its own control
-  // `data-focus-target` (the kit's Button and TextField do not forward refs), and the first step keeps the dialog's default focus on mount.
+  // `data-focus-target` (the kit's Button and SearchBar do not forward refs), and the first step keeps the dialog's default focus on mount.
   useEffect(() => {
     if (pastFirstRender.current) stepRef.current?.querySelector<HTMLElement>('[data-focus-target]')?.focus()
     pastFirstRender.current = true
   }, [picking, moving])
+  const matches = items.filter((item) => matchesName(item, search))
   if (moving !== undefined) {
     return (
       <div ref={stepRef}>
@@ -90,7 +102,7 @@ function UnknownBarcodeChoice({
   }
   return (
     <div class="unknown-barcode-dialog__body" ref={stepRef}>
-      <p>No {holders.length > 0 ? 'live ' : ''}Item carries {barcode}.</p>
+      <p>{unknownBarcodeSentence(barcode, holders)}</p>
       {!picking ? (
         <>
           <div class="unknown-barcode-dialog__choices">
@@ -108,12 +120,11 @@ function UnknownBarcodeChoice({
       ) : (
         <>
           <div class="unknown-barcode-dialog__search">
-            <TextField data-focus-target type="search" label="Find an Item" value={search} onInput={(event) => setSearch(event.currentTarget.value)} />
+            <SearchBar data-focus-target label="Find an Item" value={search} onChange={setSearch} />
           </div>
+          {matches.length === 0 && search.trim() !== '' && <p role="status">{noItemsMatchSentence(search)}</p>}
           <ul class="unknown-barcode-dialog__list">
-            {items
-              .filter((item) => matchesName(item, search))
-              .map((item) => (
+            {matches.map((item) => (
                 <ListRow key={item.id} headline={item.name} supporting={item.brandNote} onActivate={() => {
                     const from = holders.filter((holder) => holder.id !== item.id)
                     if (from.length === 0) onAttach(item, from)

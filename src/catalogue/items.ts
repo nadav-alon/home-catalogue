@@ -54,6 +54,11 @@ export function matchesName(item: ItemRecord, search: string): boolean {
   return containsSearch(item.name, search)
 }
 
+/** The sentence for a non-blank `search` that matches no Item, quoting it trimmed. */
+export function noItemsMatchSentence(search: string): string {
+  return `No Items match "${search.trim()}".`
+}
+
 /** Whether `item`'s name matches `search`, or the name of one of its Tags among the live `tags` does; a Tag absent from `tags` never matches. */
 export function matchesSearch(item: ItemRecord, search: string, tags: readonly Pick<TagRecord, 'id' | 'name'>[]): boolean {
   if (matchesName(item, search)) return true
