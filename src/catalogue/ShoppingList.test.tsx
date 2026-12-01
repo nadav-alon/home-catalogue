@@ -1272,27 +1272,27 @@ describe('ShoppingList Recipe chips', () => {
     expect(chipsOf('Flour')).toEqual(['for Bread'])
   })
 
-  it('renders no chips wrapper on a row without chips, and keeps the checkbox in the trailing slot on a row with them', () => {
+  it('renders no chips wrapper on a row without chips, and leads every row with its checkbox', () => {
     recipes = fakeRecipes([recipeNeeding('Bread', flour.id)])
     renderWith([flour, salt], [cleaning], [grocery])
 
     const rowOf = (name: string) => screen.getByText(name).closest('li')!
     expect(rowOf('Salt').querySelector('.shopping-list__recipe-chips')).toBeNull()
     for (const name of ['Flour', 'Salt']) {
-      expect(rowOf(name).querySelector('.ui-list-row__trailing')).toContainElement(screen.getByRole('checkbox', { name }))
+      expect(rowOf(name).querySelector('.ui-list-row__leading')).toContainElement(screen.getByRole('checkbox', { name }))
+      expect(rowOf(name).querySelector('.ui-list-row__trailing .ui-checkbox')).toBeNull()
       expect(rowOf(name)).not.toHaveClass('ui-list-row--stack-trailing')
     }
     expect(rowOf('Flour').querySelector('.ui-list-row__trailing .shopping-list__recipe-chips')).not.toBeNull()
   })
 
-  it('stacks the chips under the name on the phone while the checkbox stays trailing', () => {
+  it('stacks the chips under the name on the phone beside the leading checkbox', () => {
     const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
     const scoped = String.raw`\.ui-list-row:has\(\.shopping-list__recipe-chips\)`
     expect(css).toMatch(/@media \(max-width: [^)]+\)/)
-    expect(css).toMatch(new RegExp(String.raw`${scoped} \.shopping-list__row-end\s*{[^}]*display: contents`))
-    expect(css).toMatch(new RegExp(String.raw`${scoped} \.shopping-list__recipe-chips\s*{[^}]*grid-column: 1`))
-    expect(css).toMatch(new RegExp(String.raw`${scoped} \.shopping-list__row-end \.ui-checkbox\s*{[^}]*grid-column: 2`))
-    expect(css).not.toMatch(/^\s*\.shopping-list__row-end[^{]*{[^}]*display: contents/m)
+    expect(css).toMatch(new RegExp(String.raw`${scoped} > \.ui-list-row__trailing\s*{[^}]*display: contents`))
+    expect(css).toMatch(new RegExp(String.raw`${scoped} \.shopping-list__recipe-chips\s*{[^}]*grid-column: 2`))
+    expect(css).toMatch(new RegExp(String.raw`${scoped} > \.ui-list-row__leading\s*{[^}]*grid-column: 1`))
   })
 
   it('shows no chip on a row no Wanted Recipe needs, and keeps its place in the group', () => {
@@ -1366,6 +1366,14 @@ describe('ShoppingList Recipe rows', () => {
   function rowNames() {
     return screen.queryAllByRole('listitem').map((row) => row.querySelector('.ui-list-row__headline')?.textContent)
   }
+
+  it('leads a Recipe row with its checkbox too', () => {
+    recipes = fakeRecipes([recipeWith([sriracha])])
+    renderWith([], [], [])
+
+    const row = screen.getByText('Sriracha').closest('li')!
+    expect(row.querySelector('.ui-list-row__leading')).toContainElement(screen.getByRole('checkbox', { name: 'Sriracha' }))
+  })
 
   it("draws each row tick with household-ui's Checkbox", () => {
     recipes = fakeRecipes([recipeWith([sriracha])])

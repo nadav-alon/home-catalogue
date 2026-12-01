@@ -20,14 +20,6 @@
   cursor: pointer;
 }
 
-/* The chips, then the tick checkbox, side by side; the phone layout below stacks the chips under the name. */
-.shopping-list__row-end {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--md-sys-spacing-4);
-}
-
 /* 8dp above the chip, clear of the screen header, and 8dp below it, clear of the scan entry that follows. */
 .shopping-list__sort {
   margin-block: var(--md-sys-spacing-2);
@@ -48,33 +40,32 @@
   text-align: center;
 }
 
-/* On the phone a row with chips lays the name over its chips in one column and keeps the checkbox trailing, centred over both. Every rule is scoped to a Shopping list row that has chips, so a row without chips keeps ListRow's own one-line layout untouched. */
+/* On the phone a row with chips lays the name over its chips in one column beside the leading checkbox, centred over both. Every rule is scoped to a Shopping list row that has chips, so a row without chips keeps ListRow's own layout untouched. */
 @media (max-width: 599.98px) {
   .ui-list-row:has(.shopping-list__recipe-chips) {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: auto 1fr;
     column-gap: var(--md-sys-spacing-4);
   }
 
-  .ui-list-row:has(.shopping-list__recipe-chips) > .ui-list-row__text {
+  .ui-list-row:has(.shopping-list__recipe-chips) > .ui-list-row__leading {
     grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .ui-list-row:has(.shopping-list__recipe-chips) > .ui-list-row__text {
+    grid-column: 2;
     grid-row: 1;
   }
 
-  .ui-list-row:has(.shopping-list__recipe-chips) > .ui-list-row__trailing,
-  .ui-list-row:has(.shopping-list__recipe-chips) .shopping-list__row-end {
+  .ui-list-row:has(.shopping-list__recipe-chips) > .ui-list-row__trailing {
     display: contents;
   }
 
   .ui-list-row:has(.shopping-list__recipe-chips) .shopping-list__recipe-chips {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .ui-list-row:has(.shopping-list__recipe-chips) .shopping-list__row-end .ui-checkbox {
     grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: center;
+    grid-row: 2;
   }
 }
 

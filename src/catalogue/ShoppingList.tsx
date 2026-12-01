@@ -307,24 +307,20 @@ function ShoppingListRow({ item, neededBy, onTick }: ShoppingListRowProps) {
       supporting={runningLow ? 'running low' : undefined}
       muted={runningLow}
       onActivate={onTick}
-      trailing={<RowEnd recipes={neededBy} name={item.name} onTick={onTick} />}
+      leading={<TickCheckbox name={item.name} onTick={onTick} />}
+      trailing={<RecipeChips recipes={neededBy} />}
     />
   )
 }
 
 /** A Recipe row: the Ingredient's name and its Recipe's chip, with no State flag. */
 function ShoppingListRecipeRow({ row, onTick }: { row: RecipeRow; onTick: () => void }) {
-  return <ListRow headline={row.name} onActivate={onTick} trailing={<RowEnd recipes={[row.recipe]} name={row.name} onTick={onTick} />} />
+  return <ListRow headline={row.name} onActivate={onTick} leading={<TickCheckbox name={row.name} onTick={onTick} />} trailing={<RecipeChips recipes={[row.recipe]} />} />
 }
 
-/** The end of a row: its "for <Recipe>" chips and the tick checkbox. The chips are buttons, so they sit beside the checkbox rather than inside a label that would hand them its tap. */
-function RowEnd({ recipes, name, onTick }: { recipes: readonly RecipeRecord[]; name: string; onTick: () => void }) {
-  return (
-    <div class="shopping-list__row-end">
-      <RecipeChips recipes={recipes} />
-      <Checkbox checked={false} aria-label={name} onChange={onTick} />
-    </div>
-  )
+/** The tick checkbox leading a row. It sits outside the row's text button, so it ticks on its own and the row's chips stay separate buttons. */
+function TickCheckbox({ name, onTick }: { name: string; onTick: () => void }) {
+  return <Checkbox checked={false} aria-label={name} onChange={onTick} />
 }
 
 /** The "for <Recipe>" chips of a row: the one place a chip's markup and class live; none for a row no Recipe needs, so the wrapper never renders empty. */
