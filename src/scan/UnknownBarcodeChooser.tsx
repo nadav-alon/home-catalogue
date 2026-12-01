@@ -72,6 +72,7 @@ function UnknownBarcodeChoice({
     if (pastFirstRender.current) stepRef.current?.querySelector<HTMLElement>('[data-focus-target]')?.focus()
     pastFirstRender.current = true
   }, [picking, moving])
+  const matches = items.filter((item) => matchesName(item, search))
   if (moving !== undefined) {
     return (
       <div ref={stepRef}>
@@ -110,10 +111,9 @@ function UnknownBarcodeChoice({
           <div class="unknown-barcode-dialog__search">
             <TextField data-focus-target type="search" label="Find an Item" value={search} onInput={(event) => setSearch(event.currentTarget.value)} />
           </div>
+          {matches.length === 0 && <p role="status">No Items match "{search.trim()}".</p>}
           <ul class="unknown-barcode-dialog__list">
-            {items
-              .filter((item) => matchesName(item, search))
-              .map((item) => (
+            {matches.map((item) => (
                 <ListRow key={item.id} headline={item.name} supporting={item.brandNote} onActivate={() => {
                     const from = holders.filter((holder) => holder.id !== item.id)
                     if (from.length === 0) onAttach(item, from)

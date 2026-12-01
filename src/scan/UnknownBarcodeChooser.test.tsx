@@ -66,3 +66,17 @@ describe('UnknownBarcodeChooser focus', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }))
   })
 })
+
+describe('UnknownBarcodeChooser search', () => {
+  it('says no Item matches when the text matches none, and brings the list back when cleared', () => {
+    const chooser = renderChooser()
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    const field = within(chooser).getByRole('searchbox', { name: 'Find an Item' })
+    fireEvent.input(field, { target: { value: 'zzz' } })
+    expect(within(chooser).getByText('No Items match "zzz".')).toBeInTheDocument()
+    expect(within(chooser).queryByText('Bandages')).not.toBeInTheDocument()
+    fireEvent.input(field, { target: { value: '' } })
+    expect(within(chooser).queryByText(/No Items match/)).not.toBeInTheDocument()
+    expect(within(chooser).getByText('Bandages')).toBeInTheDocument()
+  })
+})
