@@ -506,7 +506,7 @@ describe('adding an Item', () => {
     openDialog()
 
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Bleach' } })
-    saveNewItem(createItem, core.itemId('bleach'), medicine.id)
+    addNewItem(createItem, core.itemId('bleach'), medicine.id)
 
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Added Bleach'))
   })
@@ -516,7 +516,7 @@ describe('adding an Item', () => {
     render(<SnackbarHost />)
     openDialog()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     await nextTask()
 
     expect(createItem).not.toHaveBeenCalled()
