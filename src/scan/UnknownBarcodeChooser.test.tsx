@@ -129,20 +129,16 @@ describe('UnknownBarcodeChooser step one', () => {
 })
 
 describe('UnknownBarcodeChooser layout', () => {
-  it('keeps Back in the dialog actions row in the picker', () => {
-    const chooser = renderChooser()
-    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
-    const back = within(chooser).getByRole('button', { name: 'Back' })
-    expect(back.closest('.ui-dialog-actions')).not.toBeNull()
-  })
-})
+  const bodyActions = (chooser: HTMLElement) => chooser.querySelector('.unknown-barcode-dialog__body > .ui-dialog-actions')
 
-describe('UnknownBarcodeChooser size', () => {
-  it('lays every step out in the one fixed-height body so the dialog keeps its size', () => {
-    const chooser = renderChooser([{ id: bandages.id, name: bandages.name }])
-    const body = () => chooser.querySelector('.unknown-barcode-dialog__body')
-    expect(body()?.querySelector('.ui-dialog-actions')).not.toBeNull()
-    fireEvent.click(within(chooser).getByRole('button', { name: 'New Item' }))
-    expect(screen.getByText('Move', { selector: 'button' }).closest('.unknown-barcode-dialog__body')).not.toBeNull()
+  it("renders every step's actions row as a direct child of the fixed-height body, Back and Move included", () => {
+    const chooser = renderChooser([{ id: core.itemId('other'), name: 'Other' }])
+    expect(bodyActions(chooser)).toContainElement(within(chooser).getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    expect(bodyActions(chooser)).toContainElement(within(chooser).getByRole('button', { name: 'Back' }))
+    fireEvent.click(within(chooser).getByText('Bandages'))
+    expect(bodyActions(chooser)).toContainElement(within(chooser).getByRole('button', { name: 'Move' }))
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Cancel' }))
+    expect(bodyActions(chooser)).toContainElement(within(chooser).getByRole('button', { name: 'Back' }))
   })
 })
