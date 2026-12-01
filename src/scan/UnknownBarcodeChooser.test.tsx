@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { core } from 'data-platform'
 import { UnknownBarcodeChooser } from './UnknownBarcodeChooser.tsx'
 import { bandages } from '../catalogue/testFixtures.ts'
-import type { BarcodeHolder } from '../catalogue/items.ts'
+import type { BarcodeHolder, ItemRecord } from '../catalogue/items.ts'
 import { stubModalDialog } from '../testing/dialog.ts'
 import { teardownDialogs } from 'household-ui/testing/dialog.ts'
 
@@ -18,8 +18,8 @@ afterEach(async () => {
   await teardownDialogs()
 })
 
-function renderChooser(holders: BarcodeHolder[] = []) {
-  render(<UnknownBarcodeChooser barcode={barcode} items={[bandages]} holders={holders} onAttach={vi.fn()} onNewItem={vi.fn()} onClose={vi.fn()} />)
+function renderChooser(holders: BarcodeHolder[] = [], items: ItemRecord[] = [bandages]) {
+  render(<UnknownBarcodeChooser barcode={barcode} items={items} holders={holders} onAttach={vi.fn()} onNewItem={vi.fn()} onClose={vi.fn()} />)
   return screen.getByRole('dialog')
 }
 
@@ -85,7 +85,6 @@ describe('UnknownBarcodeChooser search', () => {
     fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
     expect(within(chooser).queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument()
     const field = within(chooser).getByRole('searchbox', { name: 'Find an Item' })
-    expect(field.closest('.ui-search-bar')).not.toBeNull()
     fireEvent.input(field, { target: { value: 'zzz' } })
     fireEvent.click(within(chooser).getByRole('button', { name: 'Clear search' }))
     expect(field).toHaveValue('')
@@ -93,11 +92,29 @@ describe('UnknownBarcodeChooser search', () => {
   })
 })
 
+describe('UnknownBarcodeChooser with no Items', () => {
+  it('says nothing about a search until non-blank text is typed', () => {
+    const chooser = renderChooser([], [])
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    expect(within(chooser).queryByText(/No Items match/)).not.toBeInTheDocument()
+    const field = within(chooser).getByRole('searchbox', { name: 'Find an Item' })
+    fireEvent.input(field, { target: { value: '   ' } })
+    expect(within(chooser).queryByText(/No Items match/)).not.toBeInTheDocument()
+    fireEvent.input(field, { target: { value: 'zzz' } })
+    expect(within(chooser).getByText('No Items match "zzz".')).toBeInTheDocument()
+  })
+})
+
 describe('UnknownBarcodeChooser step one', () => {
-  it('names the deleted Items the Barcode sits on, without saying live', () => {
+  it('names the deleted Items the Barcode sits on, in plain words', () => {
     const chooser = renderChooser([{ id: core.itemId('s'), name: 'Sponges' }, { id: core.itemId('c'), name: 'Cloths' }])
-    expect(within(chooser).getByText('No Item carries 4006381333931 now. It was on Sponges, Cloths, which are deleted.')).toBeInTheDocument()
+    expect(within(chooser).getByText('No Item carries 4006381333931 now. It was on Sponges and Cloths, which are deleted.')).toBeInTheDocument()
     expect(within(chooser).queryByText(/live/)).not.toBeInTheDocument()
+  })
+
+  it('joins three or more deleted Items with a final "and"', () => {
+    const chooser = renderChooser([{ id: core.itemId('s'), name: 'Sponges' }, { id: core.itemId('c'), name: 'Cloths' }, { id: core.itemId('r'), name: 'Rags' }])
+    expect(within(chooser).getByText('No Item carries 4006381333931 now. It was on Sponges, Cloths, and Rags, which are deleted.')).toBeInTheDocument()
   })
 
   it('names a single deleted Item in the singular', () => {

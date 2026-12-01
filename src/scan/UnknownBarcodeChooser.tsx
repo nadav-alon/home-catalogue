@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { core } from 'data-platform'
-import { describeHolder, matchesName, type BarcodeHolder, type ItemRecord } from '../catalogue/items.ts'
+import { describeHolder, matchesName, noItemsMatchSentence, type BarcodeHolder, type ItemRecord } from '../catalogue/items.ts'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
@@ -46,10 +46,15 @@ interface Moving {
   from: readonly BarcodeHolder[]
 }
 
-/** Step one's sentence: that no Item carries `barcode`, and, when it still sits on deleted Items, which. */
-function carryNotice(barcode: core.Barcode, holders: readonly BarcodeHolder[]): string {
+const nameList = new Intl.ListFormat('en', { type: 'conjunction' })
+
+/**
+ * Step one's sentence: that no Item carries `barcode`, and, when it still sits on Items, which.
+ * Every holder is deleted: a live holder would have matched the scan, so the chooser would not have opened.
+ */
+function unknownBarcodeSentence(barcode: core.Barcode, holders: readonly BarcodeHolder[]): string {
   if (holders.length === 0) return `No Item carries ${barcode}.`
-  return `No Item carries ${barcode} now. It was on ${holders.map((holder) => holder.name).join(', ')}, which ${holders.length === 1 ? 'is' : 'are'} deleted.`
+  return `No Item carries ${barcode} now. It was on ${nameList.format(holders.map((holder) => holder.name))}, which ${holders.length === 1 ? 'is' : 'are'} deleted.`
 }
 
 function UnknownBarcodeChoice({
@@ -97,7 +102,7 @@ function UnknownBarcodeChoice({
   }
   return (
     <div class="unknown-barcode-dialog__body" ref={stepRef}>
-      <p>{carryNotice(barcode, holders)}</p>
+      <p>{unknownBarcodeSentence(barcode, holders)}</p>
       {!picking ? (
         <>
           <div class="unknown-barcode-dialog__choices">
@@ -117,7 +122,7 @@ function UnknownBarcodeChoice({
           <div class="unknown-barcode-dialog__search">
             <SearchBar data-focus-target label="Find an Item" value={search} onChange={setSearch} />
           </div>
-          {matches.length === 0 && <p role="status">No Items match "{search.trim()}".</p>}
+          {matches.length === 0 && search.trim() !== '' && <p role="status">{noItemsMatchSentence(search)}</p>}
           <ul class="unknown-barcode-dialog__list">
             {matches.map((item) => (
                 <ListRow key={item.id} headline={item.name} supporting={item.brandNote} onActivate={() => {

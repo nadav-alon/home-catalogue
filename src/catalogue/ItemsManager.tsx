@@ -3,7 +3,7 @@ import type { Firestore } from 'firebase/firestore'
 import type { ComponentChildren } from 'preact'
 import { core } from 'data-platform'
 import { linkIngredientsToItem, type SeenIngredient } from 'data-platform/client'
-import { createItem, softDeleteItem, carriesAnyTag, matchesSearch, isLiveReference, resolvedShopId, restoreItem, restoreItemWithEdit, setItemState, updateItem, type CarriedBarcode, type ItemRecord } from './items.ts'
+import { createItem, softDeleteItem, carriesAnyTag, matchesSearch, noItemsMatchSentence, isLiveReference, resolvedShopId, restoreItem, restoreItemWithEdit, setItemState, updateItem, type CarriedBarcode, type ItemRecord } from './items.ts'
 import { createCategory } from './categories.ts'
 import { createAisle, type AisleRecord } from './aisles.ts'
 import { createTag } from './tags.ts'
@@ -297,7 +297,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
   const emptyMessage = {
     'no-items': 'No Items yet.',
     both: `No Items match "${searchText}" with these filters.`,
-    search: `No Items match "${searchText}".`,
+    search: noItemsMatchSentence(searchText),
     filters: 'No Items match your filters.',
     scan: 'No scanned Items found.',
   }[emptyCause]
