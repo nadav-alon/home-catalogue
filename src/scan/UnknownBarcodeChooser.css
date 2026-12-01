@@ -30,6 +30,6 @@
   flex: 1;
   min-height: 0;
   margin: 0;
-  padding: 0;
+  padding: 0 var(--md-sys-spacing-4);
   overflow-y: auto;
 }
