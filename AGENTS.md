@@ -34,7 +34,7 @@ Commenting `/rebase` on a draft pull request opens a ticket asking an agent to r
 
 ## Checks before finishing
 
-A fresh clone has no `node_modules`: run `npm ci` before any check. The checks need Node `>=22.18` (CI uses 22) and Java 21 on the PATH (CI uses Temurin 21; the Firestore emulator behind `test:rules` needs it). Then run the checks CI runs (`.github/workflows/ci.yml`), in this order: `npm run build`, `npm test`, `npm run test:rules`, `npm run typecheck`.
+A fresh clone has no `node_modules`: run `npm ci` before any check. Then run the `run:` steps of CI in order, on the Node in `package.json` `engines` (`>=22.18`) for all of them, plus Java on the PATH as CI's `setup-java` names it (Java 21) for `test:rules`, which starts the Firestore emulator. At the time of writing those steps are `npm run build`, `npm test`, `npm run test:rules`, `npm run typecheck`; if they differ, `ci.yml` wins. See `.github/workflows/ci.yml`.
 
 ## UX mode
 
