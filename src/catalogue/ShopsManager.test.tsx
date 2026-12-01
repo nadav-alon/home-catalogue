@@ -655,7 +655,7 @@ describe('ShopsManager Stores', () => {
     renderWithShops([pharmacy, grocery])
     fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
 
-    fireEvent.input(screen.getByLabelText('Store name'), { target: { value: 'Osher Ad' } })
+    fireEvent.input(screen.getByLabelText('New Store name'), { target: { value: 'Osher Ad' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(createStore).toHaveBeenCalledWith(fakeDb, grocery.id, 'Osher Ad')
@@ -675,11 +675,11 @@ describe('ShopsManager Stores', () => {
   it('asks before Cancel discards a typed Store name, keeps it on Keep editing, and closes on Discard', () => {
     renderWithShops([grocery])
     fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
-    fireEvent.input(screen.getByLabelText('Store name'), { target: { value: 'Osher Ad' } })
+    fireEvent.input(screen.getByLabelText('New Store name'), { target: { value: 'Osher Ad' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     keepEditing()
-    expect(screen.getByLabelText('Store name')).toHaveValue('Osher Ad')
+    expect(screen.getByLabelText('New Store name')).toHaveValue('Osher Ad')
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
@@ -691,10 +691,10 @@ describe('ShopsManager Stores', () => {
     renderWithShops([grocery])
     fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
 
-    fireEvent.input(screen.getByLabelText('Store name'), { target: { value: '  ' } })
+    fireEvent.input(screen.getByLabelText('New Store name'), { target: { value: '  ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
-    const field = screen.getByLabelText('Store name')
+    const field = screen.getByLabelText('New Store name')
     expect(field).toBeInvalid()
     expect(field).toHaveAccessibleDescription('A Store needs a name.')
     expect(within(screen.getByRole('dialog')).getAllByRole('alert')).toHaveLength(1)
@@ -1012,7 +1012,7 @@ describe('ShopsManager aisle order', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
-    expect(document.activeElement).toBe(screen.getByLabelText('Store name'))
+    expect(document.activeElement).toBe(screen.getByLabelText('New Store name'))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     openEditor('Osher Ad')
