@@ -689,6 +689,17 @@ describe('ShopsManager aisle order', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('keeps every move made when Done closes it', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Move Bakery up' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Done' }))
+
+    expect(setAisleOrder).toHaveBeenCalledTimes(1)
+    expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, expect.anything(), [bakery.id, dairy.id])
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('lists the saved order, then the unplaced Aisles under a heading', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [produce.id, dairy.id] }, [bakery, dairy, produce])
 
@@ -731,9 +742,13 @@ describe('ShopsManager aisle order', () => {
   it('sets the supporting text in body-medium', () => {
     const css = 'src/catalogue/StoresManager.css'
 
-    for (const property of ['size', 'line-height', 'weight', 'tracking']) {
-      const declared = property === 'size' ? 'font-size' : property === 'tracking' ? 'letter-spacing' : property === 'weight' ? 'font-weight' : 'line-height'
-      expect(declaration(css, '.aisle-order-support', declared)).toBe(`var(--md-sys-typescale-body-medium-${property})`)
+    for (const [property, token] of [
+      ['font-size', 'size'],
+      ['line-height', 'line-height'],
+      ['font-weight', 'weight'],
+      ['letter-spacing', 'tracking'],
+    ]) {
+      expect(declaration(css, '.aisle-order-support', property)).toBe(`var(--md-sys-typescale-body-medium-${token})`)
     }
   })
 
