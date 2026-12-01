@@ -29,6 +29,7 @@ import { SegmentedButton } from 'household-ui/ui/SegmentedButton.tsx'
 import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
 import { Chip } from 'household-ui/ui/Chip.tsx'
 import { FilterChip } from 'household-ui/ui/FilterChip.tsx'
+import StorefrontIcon from '~icons/material-symbols/storefront'
 import AddIcon from '~icons/material-symbols/add'
 import ExpandMoreIcon from '~icons/material-symbols/expand-more'
 import { Icon } from 'household-ui/ui/Icon.tsx'
@@ -54,15 +55,11 @@ export interface ItemsManagerProps {
   handoff?: AddItemHandoff
 }
 
-/** A row of filter chips of one kind: a group named by its visible label, scrolling sideways on a phone. */
-function FilterRow({ kind, children }: { kind: 'Category' | 'Shop' | 'Tag'; children: ComponentChildren }) {
-  const labelId = `items-filter-${kind.toLowerCase()}`
+/** The chips of one kind within the shared filter row: a group named by its kind, laid out as if its chips were the row's own. */
+function FilterKind({ kind, children }: { kind: 'Category' | 'Shop' | 'Tag'; children: ComponentChildren }) {
   return (
-    <div role="group" aria-labelledby={labelId} class="items-manager__filter">
-      <span id={labelId} class="items-manager__filter-label">
-        {kind}
-      </span>
-      <div class="items-manager__chips">{children}</div>
+    <div role="group" aria-label={kind} class="items-manager__kind">
+      {children}
     </div>
   )
 }
@@ -344,8 +341,8 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
           <Chip label={`Scanned: ${scannedLabel}`} dismissLabel="Clear scanned filter" onDismiss={() => onClearFilter?.(activeFilter)} />
         )
       )}
-      <div class="items-manager__filters">
-      <FilterRow kind="Category">
+      <div class="items-manager__chips">
+      <FilterKind kind="Category">
         {categories.map((category) => (
           <FilterChip
             key={category.id}
@@ -354,19 +351,20 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
             onToggle={() => onFilterChange?.({ ...activeFilter, categoryId: toggledSelection(activeCategoryId, category.id) })}
           />
         ))}
-      </FilterRow>
-      <FilterRow kind="Shop">
+      </FilterKind>
+      <FilterKind kind="Shop">
         {shops.map((shop) => (
           <FilterChip
             key={shop.id}
             label={shop.name}
+            icon={StorefrontIcon}
             selected={shop.id === activeShopId}
             onToggle={() => onFilterChange?.({ ...activeFilter, shopId: toggledSelection(activeShopId, shop.id) })}
           />
         ))}
-      </FilterRow>
+      </FilterKind>
       {offeredTags.length > 0 && (
-        <FilterRow kind="Tag">
+        <FilterKind kind="Tag">
           {offeredTags.map((tag) => (
             <FilterChip
               key={tag.id}
@@ -375,7 +373,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
               onToggle={() => onFilterChange?.({ ...activeFilter, tagIds: toggledMember(filterTagIds, tag.id) })}
             />
           ))}
-        </FilterRow>
+        </FilterKind>
       )}
       <RecipePicker recipes={recipes} selectedId={activeRecipeId} onChange={(next) => onFilterChange?.({ ...activeFilter, recipeId: next })} />
       </div>

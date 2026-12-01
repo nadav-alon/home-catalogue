@@ -3408,16 +3408,16 @@ describe('Aisle in the Item dialog', () => {
   })
 })
 
-describe('the ItemsManager filter block', () => {
-  it('names each of the Category, Shop and Tag rows by a visible label of its kind', () => {
-    const cooking: TagRecord = { id: catalogue.tagId('cooking'), name: 'cooking' }
-    renderWith([{ ...bandages, tagIds: [cooking.id] }], [medicine], [pharmacy], undefined, undefined, { tags: [cooking] })
+describe('the ItemsManager filter row', () => {
+  const cooking: TagRecord = { id: catalogue.tagId('cooking'), name: 'cooking' }
+  const renderAllKinds = () => renderWith([{ ...bandages, tagIds: [cooking.id] }], [medicine], [pharmacy], undefined, undefined, { tags: [cooking] })
 
-    for (const kind of ['Category', 'Shop', 'Tag']) {
-      const group = screen.getByRole('group', { name: kind })
-      expect(group).toHaveAttribute('aria-labelledby')
-      expect(within(group).getByText(kind)).toBeVisible()
-    }
+  it('names the chips of each of the Category, Shop and Tag kinds by a group of that kind', () => {
+    renderAllKinds()
+
+    expect(within(screen.getByRole('group', { name: 'Category' })).getByRole('button', { name: medicine.name })).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'Shop' })).getByRole('button', { name: pharmacy.name })).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'Tag' })).getByRole('button', { name: 'cooking' })).toBeInTheDocument()
   })
 
   it('renders no Tag group while no Tag is offered', () => {
@@ -3425,22 +3425,43 @@ describe('the ItemsManager filter block', () => {
     renderWith([bandages], [medicine], [pharmacy], undefined, undefined, { tags: [unused] })
 
     expect(screen.queryByRole('group', { name: 'Tag' })).not.toBeInTheDocument()
-    expect(screen.queryByText('Tag')).not.toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Category' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Shop' })).toBeInTheDocument()
   })
 
-  describe('the filter rows stylesheet', () => {
-    it('puts 8dp between rows and 8dp above and below the block', () => {
-      expect(declaration(sheet, '.items-manager__filters', 'gap')).toBe('var(--md-sys-spacing-2)')
-      expect(declaration(sheet, '.items-manager__filters', 'padding-block')).toBe('var(--md-sys-spacing-2)')
-    })
+  it('holds the Category, Shop and Tag chips in one row', () => {
+    renderAllKinds()
 
-    it('keeps each row on one horizontally scrolling line on a phone, wrapping from 600px', () => {
+    const row = screen.getByRole('group', { name: 'Category' }).closest('.items-manager__chips')
+    expect(row).not.toBeNull()
+    for (const kind of ['Shop', 'Tag']) {
+      expect(screen.getByRole('group', { name: kind }).closest('.items-manager__chips')).toBe(row)
+    }
+  })
+
+  it('marks Shop chips, and only them, with an icon', () => {
+    renderAllKinds()
+
+    const chipIn = (kind: string) => within(screen.getByRole('group', { name: kind })).getByRole('button')
+    expect(chipIn('Shop').querySelector('svg')).not.toBeNull()
+    expect(chipIn('Category').querySelector('svg')).toBeNull()
+    expect(chipIn('Tag').querySelector('svg')).toBeNull()
+  })
+
+  describe('the filter row stylesheet', () => {
+    it('keeps the row on one horizontally scrolling line on a phone, wrapping from 600px', () => {
       const phone = outsideMediaBlock(sheet, '(min-width: 600px)')
       expect(phone).toMatch(/\.items-manager__chips\s*{[^}]*flex-wrap:\s*nowrap/)
       expect(phone).toMatch(/\.items-manager__chips\s*{[^}]*overflow-x:\s*auto/)
       expect(mediaBlock(sheet, '(min-width: 600px)')).toMatch(/flex-wrap:\s*wrap/)
+    })
+
+    it('leaves 8dp above and below the chips so the scrolling row does not clip their 48dp targets', () => {
+      expect(declaration(sheet, '.items-manager__chips', 'padding-block')).toBe('var(--md-sys-spacing-2)')
+    })
+
+    it('gives a kind group no box of its own', () => {
+      expect(declaration(sheet, '.items-manager__kind', 'display')).toBe('contents')
     })
   })
 })
