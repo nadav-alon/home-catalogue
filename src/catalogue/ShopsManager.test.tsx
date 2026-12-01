@@ -1,16 +1,18 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
-import { catalogue } from 'data-platform'
+import { catalogue, core } from 'data-platform'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { actionLabels, keepEditing } from '../testing/dialog.ts'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { ShopsManager, SHOP_DELETED_MESSAGE } from './ShopsManager.tsx'
 import { type ShopRecord } from './shops.ts'
+import type { CategoryRecord } from './categories.ts'
+import type { ItemRecord } from './items.ts'
 import type { StoreRecord } from './stores.ts'
 import type { AisleRecord } from './aisles.ts'
-import { grocery, pharmacy } from './testFixtures.ts'
+import { bandages, grocery, medicine, pharmacy } from './testFixtures.ts'
 import { declaration, tokenUsage } from '../testing/css.ts'
 import { stubModalDialog } from '../testing/dialog.ts'
 
@@ -24,9 +26,23 @@ vi.mock('./shops.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./shops.ts')>()),
   createShop: (db: unknown, name: string) => createShop(db, name),
   renameShop: (db: unknown, shop: unknown, name: string) => renameShop(db, shop, name),
-  deleteShop: (db: unknown, shop: unknown) => deleteShop(db, shop),
+  deleteShop: (db: unknown, shop: unknown, usage: unknown) => deleteShop(db, shop, usage),
   restoreShop: (db: unknown, shop: unknown) => restoreShop(db, shop),
   watchShops: (db: unknown, cb: unknown) => watchShops(db, cb),
+}))
+
+const watchCategories = vi.fn()
+
+vi.mock('./categories.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./categories.ts')>()),
+  watchCategories: (db: unknown, cb: unknown) => watchCategories(db, cb),
+}))
+
+const watchItems = vi.fn()
+
+vi.mock('./items.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./items.ts')>()),
+  watchItems: (db: unknown, cb: unknown) => watchItems(db, cb),
 }))
 
 const createStore = vi.fn()
@@ -68,6 +84,8 @@ beforeEach(() => {
   restoreShop.mockReset().mockResolvedValue(undefined)
   resetSnackbar()
   watchShops.mockReset()
+  watchCategories.mockReset().mockImplementation(() => unsubscribe)
+  watchItems.mockReset().mockImplementation(() => unsubscribe)
   setAisleOrder.mockReset().mockResolvedValue(undefined)
   watchAisles.mockReset().mockImplementation(() => unsubscribe)
   createStore.mockReset().mockResolvedValue(catalogue.storeId('new-store'))
@@ -78,7 +96,15 @@ beforeEach(() => {
   unsubscribe.mockClear()
 })
 
-function renderWithShops(shops: ShopRecord[], { withSnackbar = false, stores = [] as StoreRecord[] } = {}) {
+function renderWithShops(shops: ShopRecord[], { withSnackbar = false, stores = [] as StoreRecord[], categories = [] as CategoryRecord[], items = [] as ItemRecord[] } = {}) {
+  watchCategories.mockImplementation((_db: unknown, cb: (categories: CategoryRecord[]) => void) => {
+    cb(categories)
+    return unsubscribe
+  })
+  watchItems.mockImplementation((_db: unknown, cb: (items: ItemRecord[]) => void) => {
+    cb(items)
+    return unsubscribe
+  })
   watchStores.mockImplementation((_db: unknown, cb: (stores: StoreRecord[]) => void) => {
     cb(stores)
     return unsubscribe
@@ -283,7 +309,7 @@ describe('ShopsManager', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
-    expect(deleteShop).toHaveBeenCalledWith(fakeDb, pharmacy)
+    expect(deleteShop).toHaveBeenCalledWith(fakeDb, pharmacy, { categories: 0, items: 0 })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
@@ -321,13 +347,29 @@ describe('ShopsManager', () => {
   })
 
   it('disables Delete for an in-use Shop and says why before any press', () => {
-    renderWithShops([{ ...pharmacy, referenceCount: 3 }])
+    renderWithShops([{ ...pharmacy, referenceCount: 1 }], { categories: [medicine] })
     openEditor('Pharmacy')
 
     const deleteButton = screen.getByRole('button', { name: 'Delete' })
     expect(deleteButton).toBeDisabled()
-    expect(deleteButton).toHaveAccessibleDescription('Used by 3 Categories and Items, so it cannot be deleted.')
-    expect(screen.getByText('Used by 3 Categories and Items, so it cannot be deleted.')).toBeVisible()
+    expect(deleteButton).toHaveAccessibleDescription('Used by 1 Category, so it cannot be deleted.')
+    expect(screen.getByText('Used by 1 Category, so it cannot be deleted.')).toBeVisible()
+  })
+
+  it('names only the Items that override the Shop when no Category uses it', () => {
+    const override = { ...bandages, shopId: pharmacy.id }
+    const other = { ...bandages, id: core.itemId('plasters'), shopId: pharmacy.id }
+    renderWithShops([{ ...pharmacy, referenceCount: 2 }], { items: [override, other, { ...bandages, id: core.itemId('soap') }] })
+    openEditor('Pharmacy')
+
+    expect(screen.getByText('Used by 2 Items, so it cannot be deleted.')).toBeVisible()
+  })
+
+  it('names both Categories and Items when both use the Shop', () => {
+    renderWithShops([{ ...pharmacy, referenceCount: 2 }], { categories: [medicine], items: [{ ...bandages, shopId: pharmacy.id }] })
+    openEditor('Pharmacy')
+
+    expect(screen.getByText('Used by 1 Category and 1 Item, so it cannot be deleted.')).toBeVisible()
   })
 
   it('keeps Delete enabled, with no in-use note, for an unused Shop', () => {
@@ -367,7 +409,7 @@ describe('ShopsManager', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
-    expect(deleteShop).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ referenceCount: 0 }))
+    expect(deleteShop).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ referenceCount: 0 }), expect.anything())
   })
 
   it('hands the live record, not the one opened, to renameShop', () => {
