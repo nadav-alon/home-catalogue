@@ -24,6 +24,7 @@ import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Icon } from 'household-ui/ui/Icon.tsx'
 import CheckIcon from '~icons/material-symbols/check'
+import TrendingDownIcon from '~icons/material-symbols/trending-down'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { narrowedToRecipe, recipesOnList, shoppingListGroups } from './shoppingListGroups.ts'
 import { navigate, setRecipeFilter, useRecipeFilter } from '../ui/useRoute.ts'
@@ -304,8 +305,8 @@ function ShoppingListRow({ item, neededBy, onTick }: ShoppingListRowProps) {
   return (
     <ListRow
       headline={item.name}
-      supporting={runningLow ? 'running low' : undefined}
-      muted={runningLow}
+      supporting={runningLow ? 'Running low' : undefined}
+      supportingIcon={runningLow ? TrendingDownIcon : undefined}
       onActivate={onTick}
       leading={<TickCheckbox name={item.name} onTick={onTick} />}
       trailing={<RecipeChips recipes={neededBy} />}

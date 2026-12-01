@@ -323,7 +323,7 @@ describe('ShoppingList', () => {
     renderWith([soap], [cleaning], [grocery])
 
     const row = screen.getByText('Dish soap').closest('li')
-    expect(row).toHaveTextContent('running low')
+    expect(row).toHaveTextContent('Running low')
     expect(row).not.toHaveTextContent('optional')
   })
 
@@ -340,11 +340,11 @@ describe('ShoppingList', () => {
     renderWith([candles], [cleaning], [grocery])
 
     const row = screen.getByText('Candles').closest('li')
-    expect(row).toHaveTextContent('running low')
+    expect(row).toHaveTextContent('Running low')
     expect(row).not.toHaveTextContent('optional')
   })
 
-  it('sets a running low row back visually from an out row', () => {
+  it('shows running low with an icon under an unmuted name, in a two-line 72dp row, and leaves an out row one line', () => {
     const soap: ItemRecord = {
       id: core.itemId('soap'),
       name: 'Dish soap',
@@ -363,8 +363,14 @@ describe('ShoppingList', () => {
     }
     renderWith([soap, bandages], [cleaning, medicine], [grocery, pharmacy])
 
-    expect(screen.getByText('Dish soap').closest('li')).toHaveClass('ui-list-row--muted')
-    expect(screen.getByText('Bandages').closest('li')).not.toHaveClass('ui-list-row--muted')
+    const low = screen.getByText('Dish soap').closest('li')!
+    expect(low).not.toHaveClass('ui-list-row--muted')
+    expect(low).toHaveClass('ui-list-row--two-line')
+    expect(low.querySelector('.ui-list-row__supporting--with-icon svg')).not.toBeNull()
+    expect(within(low).getByText('Running low')).toHaveClass('ui-list-row__supporting')
+    const out = screen.getByText('Bandages').closest('li')!
+    expect(out).not.toHaveClass('ui-list-row--two-line')
+    expect(out.querySelector('.ui-list-row__supporting')).toBeNull()
   })
 
   it('does not flag an out Item as running low', () => {
@@ -378,7 +384,7 @@ describe('ShoppingList', () => {
     }
     renderWith([bandages], [medicine], [pharmacy])
 
-    expect(screen.getByText('Bandages').closest('li')).not.toHaveTextContent('running low')
+    expect(screen.getByText('Bandages').closest('li')).not.toHaveTextContent('Running low')
   })
 
   it('groups an Item with no resolved Shop under Unknown Shop', () => {
@@ -526,7 +532,7 @@ describe('ticking an Item', () => {
       const shopHeading = screen.getByRole('heading', { name: pharmacy.name })
       const row = within(shopHeading.parentElement as HTMLElement).getByText('Bandages').closest('li')
       expect(row).not.toBeNull()
-      expect(within(row as HTMLElement).queryByText('running low') !== null).toBe(state === 'running low')
+      expect(within(row as HTMLElement).queryByText('Running low') !== null).toBe(state === 'running low')
     },
   )
 })
@@ -1392,7 +1398,7 @@ describe('ShoppingList Recipe rows', () => {
     const row = within(group).getByRole('listitem')
     expect(row.querySelector('.ui-list-row__headline')?.textContent).toBe('Sriracha')
     expect(row.querySelector('.shopping-list__recipe-chip')?.textContent).toBe('for Noodles')
-    expect(row.textContent).not.toMatch(/running low|out/)
+    expect(row.textContent).not.toMatch(/running low|out/i)
     expect(screen.queryByText('You have enough of everything')).toBeNull()
   })
 
