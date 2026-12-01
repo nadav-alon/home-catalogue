@@ -483,7 +483,7 @@ describe('MembersScreen', () => {
       await screen.findByRole('img', { name: /c@example\.com/ })
 
       fireEvent.click(screen.getByRole('button', { name: 'Revoke invite for c@example.com' }))
-      const dialog = screen.getByRole('dialog', { name: 'Revoke the invite for c@example.com?' })
+      const dialog = screen.getByRole('dialog', { name: 'Revoke invite?' })
       fireEvent.click(within(dialog).getByRole('button', { name: 'Revoke' }))
 
       expect(screen.queryByRole('img')).not.toBeInTheDocument()
@@ -507,14 +507,14 @@ describe('MembersScreen', () => {
       renderScreen([owner], [core.email('c@example.com')])
 
       fireEvent.click(screen.getByRole('button', { name: 'Revoke invite for c@example.com' }))
-      const dialog = screen.getByRole('dialog', { name: 'Revoke the invite for c@example.com?' })
-      expect(within(dialog).getByText('The invite link stops working.')).toBeInTheDocument()
+      const dialog = screen.getByRole('dialog', { name: 'Revoke invite?' })
+      expect(within(dialog).getByText('The invite for c@example.com stops working.')).toBeInTheDocument()
       fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
       expect(revokeInvite).not.toHaveBeenCalled()
       expect(screen.getByText('c@example.com')).toBeInTheDocument()
 
       fireEvent.click(screen.getByRole('button', { name: 'Revoke invite for c@example.com' }))
-      const reopened = screen.getByRole('dialog', { name: 'Revoke the invite for c@example.com?' })
+      const reopened = screen.getByRole('dialog', { name: 'Revoke invite?' })
       expect(within(reopened).getByRole('button', { name: 'Revoke' })).toHaveClass('ui-button--destructive')
       fireEvent.click(within(reopened).getByRole('button', { name: 'Revoke' }))
 
@@ -527,7 +527,7 @@ describe('MembersScreen', () => {
       renderScreen([owner], [core.email('c@example.com')])
 
       fireEvent.click(screen.getByRole('button', { name: 'Revoke invite for c@example.com' }))
-      const dialog = screen.getByRole('dialog', { name: 'Revoke the invite for c@example.com?' })
+      const dialog = screen.getByRole('dialog', { name: 'Revoke invite?' })
       fireEvent.click(within(dialog).getByRole('button', { name: 'Revoke' }))
 
       expect(await screen.findByText('Revoked invite for c@example.com')).toBeInTheDocument()

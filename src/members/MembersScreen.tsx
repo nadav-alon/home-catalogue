@@ -143,8 +143,8 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
       />
       <ConfirmDialog
         open={revoking !== null}
-        title={`Revoke the invite for ${revoking ?? ''}?`}
-        supportingText="The invite link stops working."
+        title="Revoke invite?"
+        supportingText={`The invite for ${revoking ?? ''} stops working.`}
         confirmLabel="Revoke"
         cancelLabel="Cancel"
         destructive

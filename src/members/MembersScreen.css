@@ -34,3 +34,8 @@
     max-width: 100%;
   }
 }
+
+/* A long address in the Revoke confirmation breaks anywhere rather than running past the dialog's edge. */
+.ui-confirm-dialog__supporting-text {
+  overflow-wrap: anywhere;
+}
