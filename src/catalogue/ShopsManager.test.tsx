@@ -680,12 +680,23 @@ describe('ShopsManager aisle order', () => {
     return dialog.getAllByRole('listitem').map((row: HTMLElement) => row.textContent?.replace(/Move .*/, '').trim())
   }
 
-  it('closes from its Cancel without asking', () => {
+  it('closes from its Done without asking', () => {
     const dialog = openOrder(osherAd, [bakery, dairy])
 
-    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Done' }))
 
     expect(screen.queryByText('Discard changes?')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('keeps every move made when Done closes it', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Move Bakery up' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Done' }))
+
+    expect(setAisleOrder).toHaveBeenCalledTimes(1)
+    expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, expect.anything(), [bakery.id, dairy.id])
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -702,6 +713,43 @@ describe('ShopsManager aisle order', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id] }, [dairy])
 
     expect(dialog.getByText('Changes save as you go.')).toBeInTheDocument()
+  })
+
+  it('heads the placed list "In order" whenever it has an Aisle', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id] }, [dairy])
+
+    expect(dialog.getByRole('heading', { name: 'In order' })).toBeInTheDocument()
+  })
+
+  it('has no "In order" heading when no Aisle is placed', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [] }, [bakery])
+
+    expect(dialog.queryByRole('heading', { name: 'In order' })).toBeNull()
+  })
+
+  it('says how to place an Aisle while one is unplaced', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [] }, [bakery])
+
+    expect(dialog.getByText('Move an aisle up to place it')).toBeInTheDocument()
+  })
+
+  it('does not say how to place an Aisle when none is unplaced', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id] }, [dairy])
+
+    expect(dialog.queryByText('Move an aisle up to place it')).toBeNull()
+  })
+
+  it('sets the supporting text in body-medium', () => {
+    const css = 'src/catalogue/StoresManager.css'
+
+    for (const [property, token] of [
+      ['font-size', 'size'],
+      ['line-height', 'line-height'],
+      ['font-weight', 'weight'],
+      ['letter-spacing', 'tracking'],
+    ]) {
+      expect(declaration(css, '.aisle-order-support', property)).toBe(`var(--md-sys-typescale-body-medium-${token})`)
+    }
   })
 
   it('saves the whole order when a row is dragged onto another', () => {
@@ -819,7 +867,7 @@ describe('ShopsManager aisle order', () => {
 
       expect(dialog.getByRole('button', { name: 'Move Bakery up' })).toBeDisabled()
       expect(dialog.getByRole('button', { name: 'Move Bakery down' })).toBeDisabled()
-      expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+      expect(dialog.getByRole('button', { name: 'Done' })).toHaveFocus()
     })
 
     it('stays on the moved row when placing the first unplaced Aisle among placed ones', () => {
