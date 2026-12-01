@@ -3514,7 +3514,7 @@ describe('ItemsManager Recipe filter', () => {
     expect(screen.getByRole('button', { name: medicine.name, pressed: true })).toBeInTheDocument()
   })
 
-  it('closes the open menu on Escape, leaving the filter unchanged and focus on the chip, and on a tap outside it', () => {
+  it('closes the open menu on Escape, leaving the filter unchanged and focus on the chip', () => {
     renderWithRecipes([firstAid, cleanUp])
 
     fireEvent.click(recipeChip('Recipe'))
@@ -3522,19 +3522,24 @@ describe('ItemsManager Recipe filter', () => {
     expect(screen.queryByRole('menu', { name: 'Recipes' })).not.toBeInTheDocument()
     expect(recipeChip('Recipe')).toHaveFocus()
     expect(window.location.hash).not.toContain('recipe=')
+  })
+
+  it('closes the open menu on a tap outside it', () => {
+    renderWithRecipes([firstAid, cleanUp])
 
     fireEvent.click(recipeChip('Recipe'))
     fireEvent.pointerDown(document.body)
     expect(screen.queryByRole('menu', { name: 'Recipes' })).not.toBeInTheDocument()
   })
 
-  it('lists every live Recipe by title in the menu the chip opens, over the content', () => {
+  it('lists every live Recipe by title in the menu the chip opens, out of the flow of the content', () => {
     renderWithRecipes([firstAid, cleanUp])
 
     fireEvent.click(recipeChip('Recipe'))
 
-    expect(document.querySelector('.recipe-picker__list')).toBeNull()
-    const picker = within(screen.getByRole('menu', { name: 'Recipes' }))
+    const menu = screen.getByRole('menu', { name: 'Recipes' })
+    expect(menu.closest('.ui-menu-anchor')).not.toBeNull()
+    const picker = within(menu)
     expect(picker.getByRole('menuitem', { name: 'First aid' })).toBeInTheDocument()
     expect(picker.getByRole('menuitem', { name: 'Clean up' })).toBeInTheDocument()
   })

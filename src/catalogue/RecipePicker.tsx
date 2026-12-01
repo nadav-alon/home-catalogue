@@ -20,31 +20,33 @@ export function RecipePicker({
 }: RecipePickerProps) {
   const selected = recipes.find((recipe) => recipe.id === selectedId);
   if (recipes.length === 0) return null;
-  if (selected !== undefined)
-    return (
-      <FilterChip
-        label={selected.title}
-        selected
-        onToggle={() => onChange(undefined)}
-      />
-    );
   return (
-    <Menu
-      label="Recipes"
-      items={recipes.map((recipe) => ({
-        label: recipe.title,
-        onSelect: () => onChange(recipe.id),
-      }))}
-      trigger={(props) => (
-        <button
-          type="button"
-          class="ui-filter-chip ui-state-layer"
-          aria-pressed={false}
-          {...props}
-        >
-          Recipe
-        </button>
+    <div class="recipe-picker">
+      {selected !== undefined ? (
+        <FilterChip
+          label={selected.title}
+          selected
+          onToggle={() => onChange(undefined)}
+        />
+      ) : (
+        <Menu
+          label="Recipes"
+          items={recipes.map((recipe) => ({
+            label: recipe.title,
+            onSelect: () => onChange(recipe.id),
+          }))}
+          trigger={(props) => (
+            <button
+              type="button"
+              class="ui-filter-chip ui-state-layer"
+              aria-pressed={false}
+              {...props}
+            >
+              Recipe
+            </button>
+          )}
+        />
       )}
-    />
+    </div>
   );
 }
