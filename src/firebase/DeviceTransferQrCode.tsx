@@ -44,5 +44,5 @@ export function DeviceTransferQrCode({ config, label, describedBy, onSettled }: 
 
   if (failed) return <p role="alert">Could not generate the QR code.</p>
   if (svg === null) return null
-  return <div className="device-transfer-qr-code" role="img" aria-label={label} aria-describedby={describedBy}dangerouslySetInnerHTML={{ __html: svg }} />
+  return <div className="device-transfer-qr-code" role="img" aria-label={label} aria-describedby={describedBy} dangerouslySetInnerHTML={{ __html: svg }} />
 }
