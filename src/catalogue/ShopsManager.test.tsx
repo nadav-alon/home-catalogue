@@ -1,17 +1,21 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
-import { catalogue } from 'data-platform'
+import { catalogue, core } from 'data-platform'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { actionLabels, keepEditing } from '../testing/dialog.ts'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
+import { LiveCatalogueProvider, COLLECTIONS, type CatalogueWatchers } from './liveCatalogue.tsx'
 import { ShopsManager, SHOP_DELETED_MESSAGE } from './ShopsManager.tsx'
 import { type ShopRecord } from './shops.ts'
+import type { CategoryRecord } from './categories.ts'
+import type { ItemRecord } from './items.ts'
 import type { StoreRecord } from './stores.ts'
 import type { AisleRecord } from './aisles.ts'
-import { grocery, pharmacy } from './testFixtures.ts'
-import { declaration, tokenUsage } from '../testing/css.ts'
+import { bandages, grocery, medicine, pharmacy } from './testFixtures.ts'
+import { readdirSync } from 'node:fs'
+import { declaration, read, tokenUsage } from '../testing/css.ts'
 import { stubModalDialog } from '../testing/dialog.ts'
 
 const createShop = vi.fn()
@@ -27,6 +31,20 @@ vi.mock('./shops.ts', async (importOriginal) => ({
   deleteShop: (db: unknown, shop: unknown) => deleteShop(db, shop),
   restoreShop: (db: unknown, shop: unknown) => restoreShop(db, shop),
   watchShops: (db: unknown, cb: unknown) => watchShops(db, cb),
+}))
+
+const watchCategories = vi.fn()
+
+vi.mock('./categories.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./categories.ts')>()),
+  watchCategories: (db: unknown, cb: unknown) => watchCategories(db, cb),
+}))
+
+const watchItems = vi.fn()
+
+vi.mock('./items.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./items.ts')>()),
+  watchItems: (db: unknown, cb: unknown) => watchItems(db, cb),
 }))
 
 const createStore = vi.fn()
@@ -55,6 +73,13 @@ vi.mock('./aisles.ts', async (importOriginal) => ({
 
 const osherAd: StoreRecord = { id: catalogue.storeId('osher-ad'), name: 'Osher Ad', shopId: grocery.id, aisleOrder: [] }
 
+/** The live catalogue the Shops screen reads Categories and Items from: only those two listen, through the mocks above. */
+const liveWatchers = Object.fromEntries(
+  COLLECTIONS.map((name) => [name, () => () => {}]),
+) as unknown as CatalogueWatchers
+liveWatchers.categories = (db, cb) => watchCategories(db, cb)
+liveWatchers.items = (db, cb) => watchItems(db, cb)
+
 const fakeDb = { name: 'fake-db' } as unknown as Firestore
 const unsubscribe = vi.fn()
 
@@ -68,6 +93,8 @@ beforeEach(() => {
   restoreShop.mockReset().mockResolvedValue(undefined)
   resetSnackbar()
   watchShops.mockReset()
+  watchCategories.mockReset().mockImplementation(() => unsubscribe)
+  watchItems.mockReset().mockImplementation(() => unsubscribe)
   setAisleOrder.mockReset().mockResolvedValue(undefined)
   watchAisles.mockReset().mockImplementation(() => unsubscribe)
   createStore.mockReset().mockResolvedValue(catalogue.storeId('new-store'))
@@ -78,7 +105,15 @@ beforeEach(() => {
   unsubscribe.mockClear()
 })
 
-function renderWithShops(shops: ShopRecord[], { withSnackbar = false, stores = [] as StoreRecord[] } = {}) {
+function renderWithShops(shops: ShopRecord[], { withSnackbar = false, stores = [] as StoreRecord[], categories = [] as CategoryRecord[], items = [] as ItemRecord[], itemsLoaded = true } = {}) {
+  watchCategories.mockImplementation((_db: unknown, cb: (categories: CategoryRecord[]) => void) => {
+    cb(categories)
+    return unsubscribe
+  })
+  watchItems.mockImplementation((_db: unknown, cb: (items: ItemRecord[]) => void) => {
+    if (itemsLoaded) cb(items)
+    return unsubscribe
+  })
   watchStores.mockImplementation((_db: unknown, cb: (stores: StoreRecord[]) => void) => {
     cb(stores)
     return unsubscribe
@@ -90,7 +125,9 @@ function renderWithShops(shops: ShopRecord[], { withSnackbar = false, stores = [
   return render(
     <>
       <TopAppBar title="Shops">
-        <ShopsManager db={fakeDb} />
+        <LiveCatalogueProvider db={fakeDb} watchers={liveWatchers}>
+          <ShopsManager db={fakeDb} />
+        </LiveCatalogueProvider>
       </TopAppBar>
       {withSnackbar && <SnackbarHost />}
     </>,
@@ -321,13 +358,29 @@ describe('ShopsManager', () => {
   })
 
   it('disables Delete for an in-use Shop and says why before any press', () => {
-    renderWithShops([{ ...pharmacy, referenceCount: 3 }])
+    renderWithShops([{ ...pharmacy, referenceCount: 1 }], { categories: [medicine] })
     openEditor('Pharmacy')
 
     const deleteButton = screen.getByRole('button', { name: 'Delete' })
     expect(deleteButton).toBeDisabled()
-    expect(deleteButton).toHaveAccessibleDescription('Used by 3 Categories and Items, so it cannot be deleted.')
-    expect(screen.getByText('Used by 3 Categories and Items, so it cannot be deleted.')).toBeVisible()
+    expect(deleteButton).toHaveAccessibleDescription('Used by 1 Category, so it cannot be deleted.')
+    expect(screen.getByText('Used by 1 Category, so it cannot be deleted.')).toBeVisible()
+  })
+
+  it('names only the Items that override the Shop when no Category uses it', () => {
+    const override = { ...bandages, shopId: pharmacy.id }
+    const other = { ...bandages, id: core.itemId('plasters'), shopId: pharmacy.id }
+    renderWithShops([{ ...pharmacy, referenceCount: 2 }], { items: [override, other, { ...bandages, id: core.itemId('soap') }] })
+    openEditor('Pharmacy')
+
+    expect(screen.getByText('Used by 2 Items, so it cannot be deleted.')).toBeVisible()
+  })
+
+  it('names both Categories and Items when both use the Shop', () => {
+    renderWithShops([{ ...pharmacy, referenceCount: 2 }], { categories: [medicine], items: [{ ...bandages, shopId: pharmacy.id }] })
+    openEditor('Pharmacy')
+
+    expect(screen.getByText('Used by 1 Category and 1 Item, so it cannot be deleted.')).toBeVisible()
   })
 
   it('keeps Delete enabled, with no in-use note, for an unused Shop', () => {
@@ -339,14 +392,30 @@ describe('ShopsManager', () => {
   })
 
   it('disables Delete and shows the in-use note when the open Shop becomes in use', () => {
-    const { push } = renderLive([pharmacy])
+    const { push } = renderLive([pharmacy], { categories: [medicine] })
     openEditor('Pharmacy')
     expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled()
 
     act(() => push([{ ...pharmacy, referenceCount: 1 }]))
 
     expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
-    expect(screen.getByText('Used by 1 Category or Item, so it cannot be deleted.')).toBeVisible()
+    expect(screen.getByText('Used by 1 Category, so it cannot be deleted.')).toBeVisible()
+  })
+
+  it('disables Delete but names nothing while the Items have not loaded', () => {
+    renderWithShops([{ ...pharmacy, referenceCount: 3 }], { categories: [medicine], itemsLoaded: false })
+    openEditor('Pharmacy')
+
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
+    expect(screen.queryByText(/Used by/)).toBeNull()
+  })
+
+  it('names nothing when the loaded usage does not add up to the cached count', () => {
+    renderWithShops([{ ...pharmacy, referenceCount: 3 }], { categories: [medicine] })
+    openEditor('Pharmacy')
+
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
+    expect(screen.queryByText(/Used by/)).toBeNull()
   })
 
   it('enables Delete and removes the in-use note when the open Shop is freed', () => {
@@ -566,6 +635,18 @@ describe('ShopsManager Stores', () => {
     expect(declaration('src/catalogue/StoresManager.css', '.shop-stores', 'padding')).toBe('0 0 0 var(--md-sys-spacing-4)')
   })
 
+  it('leaves the Add Store text button to the shared button style, with no app rule restyling it', () => {
+    const stylesheets = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.css'))
+    const rules = stylesheets.flatMap((file) =>
+      [...read(`src/${file}`).replace(/\/\*[^]*?\*\//g, '').matchAll(/([^{}]+){([^{}]*)}/g)].map(([, selector, body]) => ({ selector: selector!.trim(), body: body! })),
+    )
+    const reaching = rules.filter(({ selector }) => selector.includes('shop-stores__add'))
+
+    expect(reaching.map(({ selector }) => selector)).toEqual(['.shop-stores__add'])
+    const properties = [...reaching[0]!.body.matchAll(/([\w-]+)\s*:/g)].map((m) => m[1])
+    expect(properties).toEqual(['display', 'align-items', 'min-height'])
+  })
+
   it('ends a Shop’s Stores group with its Add Store row, which opens Add Store', () => {
     renderWithShops([grocery], { stores: [osherAd] })
 
@@ -587,7 +668,7 @@ describe('ShopsManager Stores', () => {
     renderWithShops([pharmacy, grocery])
     fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
 
-    fireEvent.input(screen.getByLabelText('Store name'), { target: { value: 'Osher Ad' } })
+    fireEvent.input(screen.getByLabelText('New Store name'), { target: { value: 'Osher Ad' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(createStore).toHaveBeenCalledWith(fakeDb, grocery.id, 'Osher Ad')
@@ -607,11 +688,11 @@ describe('ShopsManager Stores', () => {
   it('asks before Cancel discards a typed Store name, keeps it on Keep editing, and closes on Discard', () => {
     renderWithShops([grocery])
     fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
-    fireEvent.input(screen.getByLabelText('Store name'), { target: { value: 'Osher Ad' } })
+    fireEvent.input(screen.getByLabelText('New Store name'), { target: { value: 'Osher Ad' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     keepEditing()
-    expect(screen.getByLabelText('Store name')).toHaveValue('Osher Ad')
+    expect(screen.getByLabelText('New Store name')).toHaveValue('Osher Ad')
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
@@ -623,10 +704,10 @@ describe('ShopsManager Stores', () => {
     renderWithShops([grocery])
     fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
 
-    fireEvent.input(screen.getByLabelText('Store name'), { target: { value: '  ' } })
+    fireEvent.input(screen.getByLabelText('New Store name'), { target: { value: '  ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
-    const field = screen.getByLabelText('Store name')
+    const field = screen.getByLabelText('New Store name')
     expect(field).toBeInvalid()
     expect(field).toHaveAccessibleDescription('A Store needs a name.')
     expect(within(screen.getByRole('dialog')).getAllByRole('alert')).toHaveLength(1)
@@ -680,12 +761,23 @@ describe('ShopsManager aisle order', () => {
     return dialog.getAllByRole('listitem').map((row: HTMLElement) => row.textContent?.replace(/Move .*/, '').trim())
   }
 
-  it('closes from its Cancel without asking', () => {
+  it('closes from its Done without asking', () => {
     const dialog = openOrder(osherAd, [bakery, dairy])
 
-    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Done' }))
 
     expect(screen.queryByText('Discard changes?')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('keeps every move made when Done closes it', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Move Bakery up' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Done' }))
+
+    expect(setAisleOrder).toHaveBeenCalledTimes(1)
+    expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, expect.anything(), [bakery.id, dairy.id])
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -702,6 +794,43 @@ describe('ShopsManager aisle order', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id] }, [dairy])
 
     expect(dialog.getByText('Changes save as you go.')).toBeInTheDocument()
+  })
+
+  it('heads the placed list "In order" whenever it has an Aisle', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id] }, [dairy])
+
+    expect(dialog.getByRole('heading', { name: 'In order' })).toBeInTheDocument()
+  })
+
+  it('has no "In order" heading when no Aisle is placed', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [] }, [bakery])
+
+    expect(dialog.queryByRole('heading', { name: 'In order' })).toBeNull()
+  })
+
+  it('says how to place an Aisle while one is unplaced', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [] }, [bakery])
+
+    expect(dialog.getByText('Move an aisle up to place it')).toBeInTheDocument()
+  })
+
+  it('does not say how to place an Aisle when none is unplaced', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id] }, [dairy])
+
+    expect(dialog.queryByText('Move an aisle up to place it')).toBeNull()
+  })
+
+  it('sets the supporting text in body-medium', () => {
+    const css = 'src/catalogue/StoresManager.css'
+
+    for (const [property, token] of [
+      ['font-size', 'size'],
+      ['line-height', 'line-height'],
+      ['font-weight', 'weight'],
+      ['letter-spacing', 'tracking'],
+    ]) {
+      expect(declaration(css, '.aisle-order-support', property)).toBe(`var(--md-sys-typescale-body-medium-${token})`)
+    }
   })
 
   it('saves the whole order when a row is dragged onto another', () => {
@@ -819,7 +948,7 @@ describe('ShopsManager aisle order', () => {
 
       expect(dialog.getByRole('button', { name: 'Move Bakery up' })).toBeDisabled()
       expect(dialog.getByRole('button', { name: 'Move Bakery down' })).toBeDisabled()
-      expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+      expect(dialog.getByRole('button', { name: 'Done' })).toHaveFocus()
     })
 
     it('stays on the moved row when placing the first unplaced Aisle among placed ones', () => {
@@ -896,7 +1025,7 @@ describe('ShopsManager aisle order', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
-    expect(document.activeElement).toBe(screen.getByLabelText('Store name'))
+    expect(document.activeElement).toBe(screen.getByLabelText('New Store name'))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     openEditor('Osher Ad')

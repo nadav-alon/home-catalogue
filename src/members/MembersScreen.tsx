@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useId, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import type { Firestore } from 'firebase/firestore'
 import { core } from 'data-platform'
@@ -8,6 +8,8 @@ import { TopAppBarNavigation } from 'household-ui/shell/TopAppBar.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { ConfirmDialog } from 'household-ui/ui/ConfirmDialog.tsx'
+import { Dialog } from 'household-ui/ui/Dialog.tsx'
+import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
@@ -51,6 +53,7 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
 
   const [revoking, setRevoking] = useState<core.Email | null>(null)
   const [removing, setRemoving] = useState<MemberRecord | null>(null)
+  const qrCaptionId = useId()
 
   /** The row disappears when the Members watch reports the deletion, not on click. */
   function handleRemove(member: MemberRecord) {
@@ -141,22 +144,26 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
         onConfirm={() => removing !== null && handleRemove(removing)}
         onCancel={() => setRemoving(null)}
       />
-      <ConfirmDialog
-        open={revoking !== null}
-        title={`Revoke the invite for ${revoking ?? ''}?`}
-        supportingText="The invite link stops working."
-        confirmLabel="Revoke"
-        cancelLabel="Cancel"
-        destructive
-        onConfirm={() => revoking !== null && handleRevoke(revoking)}
-        onCancel={() => setRevoking(null)}
-      />
+      {/* Not a ConfirmDialog: it takes no class, and the long address needs a wrapping rule scoped to this dialog. */}
+      <Dialog open={revoking !== null} title="Revoke invite?" class="revoke-invite-dialog" onClose={() => setRevoking(null)}>
+        <p class="ui-confirm-dialog__supporting-text">{`The invite for ${revoking ?? ''} stops working.`}</p>
+        <DialogActions>
+          <Button variant="text" onClick={() => setRevoking(null)}>
+            Cancel
+          </Button>
+          <Button variant="text" destructive onClick={() => revoking !== null && handleRevoke(revoking)}>
+            Revoke
+          </Button>
+        </DialogActions>
+      </Dialog>
       {qrInviteEmail !== null && (
         <div ref={qrBlock} className="members-qr-block">
+          <p id={qrCaptionId}>Have them scan this to join</p>
           <DeviceTransferQrCode
             key={qrShareCount}
             config={config}
             label={`Scan with the device of ${qrInviteEmail} to join`}
+            describedBy={qrCaptionId}
             onSettled={() => qrBlock.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })}
           />
           <Button variant="text" onClick={() => setQrInviteEmail(null)}>

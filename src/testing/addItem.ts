@@ -8,8 +8,8 @@ export function dialogField(label: string): HTMLElement {
   return within(screen.getByRole("dialog")).getByLabelText(label);
 }
 
-/** Test-only: fills the required fields of the open Add Item dialog and saves it, `createItem` resolving to `id`. */
-export function saveNewItem(
+/** Test-only: fills the required fields of the open Add Item dialog and adds it, `createItem` resolving to `id`. */
+export function addNewItem(
   createItem: Mock,
   id: core.ItemId,
   categoryId: string,
@@ -17,5 +17,5 @@ export function saveNewItem(
   createItem.mockResolvedValue(id);
   choose(dialogField("Category"), categoryId);
   choose(screen.getByLabelText("Necessity"), "essential");
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
 }

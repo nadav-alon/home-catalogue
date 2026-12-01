@@ -806,7 +806,7 @@ describe('a scanned barcode', () => {
     fireEvent.input(within(dialog).getByLabelText('Name'), { target: { value: 'Plasters' } })
     choose(within(dialog).getByLabelText('Category'), medicine.id)
     choose(within(dialog).getByLabelText('Necessity'), 'essential')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
 
     await waitFor(() =>
       expect(createItem).toHaveBeenCalledWith(
@@ -1006,7 +1006,7 @@ describe('a scanned barcode', () => {
     choose(within(dialog).getByLabelText('Category'), medicine.id)
     choose(within(dialog).getByLabelText('Necessity'), 'essential')
     choose(within(dialog).getByLabelText('State'), 'out')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
 
     await waitFor(() => expect(createItem).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ state: 'out' })))
   })

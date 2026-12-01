@@ -462,6 +462,16 @@ describe('MembersScreen', () => {
       })
     })
 
+    it('says what the QR code is for above it, and describes the code by that line', async () => {
+      renderScreen([owner], invites)
+      fireEvent.click(shareButton())
+
+      const code = await screen.findByRole('img')
+      const line = screen.getByText('Have them scan this to join')
+      expect(code).toHaveAccessibleDescription('Have them scan this to join')
+      expect(line.compareDocumentPosition(code) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
     it('closes the QR code', async () => {
       renderScreen([owner], invites)
       fireEvent.click(shareButton())
@@ -483,7 +493,7 @@ describe('MembersScreen', () => {
       await screen.findByRole('img', { name: /c@example\.com/ })
 
       fireEvent.click(screen.getByRole('button', { name: 'Revoke invite for c@example.com' }))
-      const dialog = screen.getByRole('dialog', { name: 'Revoke the invite for c@example.com?' })
+      const dialog = screen.getByRole('dialog', { name: 'Revoke invite?' })
       fireEvent.click(within(dialog).getByRole('button', { name: 'Revoke' }))
 
       expect(screen.queryByRole('img')).not.toBeInTheDocument()
@@ -507,14 +517,14 @@ describe('MembersScreen', () => {
       renderScreen([owner], [core.email('c@example.com')])
 
       fireEvent.click(screen.getByRole('button', { name: 'Revoke invite for c@example.com' }))
-      const dialog = screen.getByRole('dialog', { name: 'Revoke the invite for c@example.com?' })
-      expect(within(dialog).getByText('The invite link stops working.')).toBeInTheDocument()
+      const dialog = screen.getByRole('dialog', { name: 'Revoke invite?' })
+      expect(within(dialog).getByText('The invite for c@example.com stops working.')).toBeInTheDocument()
       fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
       expect(revokeInvite).not.toHaveBeenCalled()
       expect(screen.getByText('c@example.com')).toBeInTheDocument()
 
       fireEvent.click(screen.getByRole('button', { name: 'Revoke invite for c@example.com' }))
-      const reopened = screen.getByRole('dialog', { name: 'Revoke the invite for c@example.com?' })
+      const reopened = screen.getByRole('dialog', { name: 'Revoke invite?' })
       expect(within(reopened).getByRole('button', { name: 'Revoke' })).toHaveClass('ui-button--destructive')
       fireEvent.click(within(reopened).getByRole('button', { name: 'Revoke' }))
 
@@ -527,7 +537,7 @@ describe('MembersScreen', () => {
       renderScreen([owner], [core.email('c@example.com')])
 
       fireEvent.click(screen.getByRole('button', { name: 'Revoke invite for c@example.com' }))
-      const dialog = screen.getByRole('dialog', { name: 'Revoke the invite for c@example.com?' })
+      const dialog = screen.getByRole('dialog', { name: 'Revoke invite?' })
       fireEvent.click(within(dialog).getByRole('button', { name: 'Revoke' }))
 
       expect(await screen.findByText('Revoked invite for c@example.com')).toBeInTheDocument()
@@ -565,6 +575,15 @@ describe('MembersScreen stylesheet', () => {
     expect(declaration(css, '.members-invite-form', 'display')).toBe('flex')
     expect(declaration(css, '.members-invite-form', 'flex-direction')).toBe('column')
     expect(declaration(css, '.members-invite-form', 'gap')).toBe('var(--md-sys-spacing-4)')
+  })
+
+  it('stretches the invite field to the column', () => {
+    expect(declaration(css, '.members-invite-form .ui-field', 'align-self')).toBe('stretch')
+  })
+
+  it('puts 8dp between Share and Revoke on a pending invite', () => {
+    expect(declaration(css, '.members-invites .ui-list-row__trailing', 'display')).toBe('flex')
+    expect(declaration(css, '.members-invites .ui-list-row__trailing', 'gap')).toBe('var(--md-sys-spacing-2)')
   })
 
   it('keeps the Invite button at its own width and spaces the form from Pending invites', () => {

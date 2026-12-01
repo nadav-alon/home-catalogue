@@ -70,7 +70,7 @@ function StoreDialog({ db, shopId, store, onClose }: StoreDialogProps) {
       {(close) => (
         <form class={DIALOG_FORM_CLASS} onSubmit={(event) => void handleSubmit(event)}>
           {deleteError !== null && <p role="alert">{deleteError}</p>}
-          <TextField autoFocus label="Store name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
+          <TextField autoFocus label={store === undefined ? 'New Store name' : 'Store name'} value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
           <DialogActions
             destructive={
               store === undefined ? undefined : (
@@ -102,8 +102,8 @@ interface AisleOrderDialogProps {
 }
 
 /**
- * Lists every live Aisle in the Store's order, the ones the order has not reached last under a
- * "Not yet placed" heading. A row moves by dragging or by its move up and move down buttons; every
+ * Lists every live Aisle in the Store's order under an "In order" heading, the ones the order has
+ * not reached last under a "Not yet placed" heading with a line on how to place them. A row moves by dragging or by its move up and move down buttons; every
  * move saves the order at once, so the dialog has nothing to confirm.
  */
 function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
@@ -209,6 +209,11 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
         <>
           <div ref={listRef}>
             <p class="aisle-order-support">Changes save as you go.</p>
+            {placedRows.length > 0 && (
+              <SectionHeading level={3} subhead>
+                In order
+              </SectionHeading>
+            )}
             {orderList(placedRows, 0)}
             {unplacedRows.length > 0 && (
               <div {...dropHandlers((from) => placeAisle(arranged, from))}>
@@ -217,11 +222,12 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
                 </SectionHeading>
               </div>
             )}
+            {unplacedRows.length > 0 && <p class="aisle-order-support">Move an aisle up to place it</p>}
             {orderList(unplacedRows, placedRows.length)}
           </div>
           <DialogActions>
             <Button data-aisle-order-close variant="text" onClick={close}>
-              Cancel
+              Done
             </Button>
           </DialogActions>
         </>

@@ -4,6 +4,7 @@ import { FirebaseError } from 'firebase/app'
 import { catalogue } from 'data-platform'
 import { pharmacy } from './testFixtures.ts'
 
+
 const collection = vi.fn((_db: unknown, path: string) => ({ path }))
 const doc = vi.fn((first: unknown, path?: string, id?: string) => ({ path: path ?? (first as { path: string }).path, id: id ?? 'new-id' }))
 const query = vi.fn((ref: unknown, ...constraints: unknown[]) => ({ ref, constraints }))

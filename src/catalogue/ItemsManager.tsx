@@ -414,7 +414,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
       )}
       <RestoreDeletedItemOffer {...scanFlow.offer} />
       <UnknownBarcodeChooser {...scanFlow.chooser} />
-      <Fab symbol={AddIcon} label="Add Item" onClick={() => openDialog(undefined)} />
+      <Fab extended symbol={AddIcon} label="Add Item" onClick={() => openDialog(undefined)} />
       <ItemDialog
         open={dialog !== null}
         item={editedItem}
@@ -441,6 +441,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
             if (pendingBarcode !== undefined) filterOnClose.current = id
             if (dialogHandoff !== undefined) handoffSavedId.current = id
             if (dialog?.kind === 'add' && dialog.link !== undefined) void linkIngredients(dialog.link, id)
+            showSnackbar({ text: `Added ${input.name}` })
             return
           }
           if (!editedItem) return
