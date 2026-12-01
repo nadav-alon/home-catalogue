@@ -10,6 +10,7 @@ import { navigate } from '../ui/useRoute.ts'
 import { ResetConfigButton } from '../setup/ResetConfigButton.tsx'
 import { titleOf } from '../shell/titles.ts'
 import ChevronRightIcon from '~icons/material-symbols/chevron-right'
+import './SettingsScreen.css'
 
 const SHOPS = route('/settings/shops')
 const CATEGORIES = route('/settings/categories')
@@ -39,7 +40,7 @@ export function SettingsScreen({ db, config, email, onResetConfig, onSignOut }: 
       <NavigationRow to={TAGS} />
       <NavigationRow to={AISLES} />
       <NavigationRow to={MEMBERS} />
-      <li>
+      <li class="settings-screen__shop-picker">
         <RecipeIngredientShopPicker db={db} />
       </li>
       <li>
@@ -53,7 +54,7 @@ export function SettingsScreen({ db, config, email, onResetConfig, onSignOut }: 
         headline="Sign out"
         supporting={`Signed in as ${email}`}
         trailing={
-          <Button variant="tonal" onClick={() => void onSignOut()}>
+          <Button variant="text" onClick={() => void onSignOut()}>
             Sign out
           </Button>
         }

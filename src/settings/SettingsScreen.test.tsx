@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsScreen } from './SettingsScreen.tsx'
 import { resetHash } from '../testing/hash.ts'
 import { expectResetOnlyAfterConfirm, stubModalDialog } from '../testing/dialog.ts'
+import { declaration, tokenUsage } from '../testing/css.ts'
 import { core } from 'data-platform'
 import { firebaseWebConfig } from 'data-platform/client'
 
@@ -119,15 +120,21 @@ describe('SettingsScreen', () => {
     expectResetOnlyAfterConfirm(screen.getByRole('button', { name: 'Reset Firebase configuration' }), onResetConfig)
   })
 
-  it('gives every row action except Reset the tonal button style', () => {
+  it('keeps Show QR code the only tonal button, and renders Sign out as a text button', () => {
     render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
-    for (const button of screen.getAllByRole('button')) {
-      if (button.getAttribute('aria-label') === 'Reset Firebase configuration') continue
-      expect(button).toHaveClass('ui-button--tonal')
-    }
-    expect(screen.getByRole('button', { name: 'Show QR code' })).toHaveClass('ui-button--tonal')
-    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveClass('ui-button--tonal')
+    const tonal = screen.getAllByRole('button').filter((button) => button.classList.contains('ui-button--tonal'))
+    expect(tonal).toEqual([screen.getByRole('button', { name: 'Show QR code' })])
+    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveClass('ui-button--text')
+  })
+
+  it('stands the Shop for Recipe Ingredients field 16dp below the Members row', () => {
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+
+    const row = screen.getByTestId('recipe-ingredient-shop-picker').closest('li')
+    expect(row).toHaveClass('settings-screen__shop-picker')
+    expect(declaration('src/settings/SettingsScreen.css', '.settings-screen__shop-picker', 'margin-block-start')).toBe('var(--md-sys-spacing-4)')
+    expect(tokenUsage('src/settings/SettingsScreen.css').undefinedTokens).toEqual([])
   })
 
   it('styles Reset as destructive', () => {
