@@ -127,3 +127,12 @@ describe('UnknownBarcodeChooser step one', () => {
     expect(within(chooser).getByText('No Item carries 4006381333931.')).toBeInTheDocument()
   })
 })
+
+describe('UnknownBarcodeChooser layout', () => {
+  it('keeps Back in the dialog actions row in the picker', () => {
+    const chooser = renderChooser()
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    const back = within(chooser).getByRole('button', { name: 'Back' })
+    expect(back.closest('.ui-dialog-actions')).not.toBeNull()
+  })
+})
