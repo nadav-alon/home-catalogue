@@ -7,7 +7,7 @@ import type { AddItemHandoff } from '../ui/route.ts'
 import { useAddItemHandoff } from '../ui/useRoute.ts'
 import { resetHash } from '../testing/hash.ts'
 import { nextTask } from '../testing/nextTask.ts'
-import { saveNewItem } from '../testing/saveItem.ts'
+import { addNewItem } from '../testing/addItem.ts'
 import { stubModalDialog } from '../testing/dialog.ts'
 import { resetPendingPop } from 'household-ui/testing/pendingPop.ts'
 import { medicine, pharmacy } from './testFixtures.ts'
@@ -115,7 +115,7 @@ afterEach(async () => {
   await resetHash()
 })
 
-const closeBySaving = () => saveNewItem(createItem, newId, medicine.id)
+const closeBySaving = () => addNewItem(createItem, newId, medicine.id)
 const closeByCancelling = () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
 const linkTo = (back: string) => `#/items?add=Flour&return=${encodeURIComponent(back)}`

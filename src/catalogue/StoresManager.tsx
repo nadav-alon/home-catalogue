@@ -70,7 +70,7 @@ function StoreDialog({ db, shopId, store, onClose }: StoreDialogProps) {
       {(close) => (
         <form class={DIALOG_FORM_CLASS} onSubmit={(event) => void handleSubmit(event)}>
           {deleteError !== null && <p role="alert">{deleteError}</p>}
-          <TextField autoFocus label="Store name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
+          <TextField autoFocus label={store === undefined ? 'New Store name' : 'Store name'} value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
           <DialogActions
             destructive={
               store === undefined ? undefined : (
