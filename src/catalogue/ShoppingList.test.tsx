@@ -323,7 +323,7 @@ describe('ShoppingList', () => {
     renderWith([soap], [cleaning], [grocery])
 
     const row = screen.getByText('Dish soap').closest('li')
-    expect(row).toHaveTextContent('running low')
+    expect(row).toHaveTextContent('Running low')
     expect(row).not.toHaveTextContent('optional')
   })
 
@@ -340,11 +340,11 @@ describe('ShoppingList', () => {
     renderWith([candles], [cleaning], [grocery])
 
     const row = screen.getByText('Candles').closest('li')
-    expect(row).toHaveTextContent('running low')
+    expect(row).toHaveTextContent('Running low')
     expect(row).not.toHaveTextContent('optional')
   })
 
-  it('sets a running low row back visually from an out row', () => {
+  it('shows running low with an icon under an unmuted name, in a two-line 72dp row, and leaves an out row one line', () => {
     const soap: ItemRecord = {
       id: core.itemId('soap'),
       name: 'Dish soap',
@@ -363,8 +363,14 @@ describe('ShoppingList', () => {
     }
     renderWith([soap, bandages], [cleaning, medicine], [grocery, pharmacy])
 
-    expect(screen.getByText('Dish soap').closest('li')).toHaveClass('ui-list-row--muted')
-    expect(screen.getByText('Bandages').closest('li')).not.toHaveClass('ui-list-row--muted')
+    const low = screen.getByText('Dish soap').closest('li')!
+    expect(low).not.toHaveClass('ui-list-row--muted')
+    expect(low).toHaveClass('ui-list-row--two-line')
+    expect(low.querySelector('.ui-list-row__supporting--with-icon svg')).not.toBeNull()
+    expect(within(low).getByText('Running low')).toHaveClass('ui-list-row__supporting')
+    const out = screen.getByText('Bandages').closest('li')!
+    expect(out).not.toHaveClass('ui-list-row--two-line')
+    expect(out.querySelector('.ui-list-row__supporting')).toBeNull()
   })
 
   it('does not flag an out Item as running low', () => {
@@ -378,7 +384,7 @@ describe('ShoppingList', () => {
     }
     renderWith([bandages], [medicine], [pharmacy])
 
-    expect(screen.getByText('Bandages').closest('li')).not.toHaveTextContent('running low')
+    expect(screen.getByText('Bandages').closest('li')).not.toHaveTextContent('Running low')
   })
 
   it('groups an Item with no resolved Shop under Unknown Shop', () => {
@@ -526,7 +532,7 @@ describe('ticking an Item', () => {
       const shopHeading = screen.getByRole('heading', { name: pharmacy.name })
       const row = within(shopHeading.parentElement as HTMLElement).getByText('Bandages').closest('li')
       expect(row).not.toBeNull()
-      expect(within(row as HTMLElement).queryByText('running low') !== null).toBe(state === 'running low')
+      expect(within(row as HTMLElement).queryByText('Running low') !== null).toBe(state === 'running low')
     },
   )
 })
@@ -1272,27 +1278,28 @@ describe('ShoppingList Recipe chips', () => {
     expect(chipsOf('Flour')).toEqual(['for Bread'])
   })
 
-  it('renders no chips wrapper on a row without chips, and keeps the checkbox in the trailing slot on a row with them', () => {
+  it('renders no chips wrapper on a row without chips, and leads every row with its checkbox', () => {
     recipes = fakeRecipes([recipeNeeding('Bread', flour.id)])
     renderWith([flour, salt], [cleaning], [grocery])
 
     const rowOf = (name: string) => screen.getByText(name).closest('li')!
     expect(rowOf('Salt').querySelector('.shopping-list__recipe-chips')).toBeNull()
     for (const name of ['Flour', 'Salt']) {
-      expect(rowOf(name).querySelector('.ui-list-row__trailing')).toContainElement(screen.getByRole('checkbox', { name }))
+      expect(rowOf(name).querySelector('.ui-list-row__leading')).toContainElement(screen.getByRole('checkbox', { name }))
+      expect(rowOf(name).querySelector('.ui-list-row__trailing .ui-checkbox')).toBeNull()
       expect(rowOf(name)).not.toHaveClass('ui-list-row--stack-trailing')
     }
     expect(rowOf('Flour').querySelector('.ui-list-row__trailing .shopping-list__recipe-chips')).not.toBeNull()
   })
 
-  it('stacks the chips under the name on the phone while the checkbox stays trailing', () => {
+  it('stacks the chips under the name on the phone beside the leading checkbox', () => {
     const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
     const scoped = String.raw`\.ui-list-row:has\(\.shopping-list__recipe-chips\)`
     expect(css).toMatch(/@media \(max-width: [^)]+\)/)
-    expect(css).toMatch(new RegExp(String.raw`${scoped} \.shopping-list__row-end\s*{[^}]*display: contents`))
-    expect(css).toMatch(new RegExp(String.raw`${scoped} \.shopping-list__recipe-chips\s*{[^}]*grid-column: 1`))
-    expect(css).toMatch(new RegExp(String.raw`${scoped} \.shopping-list__row-end \.ui-checkbox\s*{[^}]*grid-column: 2`))
-    expect(css).not.toMatch(/^\s*\.shopping-list__row-end[^{]*{[^}]*display: contents/m)
+    expect(css).toMatch(new RegExp(String.raw`${scoped} > \.ui-list-row__trailing\s*{[^}]*display: contents`))
+    expect(css).toMatch(new RegExp(String.raw`${scoped} \.shopping-list__recipe-chips\s*{[^}]*grid-column: 2`))
+    expect(css).toMatch(new RegExp(String.raw`${scoped} > \.ui-list-row__leading\s*{[^}]*grid-column: 1`))
+    expect(css).not.toMatch(/^\s*\.ui-list-row__trailing[^{]*{[^}]*display: contents/m)
   })
 
   it('shows no chip on a row no Wanted Recipe needs, and keeps its place in the group', () => {
@@ -1367,6 +1374,14 @@ describe('ShoppingList Recipe rows', () => {
     return screen.queryAllByRole('listitem').map((row) => row.querySelector('.ui-list-row__headline')?.textContent)
   }
 
+  it('leads a Recipe row with its checkbox too', () => {
+    recipes = fakeRecipes([recipeWith([sriracha])])
+    renderWith([], [], [])
+
+    const row = screen.getByText('Sriracha').closest('li')!
+    expect(row.querySelector('.ui-list-row__leading')).toContainElement(screen.getByRole('checkbox', { name: 'Sriracha' }))
+  })
+
   it("draws each row tick with household-ui's Checkbox", () => {
     recipes = fakeRecipes([recipeWith([sriracha])])
     const flour: ItemRecord = { id: core.itemId('flour'), name: 'Flour', state: 'out', categoryId: cleaning.id, shopId: grocery.id, necessity: 'essential', tagIds: [] }
@@ -1384,7 +1399,7 @@ describe('ShoppingList Recipe rows', () => {
     const row = within(group).getByRole('listitem')
     expect(row.querySelector('.ui-list-row__headline')?.textContent).toBe('Sriracha')
     expect(row.querySelector('.shopping-list__recipe-chip')?.textContent).toBe('for Noodles')
-    expect(row.textContent).not.toMatch(/running low|out/)
+    expect(row.textContent).not.toMatch(/running low|out/i)
     expect(screen.queryByText('You have enough of everything')).toBeNull()
   })
 
