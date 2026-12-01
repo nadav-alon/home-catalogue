@@ -24,8 +24,8 @@ export interface ScanFlowOptions {
   onRestored: (item: ItemRecord) => void
   /** Called when a deleted Item's Category or Shop is gone, so the Member must pick live ones to restore it with. */
   onRestoreNeedsEdit: (item: ItemRecord) => void
-  /** Called once the scanned Barcode has been attached to `item`. */
-  onAttached: (item: ItemRecord) => void
+  /** Called once the scanned Barcode has been attached to `item`; `moved` is whether it came off other Items that carried it. */
+  onAttached: (item: ItemRecord, moved: boolean) => void
   /** Called when the Member chooses to add a new Item carrying the Barcode. */
   onNewItem: (barcode: CarriedBarcode) => void
 }
@@ -118,7 +118,7 @@ export function useScanFlow({ db, items, categories, shops, listsLoaded, onError
     }
     setUnknown(undefined)
     onError(null)
-    onAttached(item)
+    onAttached(item, holders.length > 0)
   }
 
   return {

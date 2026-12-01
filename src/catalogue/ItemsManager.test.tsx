@@ -2171,6 +2171,15 @@ describe('a scanned barcode', () => {
       await waitFor(() => expect(attachBarcode).toHaveBeenCalledWith(fakeDb, tape, '4006381333931', [oldTape]))
     })
 
+    it('confirms with a snackbar that the barcode moved to the Item', async () => {
+      render(<SnackbarHost />)
+      const { chooser, tape } = await pickTape()
+
+      fireEvent.click(within(chooser).getByRole('button', { name: 'Move' }))
+
+      expect(await screen.findByRole('status')).toHaveTextContent(`Moved barcode to ${tape.name}`)
+    })
+
     it('asks before moving it to a new Item, then creates that Item moving it off', async () => {
       findBarcodeHolders.mockResolvedValue([oldTape])
       renderWith([bandages], [medicine], [pharmacy])

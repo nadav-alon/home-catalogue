@@ -114,8 +114,8 @@ export function ShoppingList({ db }: ShoppingListProps) {
     onRestored: (item) => showSnackbar({ text: `Restored ${item.name}` }),
     onRestoreNeedsEdit: setItemToRestore,
     // Attaching sets the picked Item `enough` with Undo, unless it already is; Undo reverts the State, not the attach.
-    onAttached: (item) => {
-      if (item.state === 'enough') showSnackbar({ text: `Added barcode to ${item.name}` })
+    onAttached: (item, moved) => {
+      if (item.state === 'enough') showSnackbar({ text: `${moved ? 'Moved' : 'Added'} barcode to ${item.name}` })
       else handleTick(item, `Added barcode to ${item.name} and marked it enough`)
     },
     onNewItem: setNewItemBarcode,

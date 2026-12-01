@@ -697,6 +697,21 @@ describe('a scanned barcode', () => {
     expect(setItemState).not.toHaveBeenCalled()
   })
 
+  it('says the barcode moved when the picked Item is already enough', async () => {
+    render(<SnackbarHost />)
+    const stocked: ItemRecord = { ...bandages, barcodes: undefined, state: 'enough' }
+    findBarcodeHolders.mockResolvedValue([{ id: core.itemId('old'), name: 'Old' }])
+    renderWith([stocked], [medicine], [pharmacy])
+    scan()
+    const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
+
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    fireEvent.click(within(chooser).getByText('Bandages'))
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Move' }))
+
+    expect(await screen.findByText('Moved barcode to Bandages')).toBeInTheDocument()
+  })
+
   it('reports a failed barcode lookup instead of opening the chooser', async () => {
     findBarcodeHolders.mockRejectedValue(new Error('Could not look up the barcode'))
     renderWith([{ ...bandages, barcodes: undefined }], [medicine], [pharmacy])
