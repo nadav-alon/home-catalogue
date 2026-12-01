@@ -53,32 +53,23 @@
   cursor: default;
 }
 
-/* The block of filter rows: 8dp between rows, 8dp above and below the block. */
-.items-manager__filters {
+/* One row for every kind of filter chip: a phone scrolls it sideways, wider screens wrap it. The block padding gives each chip's 48dp hit area room that the scrolling row would otherwise clip. */
+.items-manager__chips {
   display: flex;
-  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow-x: auto;
   gap: var(--md-sys-spacing-2);
   padding-block: var(--md-sys-spacing-2);
 }
 
-/* Keeps the Recipe chip chip-sized: the filters column would otherwise stretch it across the block. */
-.recipe-picker {
-  align-self: start;
+.items-manager__chips > * {
+  flex: none;
 }
 
-.items-manager__filter-label {
-  display: block;
-  margin-block-end: var(--md-sys-spacing-1);
-  font-size: var(--md-sys-typescale-label-large-size);
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-/* A phone shows each kind on one line that scrolls sideways; wider screens wrap. */
-.items-manager__chips {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  gap: var(--md-sys-spacing-2);
+/* A kind's group names its chips for assistive tech but has no box of its own. */
+.items-manager__kind-group {
+  display: contents;
 }
 
 @media (min-width: 600px) {
