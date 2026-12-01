@@ -79,4 +79,16 @@ describe('UnknownBarcodeChooser search', () => {
     expect(within(chooser).queryByText(/No Items match/)).not.toBeInTheDocument()
     expect(within(chooser).getByText('Bandages')).toBeInTheDocument()
   })
+
+  it('searches through the kit SearchBar, whose themed Clear search button empties the field', () => {
+    const chooser = renderChooser()
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    expect(within(chooser).queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument()
+    const field = within(chooser).getByRole('searchbox', { name: 'Find an Item' })
+    expect(field.closest('.ui-search-bar')).not.toBeNull()
+    fireEvent.input(field, { target: { value: 'zzz' } })
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Clear search' }))
+    expect(field).toHaveValue('')
+    expect(within(chooser).getByText('Bandages')).toBeInTheDocument()
+  })
 })

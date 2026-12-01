@@ -5,7 +5,7 @@ import { Button } from 'household-ui/ui/Button.tsx'
 import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
-import { TextField } from 'household-ui/ui/TextField.tsx'
+import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
 import './UnknownBarcodeChooser.css'
 
 export interface UnknownBarcodeChooserProps {
@@ -67,7 +67,7 @@ function UnknownBarcodeChoice({
   const stepRef = useRef<HTMLDivElement>(null)
   const pastFirstRender = useRef(false)
   // Swapping steps unmounts the focused control, which drops focus to <body>; each step marks its own control
-  // `data-focus-target` (the kit's Button and TextField do not forward refs), and the first step keeps the dialog's default focus on mount.
+  // `data-focus-target` (the kit's Button and SearchBar do not forward refs), and the first step keeps the dialog's default focus on mount.
   useEffect(() => {
     if (pastFirstRender.current) stepRef.current?.querySelector<HTMLElement>('[data-focus-target]')?.focus()
     pastFirstRender.current = true
@@ -109,7 +109,7 @@ function UnknownBarcodeChoice({
       ) : (
         <>
           <div class="unknown-barcode-dialog__search">
-            <TextField data-focus-target type="search" label="Find an Item" value={search} onInput={(event) => setSearch(event.currentTarget.value)} />
+            <SearchBar data-focus-target label="Find an Item" value={search} onChange={setSearch} />
           </div>
           {matches.length === 0 && <p role="status">No Items match "{search.trim()}".</p>}
           <ul class="unknown-barcode-dialog__list">
