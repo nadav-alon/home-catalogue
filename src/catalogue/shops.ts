@@ -12,7 +12,9 @@ import {
   type Firestore,
 } from 'firebase/firestore'
 import { catalogue } from 'data-platform'
-import { inUseMessage } from './inUse.ts'
+import type { CategoryRecord } from './categories.ts'
+import { inUseBreakdownMessage, inUseMessage } from './inUse.ts'
+import type { ItemRecord } from './items.ts'
 import { reportWriteRejection } from './writeRejections.ts'
 
 export interface ShopRecord extends catalogue.Shop {
@@ -26,9 +28,32 @@ export function shopName(shops: ShopRecord[], shopId: catalogue.ShopId): string 
   return shops.find((shop) => shop.id === shopId)?.name ?? UNKNOWN_SHOP_NAME
 }
 
-/** The wording for both the {@link ShopInUseError} refusal and the Edit Shop dialog's up-front note. */
-export function shopInUseMessage(shop: ShopRecord): string {
-  return inUseMessage(shop.referenceCount, { singular: 'Category or Item', plural: 'Categories and Items' })
+/** How many live Categories have the Shop as their default, and how many live Items override their Shop with it. */
+export interface ShopUsage {
+  categories: number
+  items: number
+}
+
+/** The usage of `shopId` among the live `categories` and `items`. */
+export function shopUsage(shopId: catalogue.ShopId, categories: readonly CategoryRecord[], items: readonly ItemRecord[]): ShopUsage {
+  return {
+    categories: categories.filter((category) => category.defaultShopId === shopId).length,
+    items: items.filter((item) => item.shopId === shopId).length,
+  }
+}
+
+/**
+ * The Edit Shop dialog's up-front note: the Categories and Items that use the Shop, each with its
+ * count. `usage` is undefined until both the Categories and the Items have loaded; the note is
+ * withheld, rather than shown partial, then and whenever `usage` does not add up to the cached
+ * `referenceCount` (one of the two is still catching up).
+ */
+export function shopInUseNote(shop: ShopRecord, usage: ShopUsage | undefined): string | null {
+  if (!isShopInUse(shop) || usage === undefined || usage.categories + usage.items !== shop.referenceCount) return null
+  return inUseBreakdownMessage([
+    { count: usage.categories, noun: { singular: 'Category', plural: 'Categories' } },
+    { count: usage.items, noun: { singular: 'Item', plural: 'Items' } },
+  ])
 }
 
 /** Whether the cached `referenceCount` says something still points at the Shop, so it cannot be deleted. */
@@ -94,7 +119,7 @@ export async function renameShop(db: Firestore, shop: ShopRecord, name: string):
  * a write the rules refuse is reported through {@link reportWriteRejection}.
  */
 export async function deleteShop(db: Firestore, shop: ShopRecord): Promise<void> {
-  if (isShopInUse(shop)) throw new ShopInUseError(shopInUseMessage(shop))
+  if (isShopInUse(shop)) throw new ShopInUseError(inUseMessage(shop.referenceCount, { singular: 'Category or Item', plural: 'Categories and Items' }))
   commitShopDeletion(db, shop, serverTimestamp(), 'deleted')
 }
 
