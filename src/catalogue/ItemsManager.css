@@ -68,7 +68,7 @@
 }
 
 /* A kind's group names its chips for assistive tech but has no box of its own. */
-.items-manager__kind {
+.items-manager__kind-group {
   display: contents;
 }
 

@@ -56,9 +56,9 @@ export interface ItemsManagerProps {
 }
 
 /** The chips of one kind within the shared filter row: a group named by its kind, laid out as if its chips were the row's own. */
-function FilterKind({ kind, children }: { kind: 'Category' | 'Shop' | 'Tag'; children: ComponentChildren }) {
+function FilterKindGroup({ kind, children }: { kind: 'Category' | 'Shop' | 'Tag'; children: ComponentChildren }) {
   return (
-    <div role="group" aria-label={kind} class="items-manager__kind">
+    <div role="group" aria-label={kind} class="items-manager__kind-group">
       {children}
     </div>
   )
@@ -342,7 +342,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
         )
       )}
       <div class="items-manager__chips">
-      <FilterKind kind="Category">
+      <FilterKindGroup kind="Category">
         {categories.map((category) => (
           <FilterChip
             key={category.id}
@@ -351,8 +351,8 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
             onToggle={() => onFilterChange?.({ ...activeFilter, categoryId: toggledSelection(activeCategoryId, category.id) })}
           />
         ))}
-      </FilterKind>
-      <FilterKind kind="Shop">
+      </FilterKindGroup>
+      <FilterKindGroup kind="Shop">
         {shops.map((shop) => (
           <FilterChip
             key={shop.id}
@@ -362,9 +362,9 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
             onToggle={() => onFilterChange?.({ ...activeFilter, shopId: toggledSelection(activeShopId, shop.id) })}
           />
         ))}
-      </FilterKind>
+      </FilterKindGroup>
       {offeredTags.length > 0 && (
-        <FilterKind kind="Tag">
+        <FilterKindGroup kind="Tag">
           {offeredTags.map((tag) => (
             <FilterChip
               key={tag.id}
@@ -373,7 +373,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
               onToggle={() => onFilterChange?.({ ...activeFilter, tagIds: toggledMember(filterTagIds, tag.id) })}
             />
           ))}
-        </FilterKind>
+        </FilterKindGroup>
       )}
       <RecipePicker recipes={recipes} selectedId={activeRecipeId} onChange={(next) => onFilterChange?.({ ...activeFilter, recipeId: next })} />
       </div>

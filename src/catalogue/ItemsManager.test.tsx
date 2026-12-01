@@ -25,6 +25,7 @@ import { nextTask } from '../testing/nextTask.ts'
 import { dialogField, addNewItem } from '../testing/addItem.ts'
 import { resetPendingPop } from 'household-ui/testing/pendingPop.ts'
 import { teardownDialogs } from 'household-ui/testing/dialog.ts'
+import StorefrontIcon from '~icons/material-symbols/storefront'
 import { declaration, mediaBlock, outsideMediaBlock, tokenUsage } from '../testing/css.ts'
 import { stubModalDialog, keepEditing } from '../testing/dialog.ts'
 
@@ -3429,7 +3430,11 @@ describe('the ItemsManager filter row', () => {
     expect(screen.getByRole('group', { name: 'Shop' })).toBeInTheDocument()
   })
 
-  it('holds the Category, Shop and Tag chips in one row', () => {
+  it('holds the Category, Shop, Tag and Recipe chips in one row', () => {
+    watchRecipes.mockImplementation((_db: unknown, cb: (recipes: RecipeRecord[]) => void) => {
+      cb([{ id: recipes.recipeId('first-aid'), title: 'First aid', ingredients: [], prepSteps: [], steps: [] }])
+      return vi.fn()
+    })
     renderAllKinds()
 
     const row = screen.getByRole('group', { name: 'Category' }).closest('.items-manager__chips')
@@ -3437,13 +3442,16 @@ describe('the ItemsManager filter row', () => {
     for (const kind of ['Shop', 'Tag']) {
       expect(screen.getByRole('group', { name: kind }).closest('.items-manager__chips')).toBe(row)
     }
+    expect(screen.getByRole('button', { name: 'Recipe' }).closest('.items-manager__chips')).toBe(row)
   })
 
   it('marks Shop chips, and only them, with an icon', () => {
     renderAllKinds()
 
-    const chipIn = (kind: string) => within(screen.getByRole('group', { name: kind })).getByRole('button')
-    expect(chipIn('Shop').querySelector('svg')).not.toBeNull()
+    const chipIn = (kind: 'Category' | 'Shop' | 'Tag') => within(screen.getByRole('group', { name: kind })).getByRole('button')
+    const storefront = render(<StorefrontIcon />).container.querySelector('svg')
+    expect(storefront).not.toBeNull()
+    expect(chipIn('Shop').querySelector('svg')?.innerHTML).toBe(storefront?.innerHTML)
     expect(chipIn('Category').querySelector('svg')).toBeNull()
     expect(chipIn('Tag').querySelector('svg')).toBeNull()
   })
@@ -3458,10 +3466,11 @@ describe('the ItemsManager filter row', () => {
 
     it('leaves 8dp above and below the chips so the scrolling row does not clip their 48dp targets', () => {
       expect(declaration(sheet, '.items-manager__chips', 'padding-block')).toBe('var(--md-sys-spacing-2)')
+      expect(declaration(sheet, '.items-manager__chips', 'gap')).toBe('var(--md-sys-spacing-2)')
     })
 
     it('gives a kind group no box of its own', () => {
-      expect(declaration(sheet, '.items-manager__kind', 'display')).toBe('contents')
+      expect(declaration(sheet, '.items-manager__kind-group', 'display')).toBe('contents')
     })
   })
 })
