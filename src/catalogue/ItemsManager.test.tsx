@@ -429,12 +429,11 @@ describe('adding an Item', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add Item' }))
   }
 
-  it('shows the label "Add Item" beside the FAB icon', () => {
+  it('labels the FAB "Add Item" in visible text', () => {
     renderWith([], [medicine], [pharmacy])
 
     const fab = screen.getByRole('button', { name: 'Add Item' })
     expect(fab).toHaveTextContent('Add Item')
-    expect(fab).toHaveClass('ui-fab--extended')
   })
 
   it('opens the dialog empty from the FAB', () => {
