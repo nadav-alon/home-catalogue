@@ -14,7 +14,8 @@ import type { ItemRecord } from './items.ts'
 import type { StoreRecord } from './stores.ts'
 import type { AisleRecord } from './aisles.ts'
 import { bandages, grocery, medicine, pharmacy } from './testFixtures.ts'
-import { declaration, tokenUsage } from '../testing/css.ts'
+import { readdirSync } from 'node:fs'
+import { declaration, read, tokenUsage } from '../testing/css.ts'
 import { stubModalDialog } from '../testing/dialog.ts'
 
 const createShop = vi.fn()
@@ -632,6 +633,18 @@ describe('ShopsManager Stores', () => {
 
   it('insets the nested Stores group by one 16dp step', () => {
     expect(declaration('src/catalogue/StoresManager.css', '.shop-stores', 'padding')).toBe('0 0 0 var(--md-sys-spacing-4)')
+  })
+
+  it('leaves the Add Store text button to the shared button style, with no app rule restyling it', () => {
+    const stylesheets = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.css'))
+    const rules = stylesheets.flatMap((file) =>
+      [...read(`src/${file}`).replace(/\/\*[^]*?\*\//g, '').matchAll(/([^{}]+){([^{}]*)}/g)].map(([, selector, body]) => ({ selector: selector!.trim(), body: body! })),
+    )
+    const reaching = rules.filter(({ selector }) => selector.includes('shop-stores__add'))
+
+    expect(reaching.map(({ selector }) => selector)).toEqual(['.shop-stores__add'])
+    const properties = [...reaching[0]!.body.matchAll(/([\w-]+)\s*:/g)].map((m) => m[1])
+    expect(properties).toEqual(['display', 'align-items', 'min-height'])
   })
 
   it('ends a Shop’s Stores group with its Add Store row, which opens Add Store', () => {

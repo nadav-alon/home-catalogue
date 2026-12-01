@@ -46,18 +46,9 @@
   padding: 0 0 0 var(--md-sys-spacing-4);
 }
 
-/* Row height, with the button's own leading padding cancelled so its icon starts at the Store rows' leading edge, and the Store rows' body-large on-surface type in place of the text button's primary label. */
+/* Row height for the Add Store text button, which keeps the shared text-button style. */
 .shop-stores__add {
   display: flex;
   align-items: center;
   min-height: 3.5rem;
-}
-
-.shop-stores__add .ui-button {
-  padding-inline-start: 0;
-  color: var(--md-sys-color-on-surface);
-  font-size: var(--md-sys-typescale-body-large-size);
-  line-height: var(--md-sys-typescale-body-large-line-height);
-  font-weight: var(--md-sys-typescale-body-large-weight);
-  letter-spacing: var(--md-sys-typescale-body-large-tracking);
 }
