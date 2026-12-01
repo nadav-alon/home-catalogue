@@ -153,10 +153,12 @@ export function MembersScreen({ db, config }: MembersScreenProps) {
       />
       {qrInviteEmail !== null && (
         <div ref={qrBlock} className="members-qr-block">
+          <p id="members-qr-caption">Have them scan this to join</p>
           <DeviceTransferQrCode
             key={qrShareCount}
             config={config}
             label={`Scan with the device of ${qrInviteEmail} to join`}
+            describedBy="members-qr-caption"
             onSettled={() => qrBlock.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })}
           />
           <Button variant="text" onClick={() => setQrInviteEmail(null)}>

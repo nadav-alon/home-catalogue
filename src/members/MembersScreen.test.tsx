@@ -462,6 +462,16 @@ describe('MembersScreen', () => {
       })
     })
 
+    it('says what the QR code is for above it, and describes the code by that line', async () => {
+      renderScreen([owner], invites)
+      fireEvent.click(shareButton())
+
+      const code = await screen.findByRole('img')
+      const line = screen.getByText('Have them scan this to join')
+      expect(code).toHaveAccessibleDescription('Have them scan this to join')
+      expect(line.compareDocumentPosition(code) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
     it('closes the QR code', async () => {
       renderScreen([owner], invites)
       fireEvent.click(shareButton())
