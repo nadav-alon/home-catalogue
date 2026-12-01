@@ -113,6 +113,11 @@ function parseItemFormValues(values: ItemFormValues): { input: ItemInput } | { e
   }
 }
 
+/** What confirms the dialog: Add for a new Item, Save when editing or restoring one. */
+function confirmLabel(item: ItemDialogProps['item']): string {
+  return item ? 'Save' : 'Add'
+}
+
 /** The form for an Item's name, brand note, Category, Necessity, Shop override and Tags, plus its State when adding, plus its Barcodes when editing or, when adding from a scan, the pending `barcode` shown read-only, in a dialog that starts from `item`, or empty, on each open. */
 export function ItemDialog({ open, item, restoring, initialName, initialState, initialCategoryId, barcode, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose }: ItemDialogProps) {
   const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false)
@@ -123,7 +128,7 @@ export function ItemDialog({ open, item, restoring, initialName, initialState, i
       variant="full-screen"
       confirm={
         <Button variant="text" type="submit" form={ITEM_FORM_ID}>
-          Save
+          {confirmLabel(item)}
         </Button>
       }
       title={restoring ? 'Restore Item' : item ? 'Edit Item' : 'Add Item'}
@@ -548,7 +553,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
         <Button variant="text" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit">{item ? "Save" : "Add"}</Button>
+        <Button type="submit">{confirmLabel(item)}</Button>
       </DialogActions>
     </form>
   )

@@ -8,8 +8,8 @@ export function dialogField(label: string): HTMLElement {
   return within(screen.getByRole("dialog")).getByLabelText(label);
 }
 
-/** Test-only: fills the required fields of the open Add Item dialog and saves it, `createItem` resolving to `id`. */
-export function saveNewItem(
+/** Test-only: fills the required fields of the open Add Item dialog and adds it, `createItem` resolving to `id`. */
+export function addNewItem(
   createItem: Mock,
   id: core.ItemId,
   categoryId: string,
