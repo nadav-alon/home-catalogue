@@ -4,21 +4,21 @@ export interface ReferenceCountNoun {
   plural: string
 }
 
-/** The one sentence a Shop's or Category's dialog and delete refusal give for a record that something still points at. */
-export function inUseMessage(referenceCount: number, noun: ReferenceCountNoun): string {
-  return `Used by ${referenceCount} ${referenceCount === 1 ? noun.singular : noun.plural}, so it cannot be deleted.`
-}
-
 /** One kind of record that points at a record, with how many of them do. */
-export interface ReferenceCountPart {
+export interface ReferrerCount {
   count: number
   noun: ReferenceCountNoun
 }
 
-/** Like {@link inUseMessage}, naming each kind of referrer with its count; a kind with a count of 0 is left out. */
-export function inUseBreakdownMessage(parts: readonly ReferenceCountPart[]): string {
-  const named = parts
-    .filter((part) => part.count > 0)
-    .map((part) => `${part.count} ${part.count === 1 ? part.noun.singular : part.noun.plural}`)
+/** The one sentence a record's dialog and delete refusal give for a record that something still points at, naming each kind of referrer with its count; a kind with a count of 0 is left out. */
+export function inUseBreakdownMessage(referrers: readonly ReferrerCount[]): string {
+  const named = referrers
+    .filter((referrer) => referrer.count > 0)
+    .map((referrer) => `${referrer.count} ${referrer.count === 1 ? referrer.noun.singular : referrer.noun.plural}`)
   return `Used by ${named.join(' and ')}, so it cannot be deleted.`
+}
+
+/** {@link inUseBreakdownMessage} for a record with a single kind of referrer. */
+export function inUseMessage(referenceCount: number, noun: ReferenceCountNoun): string {
+  return inUseBreakdownMessage([{ count: referenceCount, noun }])
 }
