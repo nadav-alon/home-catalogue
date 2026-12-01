@@ -182,8 +182,8 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
     onKnown: (found) => navigateToItems(found.map((item) => item.id)),
     onRestored: (item) => navigateToItems([item.id]),
     onRestoreNeedsEdit: (item) => setDialog({ kind: 'restore', item }),
-    onAttached: (item) => {
-      showSnackbar({ text: `Added barcode to ${item.name}` })
+    onAttached: (item, attachText) => {
+      showSnackbar({ text: attachText })
       navigateToItems([item.id])
     },
     onNewItem: (barcode) => setDialog({ kind: 'add', barcode }),
