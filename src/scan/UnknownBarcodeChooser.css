@@ -14,12 +14,17 @@
   gap: var(--md-sys-spacing-2);
 }
 
-/* One fixed height across both steps; the picker's list scrolls inside it. */
+/* One fixed height across both steps so the dialog never resizes; each step's actions row sits at the bottom of it, and the picker's list scrolls inside it. */
 .unknown-barcode-dialog__body {
   display: flex;
   flex-direction: column;
   height: 24rem;
   min-height: 0;
+}
+
+.unknown-barcode-dialog__body > .ui-dialog-actions {
+  margin-block-start: auto;
+  padding-block-start: var(--md-sys-spacing-6);
 }
 
 .unknown-barcode-dialog__search {

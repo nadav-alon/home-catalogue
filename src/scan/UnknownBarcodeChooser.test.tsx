@@ -136,3 +136,13 @@ describe('UnknownBarcodeChooser layout', () => {
     expect(back.closest('.ui-dialog-actions')).not.toBeNull()
   })
 })
+
+describe('UnknownBarcodeChooser size', () => {
+  it('lays every step out in the one fixed-height body so the dialog keeps its size', () => {
+    const chooser = renderChooser([{ id: bandages.id, name: bandages.name }])
+    const body = () => chooser.querySelector('.unknown-barcode-dialog__body')
+    expect(body()?.querySelector('.ui-dialog-actions')).not.toBeNull()
+    fireEvent.click(within(chooser).getByRole('button', { name: 'New Item' }))
+    expect(screen.getByText('Move', { selector: 'button' }).closest('.unknown-barcode-dialog__body')).not.toBeNull()
+  })
+})

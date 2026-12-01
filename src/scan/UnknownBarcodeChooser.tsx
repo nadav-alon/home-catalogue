@@ -86,7 +86,7 @@ function UnknownBarcodeChoice({
   const matches = items.filter((item) => matchesName(item, search))
   if (moving !== undefined) {
     return (
-      <div ref={stepRef}>
+      <div class="unknown-barcode-dialog__body" ref={stepRef}>
         <p>
           {barcode} is on {moving.from.map((holder) => describeHolder(items, holder)).join(', ')}. Move it to{' '}
           {moving.item?.name ?? 'a new Item'}?
