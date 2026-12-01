@@ -221,7 +221,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
           </div>
           <DialogActions>
             <Button data-aisle-order-close variant="text" onClick={close}>
-              Cancel
+              Done
             </Button>
           </DialogActions>
         </>

@@ -680,10 +680,10 @@ describe('ShopsManager aisle order', () => {
     return dialog.getAllByRole('listitem').map((row: HTMLElement) => row.textContent?.replace(/Move .*/, '').trim())
   }
 
-  it('closes from its Cancel without asking', () => {
+  it('closes from its Done without asking', () => {
     const dialog = openOrder(osherAd, [bakery, dairy])
 
-    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Done' }))
 
     expect(screen.queryByText('Discard changes?')).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -819,7 +819,7 @@ describe('ShopsManager aisle order', () => {
 
       expect(dialog.getByRole('button', { name: 'Move Bakery up' })).toBeDisabled()
       expect(dialog.getByRole('button', { name: 'Move Bakery down' })).toBeDisabled()
-      expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+      expect(dialog.getByRole('button', { name: 'Done' })).toHaveFocus()
     })
 
     it('stays on the moved row when placing the first unplaced Aisle among placed ones', () => {
