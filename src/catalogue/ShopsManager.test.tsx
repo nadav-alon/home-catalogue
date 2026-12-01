@@ -728,6 +728,15 @@ describe('ShopsManager aisle order', () => {
     expect(dialog.queryByText('Move an aisle up to place it')).toBeNull()
   })
 
+  it('sets the supporting text in body-medium', () => {
+    const css = 'src/catalogue/StoresManager.css'
+
+    for (const property of ['size', 'line-height', 'weight', 'tracking']) {
+      const declared = property === 'size' ? 'font-size' : property === 'tracking' ? 'letter-spacing' : property === 'weight' ? 'font-weight' : 'line-height'
+      expect(declaration(css, '.aisle-order-support', declared)).toBe(`var(--md-sys-typescale-body-medium-${property})`)
+    }
+  })
+
   it('saves the whole order when a row is dragged onto another', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [bakery, dairy, produce])
 
