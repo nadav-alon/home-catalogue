@@ -84,10 +84,11 @@ function UnknownBarcodeChoice({
     pastFirstRender.current = true
   }, [picking, moving])
   const matches = items.filter((item) => matchesName(item, search))
-  if (moving !== undefined) {
-    return (
-      <div ref={stepRef}>
-        <p>
+  return (
+    <div class="unknown-barcode-dialog__body" ref={stepRef}>
+      {moving !== undefined ? (
+        <>
+        <p class="unknown-barcode-dialog__moving">
           {barcode} is on {moving.from.map((holder) => describeHolder(items, holder)).join(', ')}. Move it to{' '}
           {moving.item?.name ?? 'a new Item'}?
         </p>
@@ -97,11 +98,9 @@ function UnknownBarcodeChoice({
           </Button>
           <Button onClick={() => (moving.item === undefined ? onNewItem(moving.from) : onAttach(moving.item, moving.from))}>Move</Button>
         </DialogActions>
-      </div>
-    )
-  }
-  return (
-    <div class="unknown-barcode-dialog__body" ref={stepRef}>
+        </>
+      ) : (
+        <>
       <p>{unknownBarcodeSentence(barcode, holders)}</p>
       {!picking ? (
         <>
@@ -132,15 +131,19 @@ function UnknownBarcodeChoice({
                   }} />
               ))}
           </ul>
-          <Button
-            variant="text"
-            onClick={() => {
-              setSearch('')
-              setPicking(false)
-            }}
-          >
-            Back
-          </Button>
+          <DialogActions>
+            <Button
+              variant="text"
+              onClick={() => {
+                setSearch('')
+                setPicking(false)
+              }}
+            >
+              Back
+            </Button>
+          </DialogActions>
+        </>
+      )}
         </>
       )}
     </div>

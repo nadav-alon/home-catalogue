@@ -127,3 +127,18 @@ describe('UnknownBarcodeChooser step one', () => {
     expect(within(chooser).getByText('No Item carries 4006381333931.')).toBeInTheDocument()
   })
 })
+
+describe('UnknownBarcodeChooser layout', () => {
+  const bodyActions = (chooser: HTMLElement) => chooser.querySelector('.unknown-barcode-dialog__body > .ui-dialog-actions')
+
+  it("renders every step's actions row as a direct child of the fixed-height body, Back and Move included", () => {
+    const chooser = renderChooser([{ id: core.itemId('other'), name: 'Other' }])
+    expect(bodyActions(chooser)).toContainElement(within(chooser).getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    expect(bodyActions(chooser)).toContainElement(within(chooser).getByRole('button', { name: 'Back' }))
+    fireEvent.click(within(chooser).getByText('Bandages'))
+    expect(bodyActions(chooser)).toContainElement(within(chooser).getByRole('button', { name: 'Move' }))
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Cancel' }))
+    expect(bodyActions(chooser)).toContainElement(within(chooser).getByRole('button', { name: 'Back' }))
+  })
+})
