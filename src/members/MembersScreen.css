@@ -39,3 +39,9 @@
 .members-invite-form .ui-field {
   align-self: stretch;
 }
+
+/* Share and Revoke keep the 8dp minimum between adjacent targets. */
+.members-invites .ui-list-row__trailing {
+  display: flex;
+  gap: var(--md-sys-spacing-2);
+}
