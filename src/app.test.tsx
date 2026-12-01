@@ -424,8 +424,13 @@ describe('App', () => {
 
     it("starts the content column at the top app bar's title from 600px, keeping its maximum width", () => {
       expect(declaration('src/app.css', '.app-content main', 'max-width')).toBe('var(--shell-content-width)')
-      expect(mediaBlock('src/app.css', '(min-width: 600px)')).toContain('margin-inline-start: calc(var(--shell-column-start) - var(--shell-rail-width))')
-      expect(outsideMediaBlock('src/app.css', '(min-width: 600px)')).not.toContain('--shell-column-start')
+      const desktop = mediaBlock('src/app.css', '(min-width: 600px)')
+      expect(desktop).toMatch(/margin-inline-start:\s*calc\(\s*var\(--shell-column-start\)\s*-\s*var\(--shell-rail-width\)\s*\)/)
+      expect(desktop).toMatch(/padding-inline-start:\s*var\(--shell-rail-width\)/)
+      const mobile = outsideMediaBlock('src/app.css', '(min-width: 600px)')
+      expect(mobile).not.toContain('--shell-column-start')
+      expect(mobile).not.toMatch(/margin-inline-start|margin-left/)
+      expect(declaration('src/app.css', '.app-content main', 'margin')).toBe('0')
     })
   })
 })

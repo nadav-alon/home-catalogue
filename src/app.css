@@ -15,10 +15,10 @@
 @media (min-width: 600px) {
   .app-content {
     padding-bottom: 0;
-    padding-left: var(--shell-rail-width);
+    padding-inline-start: var(--shell-rail-width);
   }
 
-  /* The column starts at the top app bar's title (.app-content already clears the rail); `shell-content-start` on body makes the FAB follow it. */
+  /* The column starts at the top app bar's title (.app-content clears the rail with the matching `padding-inline-start`; keep the two together); `shell-content-start` on body makes the FAB follow it. */
   .app-content main {
     margin-inline-start: calc(var(--shell-column-start) - var(--shell-rail-width));
   }
