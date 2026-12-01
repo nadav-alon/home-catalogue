@@ -38,3 +38,9 @@
   padding: 0;
   overflow-y: auto;
 }
+
+/* A long list of holders scrolls inside the fixed-height body instead of spilling over the actions row. */
+.unknown-barcode-dialog__moving {
+  min-height: 0;
+  overflow-y: auto;
+}
