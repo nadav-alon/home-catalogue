@@ -500,6 +500,30 @@ describe('adding an Item', () => {
     expect(createItem).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ name: 'Bandages', state: 'out' }))
   })
 
+  it('shows "Added <Item>" once a new Item is saved', async () => {
+    renderWith([], [medicine], [pharmacy])
+    render(<SnackbarHost />)
+    openDialog()
+
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Bleach' } })
+    saveNewItem(createItem, core.itemId('bleach'), medicine.id)
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Added Bleach'))
+  })
+
+  it('shows no snackbar and saves nothing when validation refuses the save', async () => {
+    renderWith([], [medicine], [pharmacy])
+    render(<SnackbarHost />)
+    openDialog()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await nextTask()
+
+    expect(createItem).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog', { name: 'Add Item' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  })
+
   it('closes the dialog once the Item is saved', async () => {
     renderWith([], [medicine], [pharmacy])
     openDialog()
@@ -515,6 +539,7 @@ describe('adding an Item', () => {
   it('keeps the dialog open with the error and the typed values when saving fails', async () => {
     createItem.mockRejectedValue(new Error('Could not reach the database'))
     renderWith([], [medicine], [pharmacy])
+    render(<SnackbarHost />)
     openDialog()
 
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Bandages' } })
@@ -527,6 +552,7 @@ describe('adding an Item', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Bandages')
     expect(dialogField('Category')).toHaveValue(medicine.id)
     expect(screen.getByLabelText('Necessity')).toHaveValue('essential')
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
   it('creates a new Item with a Shop override', async () => {
@@ -760,6 +786,18 @@ describe('editing an Item', () => {
     openRow('Bandages')
 
     expect(within(screen.getByRole('dialog', { name: 'Edit Item' })).queryByLabelText('State')).not.toBeInTheDocument()
+  })
+
+  it('shows no snackbar when an existing Item is edited', async () => {
+    renderWith([bandages], [medicine], [pharmacy])
+    render(<SnackbarHost />)
+
+    openRow('Bandages')
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
   it('updates that Item on save, and closes', async () => {
@@ -3712,6 +3750,7 @@ describe('ItemsManager Recipe filter', () => {
     addNewItem(createItem, core.itemId('sriracha-item'), 'cleaning')
 
     expect(await screen.findByText('Added to the Catalogue, but not linked to Curry')).toBeInTheDocument()
+    expect(screen.queryByText('Added Sriracha')).not.toBeInTheDocument()
     expect(createItem).toHaveBeenCalledTimes(1)
   })
 
