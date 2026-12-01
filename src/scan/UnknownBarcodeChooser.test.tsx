@@ -92,3 +92,21 @@ describe('UnknownBarcodeChooser search', () => {
     expect(within(chooser).getByText('Bandages')).toBeInTheDocument()
   })
 })
+
+describe('UnknownBarcodeChooser step one', () => {
+  it('names the deleted Items the Barcode sits on, without saying live', () => {
+    const chooser = renderChooser([{ id: core.itemId('s'), name: 'Sponges' }, { id: core.itemId('c'), name: 'Cloths' }])
+    expect(within(chooser).getByText('No Item carries 4006381333931 now. It was on Sponges, Cloths, which are deleted.')).toBeInTheDocument()
+    expect(within(chooser).queryByText(/live/)).not.toBeInTheDocument()
+  })
+
+  it('names a single deleted Item in the singular', () => {
+    const chooser = renderChooser([{ id: core.itemId('s'), name: 'Sponges' }])
+    expect(within(chooser).getByText('No Item carries 4006381333931 now. It was on Sponges, which is deleted.')).toBeInTheDocument()
+  })
+
+  it('reads as plain when no Item has ever carried the Barcode', () => {
+    const chooser = renderChooser()
+    expect(within(chooser).getByText('No Item carries 4006381333931.')).toBeInTheDocument()
+  })
+})

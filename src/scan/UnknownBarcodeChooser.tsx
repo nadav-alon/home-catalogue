@@ -46,6 +46,12 @@ interface Moving {
   from: readonly BarcodeHolder[]
 }
 
+/** Step one's sentence: that no Item carries `barcode`, and, when it still sits on deleted Items, which. */
+function carryNotice(barcode: core.Barcode, holders: readonly BarcodeHolder[]): string {
+  if (holders.length === 0) return `No Item carries ${barcode}.`
+  return `No Item carries ${barcode} now. It was on ${holders.map((holder) => holder.name).join(', ')}, which ${holders.length === 1 ? 'is' : 'are'} deleted.`
+}
+
 function UnknownBarcodeChoice({
   barcode,
   items,
@@ -91,7 +97,7 @@ function UnknownBarcodeChoice({
   }
   return (
     <div class="unknown-barcode-dialog__body" ref={stepRef}>
-      <p>No {holders.length > 0 ? 'live ' : ''}Item carries {barcode}.</p>
+      <p>{carryNotice(barcode, holders)}</p>
       {!picking ? (
         <>
           <div class="unknown-barcode-dialog__choices">
