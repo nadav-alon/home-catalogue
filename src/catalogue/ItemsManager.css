@@ -61,6 +61,11 @@
   padding-block: var(--md-sys-spacing-2);
 }
 
+/* Keeps the Recipe chip chip-sized: the filters column would otherwise stretch it across the block. */
+.recipe-picker {
+  align-self: start;
+}
+
 .items-manager__filter-label {
   display: block;
   margin-block-end: var(--md-sys-spacing-1);

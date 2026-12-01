@@ -3471,7 +3471,7 @@ describe('ItemsManager Recipe filter', () => {
   /** Opens the picker with the "Recipe" chip, taps the Recipe in its "Recipes" list, and waits for the hash change that makes, which is what the chips are read back from. */
   async function pressRecipe(name: string) {
     fireEvent.click(recipeChip('Recipe'))
-    await act(() => untilHashChange(() => fireEvent.click(within(screen.getByRole('list', { name: 'Recipes' })).getByRole('button', { name }))))
+    await act(() => untilHashChange(() => fireEvent.click(within(screen.getByRole('menu', { name: 'Recipes' })).getByRole('menuitem', { name }))))
   }
   /** Taps the chip of the chosen Recipe, which clears the filter. */
   async function clearRecipe(name: string) {
@@ -3489,7 +3489,7 @@ describe('ItemsManager Recipe filter', () => {
 
     expect(screen.getByRole('button', { name: 'Recipe', pressed: false })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Recipe 0' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('list', { name: 'Recipes' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menu', { name: 'Recipes' })).not.toBeInTheDocument()
   })
 
   it('leaves the list un-narrowed while no Recipe is chosen', () => {
@@ -3514,26 +3514,34 @@ describe('ItemsManager Recipe filter', () => {
     expect(screen.getByRole('button', { name: medicine.name, pressed: true })).toBeInTheDocument()
   })
 
-  it('closes the open list on Escape and on a tap outside it', () => {
+  it('closes the open menu on Escape, leaving the filter unchanged and focus on the chip', () => {
     renderWithRecipes([firstAid, cleanUp])
 
     fireEvent.click(recipeChip('Recipe'))
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByRole('list', { name: 'Recipes' })).not.toBeInTheDocument()
+    fireEvent.keyDown(screen.getByRole('menu', { name: 'Recipes' }), { key: 'Escape' })
+    expect(screen.queryByRole('menu', { name: 'Recipes' })).not.toBeInTheDocument()
+    expect(recipeChip('Recipe')).toHaveFocus()
+    expect(window.location.hash).not.toContain('recipe=')
+  })
+
+  it('closes the open menu on a tap outside it', () => {
+    renderWithRecipes([firstAid, cleanUp])
 
     fireEvent.click(recipeChip('Recipe'))
     fireEvent.pointerDown(document.body)
-    expect(screen.queryByRole('list', { name: 'Recipes' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menu', { name: 'Recipes' })).not.toBeInTheDocument()
   })
 
-  it('lists every live Recipe by title in the picker the chip opens', () => {
+  it('lists every live Recipe by title in the menu the chip opens, out of the flow of the content', () => {
     renderWithRecipes([firstAid, cleanUp])
 
     fireEvent.click(recipeChip('Recipe'))
 
-    const picker = within(screen.getByRole('list', { name: 'Recipes' }))
-    expect(picker.getByRole('button', { name: 'First aid' })).toBeInTheDocument()
-    expect(picker.getByRole('button', { name: 'Clean up' })).toBeInTheDocument()
+    const menu = screen.getByRole('menu', { name: 'Recipes' })
+    expect(menu.closest('.ui-menu-anchor')).not.toBeNull()
+    const picker = within(menu)
+    expect(picker.getByRole('menuitem', { name: 'First aid' })).toBeInTheDocument()
+    expect(picker.getByRole('menuitem', { name: 'Clean up' })).toBeInTheDocument()
   })
 
   it("narrows the Items to those the chosen Recipe's Ingredients link", async () => {
