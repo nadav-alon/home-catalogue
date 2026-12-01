@@ -132,15 +132,17 @@ function UnknownBarcodeChoice({
                   }} />
               ))}
           </ul>
-          <Button
-            variant="text"
-            onClick={() => {
-              setSearch('')
-              setPicking(false)
-            }}
-          >
-            Back
-          </Button>
+          <DialogActions>
+            <Button
+              variant="text"
+              onClick={() => {
+                setSearch('')
+                setPicking(false)
+              }}
+            >
+              Back
+            </Button>
+          </DialogActions>
         </>
       )}
     </div>
