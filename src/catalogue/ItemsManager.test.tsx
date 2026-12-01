@@ -335,7 +335,7 @@ describe('ItemsManager', () => {
     const soap: ItemRecord = { ...bandages, id: core.itemId('soap'), name: 'Dish soap', categoryId: cleaning.id }
     renderWith([bandages, soap], [medicine, cleaning], [pharmacy, grocery], [soap.id])
 
-    fireEvent.click(within(screen.getByRole('group', { name: 'State for Dish soap' })).getByText('out'))
+    fireEvent.click(within(screen.getByRole('group', { name: 'State for Dish soap' })).getByRole('button', { name: 'out' }))
 
     expect(setItemState).toHaveBeenCalledWith(fakeDb, soap, 'out')
   })
@@ -363,25 +363,25 @@ describe('ItemsManager', () => {
     expect(screen.queryByRole('heading', { name: 'Medicine' })).not.toBeInTheDocument()
   })
 
-  it("shows each Item's name, brand note and Necessity in its row", () => {
+  it("shows each Item's name, State, brand note and Necessity in its row", () => {
     const waterproofBandages: ItemRecord = { ...bandages, brandNote: 'the waterproof ones' }
     renderWith([waterproofBandages], [medicine], [pharmacy])
 
     expect(screen.getByText('Bandages')).toBeInTheDocument()
-    expect(screen.getByText('the waterproof ones · essential')).toBeInTheDocument()
+    expect(screen.getByText('enough · the waterproof ones · essential')).toBeInTheDocument()
   })
 
-  it('lets an Item row wrap its State control instead of forcing it under the name', () => {
+  it('keeps an Item row to one line with an icon-only State control trailing', () => {
     renderWith([bandages], [medicine], [pharmacy])
 
-    expect(screen.getByRole('listitem')).not.toHaveClass('ui-list-row--stack-trailing')
-    expect(screen.getByRole('listitem').closest('.item-group__items')).not.toBeNull()
-    expect(declaration(sheet, '.item-group__items .ui-list-row', 'flex-wrap')).toBe('wrap')
-    expect(declaration(sheet, '.item-group__items .ui-list-row__text', 'flex')).toBe('1 0 auto')
-    expect(declaration(sheet, '.item-group__items .ui-list-row__text', 'max-width')).toBe('100%')
-    expect(declaration(sheet, '.item-group__items .ui-list-row__supporting', 'width')).toBe('0')
-    expect(declaration(sheet, '.item-group__items .ui-list-row__supporting', 'min-width')).toBe('100%')
-    expect(declaration(sheet, '.item-group__items .ui-list-row__headline', 'overflow-wrap')).toBe('anywhere')
+    const row = screen.getByRole('listitem')
+    expect(row).not.toHaveClass('ui-list-row--stack-trailing')
+    expect(row.querySelector('.ui-list-row__trailing .ui-segmented--icon-only')).not.toBeNull()
+    expect(within(row).getByText('enough · essential')).toBeInTheDocument()
+    for (const part of ['headline', 'supporting']) {
+      expect(declaration(sheet, `.item-group__items .ui-list-row__${part}`, 'white-space')).toBe('nowrap')
+      expect(declaration(sheet, `.item-group__items .ui-list-row__${part}`, 'text-overflow')).toBe('ellipsis')
+    }
   })
 
   it('has no inline edit form on a row', () => {
@@ -1014,7 +1014,7 @@ describe('editing an Item', () => {
 describe('leaving the Item dialog with unsaved edits', () => {
   async function fillAndLeave(leave: () => void) {
     renderWith([bandages], [medicine], [pharmacy])
-    fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bandages enough · essential' }))
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
     await waitFor(() => expect(history.state).toHaveProperty('ui-dialog'))
     leave()
@@ -1029,7 +1029,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
 
   it('spaces the fields vertically', () => {
     renderWith([bandages], [medicine], [pharmacy])
-    fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bandages enough · essential' }))
 
     const form = screen.getByLabelText('Name').closest('form')
     expect(form).toHaveClass('item-form')
@@ -1040,7 +1040,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
 
   it('puts Save last, with Delete apart from Cancel and Save', () => {
     renderWith([bandages], [medicine], [pharmacy])
-    fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bandages enough · essential' }))
 
     const dialog = screen.getByRole('dialog')
     const save = within(dialog).getByRole('button', { name: 'Save' })
@@ -1055,7 +1055,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
 
   it('spaces the New Category fields like the rest of the form', () => {
     renderWith([bandages], [medicine], [pharmacy])
-    fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bandages enough · essential' }))
     const option = screen.getByRole<HTMLOptionElement>('option', { name: '+ New Category' })
     choose(dialogField('Category'), option.value)
 
@@ -1134,7 +1134,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
 
   it('closes at once from Cancel when no field differs from how it opened', () => {
     renderWith([bandages], [medicine], [pharmacy])
-    fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bandages enough · essential' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
     expect(screen.queryByText('Discard changes?')).toBeNull()
@@ -1143,7 +1143,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
 
   it('closes at once when an edit is typed back to how the field opened', () => {
     renderWith([bandages], [medicine], [pharmacy])
-    fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bandages enough · essential' }))
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: bandages.name } })
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
@@ -1162,7 +1162,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
 
   it('counts text typed into the Tags field as an unsaved edit', () => {
     renderWith([bandages], [medicine], [pharmacy])
-    fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bandages enough · essential' }))
     fireEvent.input(screen.getByLabelText('Tags'), { target: { value: 'sti' } })
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
@@ -1171,7 +1171,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
 
   it('counts an open "+ New Category" prompt as an unsaved edit', () => {
     renderWith([bandages], [medicine], [pharmacy])
-    fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bandages enough · essential' }))
     choose(dialogField('Category'), '+new')
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
@@ -1180,7 +1180,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
 
   it('counts a removed barcode as an unsaved edit', () => {
     renderWith([bandagesWithBarcodes], [medicine], [pharmacy])
-    fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bandages enough · essential' }))
     fireEvent.click(screen.getByRole('button', { name: 'Remove barcode 12345678' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
 
@@ -1189,12 +1189,12 @@ describe('leaving the Item dialog with unsaved edits', () => {
 
   it('saves and deletes without asking', async () => {
     renderWith([bandages], [medicine], [pharmacy])
-    fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bandages enough · essential' }))
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-    fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bandages enough · essential' }))
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -1203,13 +1203,13 @@ describe('leaving the Item dialog with unsaved edits', () => {
 
   it('keeps a removed barcode on Cancel', async () => {
     renderWith([bandagesWithBarcodes], [medicine], [pharmacy])
-    fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bandages enough · essential' }))
     fireEvent.click(screen.getByRole('button', { name: 'Remove barcode 12345678' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-    fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bandages enough · essential' }))
 
     expect(updateItem).not.toHaveBeenCalled()
     expect(screen.getByText('12345678')).toBeInTheDocument()
@@ -1219,7 +1219,7 @@ describe('leaving the Item dialog with unsaved edits', () => {
     await fillAndDiscard(() => fireEvent.click(screen.getByRole('button', { name: 'Cancel' })))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-    fireEvent.click(screen.getByRole('button', { name: 'Bandages essential' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bandages enough · essential' }))
 
     expect(screen.getByLabelText('Name')).toHaveValue('Bandages')
   })
