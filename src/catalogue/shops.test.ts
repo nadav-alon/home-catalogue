@@ -4,7 +4,6 @@ import { FirebaseError } from 'firebase/app'
 import { catalogue } from 'data-platform'
 import { pharmacy } from './testFixtures.ts'
 
-const noUsage = { categories: 0, items: 0 }
 
 const collection = vi.fn((_db: unknown, path: string) => ({ path }))
 const doc = vi.fn((first: unknown, path?: string, id?: string) => ({ path: path ?? (first as { path: string }).path, id: id ?? 'new-id' }))
@@ -172,7 +171,7 @@ describe('deleteShop', () => {
     const { deleteShop } = await import('./shops.ts')
     updateDoc.mockResolvedValueOnce(undefined)
 
-    await deleteShop(fakeDb, pharmacy, noUsage)
+    await deleteShop(fakeDb, pharmacy)
 
     expect(updateDoc).toHaveBeenCalledWith(
       { path: catalogue.SHOPS_COLLECTION, id: 'pharmacy' },
@@ -183,8 +182,8 @@ describe('deleteShop', () => {
   it('refuses with ShopInUseError and writes nothing while the Shop is referenced', async () => {
     const { deleteShop, ShopInUseError } = await import('./shops.ts')
 
-    await expect(deleteShop(fakeDb, { ...pharmacy, referenceCount: 1 }, { categories: 1, items: 2 })).rejects.toBeInstanceOf(ShopInUseError)
-    await expect(deleteShop(fakeDb, { ...pharmacy, referenceCount: 1 }, { categories: 1, items: 2 })).rejects.toThrow('Used by 1 Category and 2 Items, so it cannot be deleted.')
+    await expect(deleteShop(fakeDb, { ...pharmacy, referenceCount: 1 })).rejects.toBeInstanceOf(ShopInUseError)
+    await expect(deleteShop(fakeDb, { ...pharmacy, referenceCount: 1 })).rejects.toThrow('Used by 1 Category or Item, so it cannot be deleted.')
     expect(updateDoc).not.toHaveBeenCalled()
   })
 
@@ -192,7 +191,7 @@ describe('deleteShop', () => {
     const { deleteShop } = await import('./shops.ts')
     updateDoc.mockReturnValueOnce(new Promise(() => {}))
 
-    await expect(deleteShop(fakeDb, pharmacy, noUsage)).resolves.toBeUndefined()
+    await expect(deleteShop(fakeDb, pharmacy)).resolves.toBeUndefined()
   })
 
   it('reports to the write-rejection banner when the write is later rejected', async () => {
@@ -200,7 +199,7 @@ describe('deleteShop', () => {
     const latest = await rejections()
     updateDoc.mockRejectedValueOnce(new FirebaseError('permission-denied', 'Missing or insufficient permissions.'))
 
-    await expect(deleteShop(fakeDb, pharmacy, noUsage)).resolves.toBeUndefined()
+    await expect(deleteShop(fakeDb, pharmacy)).resolves.toBeUndefined()
     await vi.waitFor(() => expect(latest()).toEqual(['Could not save deleted Shop Pharmacy']))
   })
 })

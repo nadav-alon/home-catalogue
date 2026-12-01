@@ -180,7 +180,7 @@ describe('deleteShop against the real rules', () => {
       })
     })
 
-    await deleteShop(db, pharmacyRecord, { categories: 0, items: 0 })
+    await deleteShop(db, pharmacyRecord)
     await waitForServerDoc('pharmacy', (data) => data?.deletedAt !== undefined)
 
     await restoreShop(db, pharmacyRecord)
@@ -201,7 +201,7 @@ describe('deleteShop against the real rules', () => {
       })
     })
 
-    await deleteShop(db, pharmacyRecord, { categories: 0, items: 0 })
+    await deleteShop(db, pharmacyRecord)
 
     await vi.waitFor(() => expect(latest).toEqual(['Could not save deleted Shop Pharmacy']))
     const data = await serverDoc(`${catalogue.SHOPS_COLLECTION}/pharmacy`)

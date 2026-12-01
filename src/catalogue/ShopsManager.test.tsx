@@ -6,6 +6,7 @@ import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { actionLabels, keepEditing } from '../testing/dialog.ts'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
+import { LiveCatalogueProvider, COLLECTIONS, type CatalogueWatchers } from './liveCatalogue.tsx'
 import { ShopsManager, SHOP_DELETED_MESSAGE } from './ShopsManager.tsx'
 import { type ShopRecord } from './shops.ts'
 import type { CategoryRecord } from './categories.ts'
@@ -26,7 +27,7 @@ vi.mock('./shops.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./shops.ts')>()),
   createShop: (db: unknown, name: string) => createShop(db, name),
   renameShop: (db: unknown, shop: unknown, name: string) => renameShop(db, shop, name),
-  deleteShop: (db: unknown, shop: unknown, usage: unknown) => deleteShop(db, shop, usage),
+  deleteShop: (db: unknown, shop: unknown) => deleteShop(db, shop),
   restoreShop: (db: unknown, shop: unknown) => restoreShop(db, shop),
   watchShops: (db: unknown, cb: unknown) => watchShops(db, cb),
 }))
@@ -71,6 +72,13 @@ vi.mock('./aisles.ts', async (importOriginal) => ({
 
 const osherAd: StoreRecord = { id: catalogue.storeId('osher-ad'), name: 'Osher Ad', shopId: grocery.id, aisleOrder: [] }
 
+/** The live catalogue the Shops screen reads Categories and Items from: only those two listen, through the mocks above. */
+const liveWatchers = Object.fromEntries(
+  COLLECTIONS.map((name) => [name, () => () => {}]),
+) as unknown as CatalogueWatchers
+liveWatchers.categories = (db, cb) => watchCategories(db, cb)
+liveWatchers.items = (db, cb) => watchItems(db, cb)
+
 const fakeDb = { name: 'fake-db' } as unknown as Firestore
 const unsubscribe = vi.fn()
 
@@ -96,13 +104,13 @@ beforeEach(() => {
   unsubscribe.mockClear()
 })
 
-function renderWithShops(shops: ShopRecord[], { withSnackbar = false, stores = [] as StoreRecord[], categories = [] as CategoryRecord[], items = [] as ItemRecord[] } = {}) {
+function renderWithShops(shops: ShopRecord[], { withSnackbar = false, stores = [] as StoreRecord[], categories = [] as CategoryRecord[], items = [] as ItemRecord[], itemsLoaded = true } = {}) {
   watchCategories.mockImplementation((_db: unknown, cb: (categories: CategoryRecord[]) => void) => {
     cb(categories)
     return unsubscribe
   })
   watchItems.mockImplementation((_db: unknown, cb: (items: ItemRecord[]) => void) => {
-    cb(items)
+    if (itemsLoaded) cb(items)
     return unsubscribe
   })
   watchStores.mockImplementation((_db: unknown, cb: (stores: StoreRecord[]) => void) => {
@@ -116,7 +124,9 @@ function renderWithShops(shops: ShopRecord[], { withSnackbar = false, stores = [
   return render(
     <>
       <TopAppBar title="Shops">
-        <ShopsManager db={fakeDb} />
+        <LiveCatalogueProvider db={fakeDb} watchers={liveWatchers}>
+          <ShopsManager db={fakeDb} />
+        </LiveCatalogueProvider>
       </TopAppBar>
       {withSnackbar && <SnackbarHost />}
     </>,
@@ -309,7 +319,7 @@ describe('ShopsManager', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
-    expect(deleteShop).toHaveBeenCalledWith(fakeDb, pharmacy, { categories: 0, items: 0 })
+    expect(deleteShop).toHaveBeenCalledWith(fakeDb, pharmacy)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
@@ -381,14 +391,30 @@ describe('ShopsManager', () => {
   })
 
   it('disables Delete and shows the in-use note when the open Shop becomes in use', () => {
-    const { push } = renderLive([pharmacy])
+    const { push } = renderLive([pharmacy], { categories: [medicine] })
     openEditor('Pharmacy')
     expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled()
 
     act(() => push([{ ...pharmacy, referenceCount: 1 }]))
 
     expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
-    expect(screen.getByText('Used by 1 Category or Item, so it cannot be deleted.')).toBeVisible()
+    expect(screen.getByText('Used by 1 Category, so it cannot be deleted.')).toBeVisible()
+  })
+
+  it('disables Delete but names nothing while the Items have not loaded', () => {
+    renderWithShops([{ ...pharmacy, referenceCount: 3 }], { categories: [medicine], itemsLoaded: false })
+    openEditor('Pharmacy')
+
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
+    expect(screen.queryByText(/Used by/)).toBeNull()
+  })
+
+  it('names nothing when the loaded usage does not add up to the cached count', () => {
+    renderWithShops([{ ...pharmacy, referenceCount: 3 }], { categories: [medicine] })
+    openEditor('Pharmacy')
+
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
+    expect(screen.queryByText(/Used by/)).toBeNull()
   })
 
   it('enables Delete and removes the in-use note when the open Shop is freed', () => {
@@ -409,7 +435,7 @@ describe('ShopsManager', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
-    expect(deleteShop).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ referenceCount: 0 }), expect.anything())
+    expect(deleteShop).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ referenceCount: 0 }))
   })
 
   it('hands the live record, not the one opened, to renameShop', () => {

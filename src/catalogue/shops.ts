@@ -43,14 +43,13 @@ export function shopUsage(shopId: catalogue.ShopId, categories: readonly Categor
 }
 
 /**
- * The wording for both the {@link ShopInUseError} refusal and the Edit Shop dialog's up-front note: the
- * Categories and Items that use the Shop, each with its count. When `usage` has none yet (the lists
- * are still loading) but the cached `referenceCount` says something does, it says so without naming which.
+ * The Edit Shop dialog's up-front note: the Categories and Items that use the Shop, each with its
+ * count. `usage` is undefined until both the Categories and the Items have loaded; the note is
+ * withheld, rather than shown partial, then and whenever `usage` does not add up to the cached
+ * `referenceCount` (one of the two is still catching up).
  */
-export function shopInUseMessage(shop: ShopRecord, usage: ShopUsage): string {
-  if (usage.categories === 0 && usage.items === 0) {
-    return inUseMessage(shop.referenceCount, { singular: 'Category or Item', plural: 'Categories and Items' })
-  }
+export function shopInUseNote(shop: ShopRecord, usage: ShopUsage | undefined): string | null {
+  if (!isShopInUse(shop) || usage === undefined || usage.categories + usage.items !== shop.referenceCount) return null
   return inUseBreakdownMessage([
     { count: usage.categories, noun: { singular: 'Category', plural: 'Categories' } },
     { count: usage.items, noun: { singular: 'Item', plural: 'Items' } },
@@ -119,8 +118,8 @@ export async function renameShop(db: Firestore, shop: ShopRecord, name: string):
  * `deletedAt` to the server's commit time. Resolves once the write is queued, see {@link createShop};
  * a write the rules refuse is reported through {@link reportWriteRejection}.
  */
-export async function deleteShop(db: Firestore, shop: ShopRecord, usage: ShopUsage): Promise<void> {
-  if (isShopInUse(shop)) throw new ShopInUseError(shopInUseMessage(shop, usage))
+export async function deleteShop(db: Firestore, shop: ShopRecord): Promise<void> {
+  if (isShopInUse(shop)) throw new ShopInUseError(inUseMessage(shop.referenceCount, { singular: 'Category or Item', plural: 'Categories and Items' }))
   commitShopDeletion(db, shop, serverTimestamp(), 'deleted')
 }
 

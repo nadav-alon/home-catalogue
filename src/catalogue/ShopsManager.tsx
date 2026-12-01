@@ -16,8 +16,7 @@ import { useUniqueId } from 'household-ui/ui/useUniqueId.ts'
 import AddIcon from '~icons/material-symbols/add'
 import ArrowBackIcon from '~icons/material-symbols/arrow-back'
 import { ShopStores } from './StoresManager.tsx'
-import { watchCategories, type CategoryRecord } from './categories.ts'
-import { watchItems, type ItemRecord } from './items.ts'
+import { useCatalogue } from './liveCatalogue.tsx'
 import { watchStores, type StoreRecord } from './stores.ts'
 import {
   createShop,
@@ -26,7 +25,8 @@ import {
   renameShop,
   restoreShop,
   watchShops,
-  shopInUseMessage,
+  shopInUseNote,
+  type ShopUsage,
   shopUsage,
   type ShopRecord,
 } from './shops.ts'
@@ -88,14 +88,13 @@ interface EditShopDialogProps {
   opened: ShopRecord
   /** The Shop as watchShops last reported it; drives everything that must stay current. Undefined once it has left the live list. */
   live: ShopRecord | undefined
-  /** The live Categories and Items, for naming what uses the Shop. */
-  categories: readonly CategoryRecord[]
-  items: readonly ItemRecord[]
+  /** What uses the Shop, for the in-use note; undefined until both Categories and Items have loaded. */
+  usage: ShopUsage | undefined
   onClose: () => void
 }
 
 /** Owns its draft name and error, so each opening starts from the Shop's name at that moment; mount it only while open. */
-function EditShopDialog({ db, opened, live, categories, items, onClose }: EditShopDialogProps) {
+function EditShopDialog({ db, opened, live, usage, onClose }: EditShopDialogProps) {
   const shop = live ?? opened
   const deletingHere = useRef(false)
   const [name, setName] = useState(opened.name)
@@ -128,12 +127,12 @@ function EditShopDialog({ db, opened, live, categories, items, onClose }: EditSh
   }
 
   const inUse = isShopInUse(shop)
-  const usage = shopUsage(shop.id, categories, items)
+  const inUseNote = shopInUseNote(shop, usage)
 
   async function handleDelete() {
     deletingHere.current = true
     try {
-      await deleteShop(db, shop, usage)
+      await deleteShop(db, shop)
       showSnackbar({
         text: `Deleted ${shop.name}`,
         action: { label: 'Undo', onAction: () => void restoreShop(db, shop) },
@@ -151,13 +150,13 @@ function EditShopDialog({ db, opened, live, categories, items, onClose }: EditSh
         <form class={DIALOG_FORM_CLASS} onSubmit={handleRename}>
           {deleteError !== null && <p role="alert">{deleteError}</p>}
           <TextField autoFocus label="Shop name" value={name} error={error ?? undefined} onInput={(event) => setName(event.currentTarget.value)} />
-          {inUse && <p id={inUseNoteId}>{shopInUseMessage(shop, usage)}</p>}
+          {inUseNote !== null && <p id={inUseNoteId}>{inUseNote}</p>}
           <DialogActions
             destructive={
               <Button
                 variant="text"
                 disabled={inUse}
-                aria-describedby={inUse ? inUseNoteId : undefined}
+                aria-describedby={inUseNote !== null ? inUseNoteId : undefined}
                 onClick={() => void handleDelete()}
               >
                 Delete
@@ -178,15 +177,12 @@ function EditShopDialog({ db, opened, live, categories, items, onClose }: EditSh
 export function ShopsManager({ db }: ShopsManagerProps) {
   const [shops, setShops] = useState<ShopRecord[]>([])
   const [stores, setStores] = useState<StoreRecord[]>([])
-  const [categories, setCategories] = useState<CategoryRecord[]>([])
-  const [items, setItems] = useState<ItemRecord[]>([])
   const [adding, setAdding] = useState(false)
   const [opened, setOpened] = useState<ShopRecord | null>(null)
 
   useEffect(() => watchShops(db, setShops), [db])
   useEffect(() => watchStores(db, setStores), [db])
-  useEffect(() => watchCategories(db, setCategories), [db])
-  useEffect(() => watchItems(db, setItems), [db])
+  const { categories, items } = useCatalogue()
 
   const live = opened === null ? undefined : shops.find((shop) => shop.id === opened.id)
 
@@ -216,7 +212,7 @@ export function ShopsManager({ db }: ShopsManagerProps) {
       <Fab symbol={AddIcon} label="Add Shop" onClick={() => setAdding(true)} />
       {adding && <AddShopDialog db={db} onClose={() => setAdding(false)} />}
       {opened !== null && (
-        <EditShopDialog db={db} opened={opened} live={live} categories={categories} items={items} onClose={() => setOpened(null)} />
+        <EditShopDialog db={db} opened={opened} live={live} usage={opened === null || !categories.loaded || !items.loaded ? undefined : shopUsage(opened.id, categories.records, items.records)} onClose={() => setOpened(null)} />
       )}
     </section>
   )
