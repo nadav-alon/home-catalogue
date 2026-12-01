@@ -634,6 +634,12 @@ describe('ShopsManager Stores', () => {
     expect(declaration('src/catalogue/StoresManager.css', '.shop-stores', 'padding')).toBe('0 0 0 var(--md-sys-spacing-4)')
   })
 
+  it('leaves the Add Store text button to the shared button style, with no app rule restyling it', () => {
+    for (const property of ['color', 'font-size', 'line-height', 'font-weight', 'letter-spacing', 'padding-inline-start']) {
+      expect(declaration('src/catalogue/StoresManager.css', '.shop-stores__add .ui-button', property)).toBeUndefined()
+    }
+  })
+
   it('ends a Shop’s Stores group with its Add Store row, which opens Add Store', () => {
     renderWithShops([grocery], { stores: [osherAd] })
 
