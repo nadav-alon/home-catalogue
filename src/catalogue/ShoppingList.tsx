@@ -63,7 +63,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
   const [itemToRestore, setItemToRestore] = useState<ItemRecord>()
   /** The Barcode a new Item carries from the start, while the Item dialog is open. */
   const [newItemBarcode, setNewItemBarcode] = useState<CarriedBarcode>()
-  /** What the last scan attached, shown beside the Undo snackbar that names only the State change; cleared by the next scan. */
+  /** What the last scan attached, shown beside the Undo snackbar that names only the State change; cleared by the next scan, a tick, Undo or a change of Recipe filter. */
   const [attachNotice, setAttachNotice] = useState<string>()
 
   async function handleSetState(item: ItemRecord, state: core.State) {
@@ -76,10 +76,11 @@ export function ShoppingList({ db }: ShoppingListProps) {
   }
 
   function handleTick(item: ItemRecord) {
+    setAttachNotice(undefined)
     void handleSetState(item, 'enough')
     showSnackbar({
       text: `Marked ${item.name} enough`,
-      action: { label: 'Undo', onAction: () => void handleSetState(item, item.state) },
+      action: { label: 'Undo', onAction: () => { setAttachNotice(undefined); void handleSetState(item, item.state) } },
     })
   }
 
@@ -117,14 +118,26 @@ export function ShoppingList({ db }: ShoppingListProps) {
     onRestoreNeedsEdit: setItemToRestore,
     // Attaching sets the picked Item `enough` with Undo, unless it already is. Undo reverts the State, not the attach, so the
     // snackbar names only the State and the attach is acknowledged apart from it.
-    onAttached: (item, moved) => {
-      const attached = `${moved ? 'Moved' : 'Added'} barcode to ${item.name}`
-      if (item.state === 'enough') return showSnackbar({ text: attached })
-      setAttachNotice(attached)
-      handleTick(item)
+    onAttached: (item, attachText) => {
+      if (item.state === 'enough') {
+        showSnackbar({ text: attachText })
+      } else {
+        handleTick(item)
+        setAttachNotice(attachText)
+      }
     },
     onNewItem: setNewItemBarcode,
   })
+
+  function handleScan(barcode: core.Barcode) {
+    setAttachNotice(undefined)
+    scanFlow.scan(barcode)
+  }
+
+  function handleRecipeFilter(id: Parameters<typeof setRecipeFilter>[0]) {
+    setAttachNotice(undefined)
+    setRecipeFilter(id)
+  }
 
   function handleToggleSortByAisle(on: boolean) {
     setSortByAisle(on)
@@ -161,8 +174,8 @@ export function ShoppingList({ db }: ShoppingListProps) {
           <a href={hashOf(SETTINGS_SHOPS)}>Add a Store and order its aisles in Settings → Shops</a>
         </p>
       )}
-      <ScanEntry onScan={(barcode) => { setAttachNotice(undefined); scanFlow.scan(barcode) }} />
-      <RecipeFilter recipes={recipesOnList(allGroups, recipes ?? [], recipesByItem, selectedRecipe?.id)} selectedId={selectedRecipe?.id} onChange={setRecipeFilter} />
+      <ScanEntry onScan={handleScan} />
+      <RecipeFilter recipes={recipesOnList(allGroups, recipes ?? [], recipesByItem, selectedRecipe?.id)} selectedId={selectedRecipe?.id} onChange={handleRecipeFilter} />
       <AlertBanner items={items ?? []} />
       {/* Export ignores the Recipe filter. */}
       <CalendarExport groups={allGroups} recipesByItem={recipesByItem} />

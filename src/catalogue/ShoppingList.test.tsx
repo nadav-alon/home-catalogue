@@ -693,9 +693,34 @@ describe('a scanned barcode', () => {
     fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
     fireEvent.click(within(chooser).getByText('Bandages'))
 
+    const snackbar = await screen.findByText('Marked Bandages enough')
+    expect(snackbar).toBeInTheDocument()
+    expect(screen.getByText('Added barcode to Bandages')).toHaveAttribute('role', 'status')
+    expect(snackbar).not.toBe(screen.getByText('Added barcode to Bandages'))
+
+    setItemState.mockClear()
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    expect(setItemState).toHaveBeenCalledTimes(1)
+    expect(setItemState).toHaveBeenCalledWith(fakeDb, unscanned, 'out')
+    expect(attachBarcode).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('Added barcode to Bandages')).not.toBeInTheDocument()
+  })
+
+  it('says the barcode moved beside the Undo snackbar when the picked Item is not enough', async () => {
+    render(<SnackbarHost />)
+    const unscanned: ItemRecord = { ...bandages, barcodes: undefined }
+    findBarcodeHolders.mockResolvedValue([{ id: core.itemId('old'), name: 'Old' }])
+    renderWith([unscanned], [medicine], [pharmacy])
+    scan()
+    const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
+
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    fireEvent.click(within(chooser).getByText('Bandages'))
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Move' }))
+
     expect(await screen.findByText('Marked Bandages enough')).toBeInTheDocument()
-    expect(screen.queryByText(/marked it enough/)).not.toBeInTheDocument()
-    expect(screen.getByText('Added barcode to Bandages')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
+    expect(screen.getByText('Moved barcode to Bandages')).toHaveAttribute('role', 'status')
   })
 
   it('only confirms the attach when the picked Item is already enough', async () => {
