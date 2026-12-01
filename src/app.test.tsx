@@ -15,7 +15,7 @@ import { stubModalDialog } from './testing/dialog.ts'
 import { announceNewBuild, stubServiceWorker, unstubServiceWorker } from './testing/pwa.ts'
 import { resetUpdateWatch } from 'household-ui/ui/updates.ts'
 import { registerUpdates } from './registerUpdates.ts'
-import { declaration, tokenValue } from './testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock, read, tokenValue } from './testing/css.ts'
 
 const email = core.email('owner@example.com')
 
@@ -415,5 +415,17 @@ describe('App', () => {
     expect(screen.getByRole('searchbox', { name: 'Search Items' })).toBeInTheDocument()
     const ids = [...document.querySelectorAll('[id]')].map((element) => element.id)
     expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([])
+  })
+
+  describe('desktop content column', () => {
+    it("opts the page into the kit's start-aligned column so the FAB follows it", () => {
+      expect(read('index.html')).toMatch(/<body[^>]*class="[^"]*\bshell-content-start\b/)
+    })
+
+    it("starts the content column at the top app bar's title from 600px, keeping its maximum width", () => {
+      expect(declaration('src/app.css', '.app-content main', 'max-width')).toBe('var(--shell-content-width)')
+      expect(mediaBlock('src/app.css', '(min-width: 600px)')).toContain('margin-inline-start: calc(var(--shell-column-start) - var(--shell-rail-width))')
+      expect(outsideMediaBlock('src/app.css', '(min-width: 600px)')).not.toContain('--shell-column-start')
+    })
   })
 })
