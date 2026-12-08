@@ -7,16 +7,27 @@ export interface PlatformBannerProps {
   check: core.PlatformCheck | null
 }
 
-/** Nothing for `ok` (or while unresolved); a blocking banner for `outdated` or `missing`. */
+/** Nothing for `ok` (or while unresolved); a blocking banner for `outdated` or `missing` (the deploy is behind) and for `appOutdated` (this app is behind the deploy). */
 export function PlatformBanner({ check }: PlatformBannerProps) {
-  if (check === null || check === 'ok') return null
-
-  return (
-    <div role="alert" class="platform-banner">
-      <p>
-        You need to update your platform deploy. Follow the{' '}
-        <a href={HOUSEHOLD_SETUP_DOC_URL}>household setup guide</a>.
-      </p>
-    </div>
-  )
+  switch (check) {
+    case null:
+    case 'ok':
+      return null
+    case 'appOutdated':
+      return (
+        <div role="alert" class="platform-banner">
+          <p>This app is out of date for your household's platform. Reload to get the latest version.</p>
+        </div>
+      )
+    case 'outdated':
+    case 'missing':
+      return (
+        <div role="alert" class="platform-banner">
+          <p>
+            You need to update your platform deploy. Follow the{' '}
+            <a href={HOUSEHOLD_SETUP_DOC_URL}>household setup guide</a>.
+          </p>
+        </div>
+      )
+  }
 }

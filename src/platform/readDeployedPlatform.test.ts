@@ -9,28 +9,28 @@ vi.mock('firebase/firestore', () => ({
   getDoc: (ref: unknown) => getDoc(ref),
 }))
 
-describe('readDeployedPlatformVersion', () => {
-  it('reads the version from meta/platform when it parses', async () => {
-    const { readDeployedPlatformVersion } = await import('./readDeployedPlatformVersion.ts')
+describe('readDeployedPlatform', () => {
+  it('reads the meta/platform doc when it parses', async () => {
+    const { readDeployedPlatform } = await import('./readDeployedPlatform.ts')
     getDoc.mockResolvedValueOnce({ data: () => ({ version: '1.2.3' }) })
 
-    const version = await readDeployedPlatformVersion('fake-db' as never)
+    const meta = await readDeployedPlatform('fake-db' as never)
 
     expect(doc).toHaveBeenCalledWith('fake-db', core.PLATFORM_DOC_PATH)
-    expect(version).toBe('1.2.3')
+    expect(meta).toEqual({ version: '1.2.3' })
   })
 
   it('returns undefined when the doc does not exist', async () => {
-    const { readDeployedPlatformVersion } = await import('./readDeployedPlatformVersion.ts')
+    const { readDeployedPlatform } = await import('./readDeployedPlatform.ts')
     getDoc.mockResolvedValueOnce({ data: () => undefined })
 
-    expect(await readDeployedPlatformVersion('fake-db' as never)).toBeUndefined()
+    expect(await readDeployedPlatform('fake-db' as never)).toBeUndefined()
   })
 
   it('returns undefined when the doc does not match the schema', async () => {
-    const { readDeployedPlatformVersion } = await import('./readDeployedPlatformVersion.ts')
+    const { readDeployedPlatform } = await import('./readDeployedPlatform.ts')
     getDoc.mockResolvedValueOnce({ data: () => ({ version: 'not-a-semver' }) })
 
-    expect(await readDeployedPlatformVersion('fake-db' as never)).toBeUndefined()
+    expect(await readDeployedPlatform('fake-db' as never)).toBeUndefined()
   })
 })

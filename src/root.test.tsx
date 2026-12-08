@@ -86,9 +86,9 @@ vi.mock('./catalogue/items.ts', () => ({
   updateItem: vi.fn(),
 }))
 
-const readDeployedPlatformVersion = vi.fn()
-vi.mock('./platform/readDeployedPlatformVersion.ts', () => ({
-  readDeployedPlatformVersion: (db: unknown) => readDeployedPlatformVersion(db),
+const readDeployedPlatform = vi.fn()
+vi.mock('./platform/readDeployedPlatform.ts', () => ({
+  readDeployedPlatform: (db: unknown) => readDeployedPlatform(db),
 }))
 
 const checkPlatform = vi.fn()
@@ -169,8 +169,8 @@ beforeEach(() => {
   })
   householdExists.mockReset().mockResolvedValue(true)
   isHouseholdMember.mockReset().mockResolvedValue(true)
-  readDeployedPlatformVersion.mockReset()
-  readDeployedPlatformVersion.mockResolvedValue('deployed-version')
+  readDeployedPlatform.mockReset()
+  readDeployedPlatform.mockResolvedValue('deployed-meta')
   checkPlatform.mockReset()
   checkPlatform.mockReturnValue('ok')
 })
@@ -322,14 +322,14 @@ describe('Root', () => {
     })
   })
 
-  it('checks the deployed platform version against the connected client', async () => {
+  it('checks the deployed platform doc against the connected client', async () => {
     saveFirebaseWebConfig(validConfig)
 
     render(<Root />)
 
     await screen.findByRole('navigation', { name: 'Main' })
-    await waitFor(() => expect(checkPlatform).toHaveBeenCalledWith('deployed-version'))
-    expect(readDeployedPlatformVersion).toHaveBeenCalledWith(fakeClient.db)
+    await waitFor(() => expect(checkPlatform).toHaveBeenCalledWith('deployed-meta'))
+    expect(readDeployedPlatform).toHaveBeenCalledWith(fakeClient.db)
   })
 
   it('does not read the platform version before sign-in', async () => {
@@ -342,7 +342,7 @@ describe('Root', () => {
     render(<Root />)
 
     await screen.findByRole('heading', { name: 'Sign in' })
-    expect(readDeployedPlatformVersion).not.toHaveBeenCalled()
+    expect(readDeployedPlatform).not.toHaveBeenCalled()
   })
 
   it('shows no banner once checkPlatform resolves ok', async () => {
@@ -370,7 +370,7 @@ describe('Root', () => {
 
     it('keeps the app usable while the read keeps rejecting', async () => {
       vi.spyOn(console, 'warn').mockImplementation(() => {})
-      readDeployedPlatformVersion.mockRejectedValue(new Error('offline'))
+      readDeployedPlatform.mockRejectedValue(new Error('offline'))
       checkPlatform.mockReturnValue('outdated')
       saveFirebaseWebConfig(validConfig)
 
@@ -385,7 +385,7 @@ describe('Root', () => {
 
     it('settles once a retry succeeds', async () => {
       vi.spyOn(console, 'warn').mockImplementation(() => {})
-      readDeployedPlatformVersion.mockRejectedValueOnce(new Error('offline'))
+      readDeployedPlatform.mockRejectedValueOnce(new Error('offline'))
       checkPlatform.mockReturnValue('outdated')
       saveFirebaseWebConfig(validConfig)
 
@@ -394,7 +394,7 @@ describe('Root', () => {
       await screen.findByRole('navigation', { name: 'Main' })
       await vi.advanceTimersByTimeAsync(60000)
       expect(await screen.findByRole('alert')).toHaveTextContent('update your platform deploy')
-      expect(readDeployedPlatformVersion).toHaveBeenCalledTimes(2)
+      expect(readDeployedPlatform).toHaveBeenCalledTimes(2)
       expect(checkPlatform).toHaveBeenCalledTimes(1)
       expect(unhandled).not.toHaveBeenCalled()
     })
@@ -518,12 +518,13 @@ describe('Root in ux mode', () => {
   it('shows no platform banner in ux mode when the deployed version is this release’s PLATFORM_VERSION', async () => {
     const actual = await vi.importActual<typeof import('data-platform')>('data-platform')
     vi.stubEnv('MODE', 'ux')
-    readDeployedPlatformVersion.mockResolvedValue(actual.core.PLATFORM_VERSION)
+    const meta = { version: actual.core.PLATFORM_VERSION }
+    readDeployedPlatform.mockResolvedValue(meta)
     checkPlatform.mockImplementation(actual.core.checkPlatform)
 
     render(<Root />)
 
-    await waitFor(() => expect(checkPlatform).toHaveBeenCalledWith(actual.core.PLATFORM_VERSION))
+    await waitFor(() => expect(checkPlatform).toHaveBeenCalledWith(meta))
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
