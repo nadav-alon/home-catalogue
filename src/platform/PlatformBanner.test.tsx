@@ -26,6 +26,13 @@ describe('PlatformBanner', () => {
     )
   })
 
+  it('tells the user to reload when the app is outdated', () => {
+    render(<PlatformBanner check="appOutdated" />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Reload')
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
   it('shows the same banner when missing', () => {
     render(<PlatformBanner check="missing" />)
 
