@@ -46,6 +46,18 @@ describe('ScanEntry', () => {
     expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Scan barcode' })).toBeInTheDocument()
   })
 
+  it('without BarcodeDetector opens straight to the typed field, with no camera, and hands on the typed barcode', async () => {
+    vi.unstubAllGlobals()
+    const onScan = renderEntry()
+    fireEvent.click(screen.getByRole('button', { name: 'Scan barcode' }))
+    expect(screen.queryByText('Point the camera at a barcode')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Type the barcode' })).toBeNull()
+    fireEvent.input(await screen.findByLabelText('Barcode'), { target: { value: '4006381333931' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Use barcode' }))
+    await waitFor(() => expect(onScan).toHaveBeenCalledWith('4006381333931'))
+    expect(getUserMedia).not.toHaveBeenCalled()
+  })
+
   it('hands on the scanned barcode and closes the dialog', async () => {
     const onScan = renderEntry()
     fireEvent.click(screen.getByRole('button', { name: 'Scan barcode' }))

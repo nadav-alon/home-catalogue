@@ -57,7 +57,9 @@ function CameraReader({
 }: Pick<ScannerDialogProps, 'onScan' | 'onDenied' | 'onUnavailable'>) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(false)
-  const [typing, setTyping] = useState(false)
+  /** Without a native detector there is no camera to read, so typing is the only way in and is open from the start. */
+  const cameraAvailable = nativeBarcodeDetector() !== undefined
+  const [typing, setTyping] = useState(!cameraAvailable)
   const [typed, setTyped] = useState('')
   const [typedError, setTypedError] = useState<string>()
   /** Stops the camera and hands a Barcode to the caller, as a detection does. */
@@ -126,11 +128,15 @@ function CameraReader({
 
   return (
     <>
-      <div class="scan-preview">
-        <video ref={videoRef} class="scan-video" muted playsInline />
-        {!playing && <p class="scan-loading">Starting the camera…</p>}
-      </div>
-      <p class="scan-hint">Point the camera at a barcode</p>
+      {cameraAvailable && (
+        <>
+          <div class="scan-preview">
+            <video ref={videoRef} class="scan-video" muted playsInline />
+            {!playing && <p class="scan-loading">Starting the camera…</p>}
+          </div>
+          <p class="scan-hint">Point the camera at a barcode</p>
+        </>
+      )}
       {typing ? (
         <form
           class="scan-typed"
