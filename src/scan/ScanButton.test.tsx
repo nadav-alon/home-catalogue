@@ -7,9 +7,11 @@ afterEach(() => {
 })
 
 describe('ScanButton', () => {
-  it('is hidden when BarcodeDetector is unavailable', () => {
-    render(<ScanButton onClick={() => {}} />)
-    expect(screen.queryByRole('button', { name: 'Scan barcode' })).toBeNull()
+  it('is shown when BarcodeDetector is unavailable, so a Barcode can still be typed', () => {
+    const onClick = vi.fn()
+    render(<ScanButton onClick={onClick} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Scan barcode' }))
+    expect(onClick).toHaveBeenCalledOnce()
   })
 
   it('is shown when BarcodeDetector is available, and asks to scan when pressed', () => {

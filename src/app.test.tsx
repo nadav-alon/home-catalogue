@@ -285,11 +285,11 @@ describe('App', () => {
     expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Scan barcode' })).toBeInTheDocument()
   })
 
-  it('has no scan icon on the Items screen without BarcodeDetector', () => {
+  it('still has the scan icon on the Items screen without BarcodeDetector', () => {
     window.location.hash = '#/items'
     render(<AppOnLiveCatalogue />)
 
-    expect(screen.queryByRole('button', { name: 'Scan barcode' })).toBeNull()
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Scan barcode' })).toBeInTheDocument()
   })
 
   it('shows the Settings screen with device transfer and links to Shops and Categories, and follows the route', async () => {

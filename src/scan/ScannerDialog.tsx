@@ -28,16 +28,22 @@ const GTIN_FORMATS: BarcodeFormat[] = ['ean_8', 'upc_a', 'ean_13', 'itf']
 const DETECT_INTERVAL_MS = 150
 
 /**
- * A full-screen dialog showing the rear camera until it reads one Barcode. The camera is released
- * when a Barcode is read, when the camera fails, or whenever the dialog closes, whichever comes first.
+ * A full-screen dialog showing the rear camera until it reads one Barcode, or until one is typed. The camera
+ * is released when a Barcode is read, when the camera fails, or whenever the dialog closes, whichever comes
+ * first. Where the browser has no BarcodeDetector there is no camera: the dialog shows only the typed field.
  */
 export function ScannerDialog({ open, onScan, onDenied, onUnavailable, onClose }: ScannerDialogProps) {
+  const cameraAvailable = nativeBarcodeDetector() !== undefined
   return (
     <Dialog open={open} title="Scan barcode" class="scan-dialog" variant="full-screen" onClose={onClose}>
       {(close) =>
         open && (
           <>
-            <CameraReader onScan={onScan} onDenied={onDenied} onUnavailable={onUnavailable} />
+            {cameraAvailable ? (
+              <CameraReader onScan={onScan} onDenied={onDenied} onUnavailable={onUnavailable} />
+            ) : (
+              <TypedBarcodeForm onBarcode={onScan} />
+            )}
             <DialogActions>
               <Button variant="text" onClick={close}>
                 Cancel
@@ -58,8 +64,6 @@ function CameraReader({
   const videoRef = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(false)
   const [typing, setTyping] = useState(false)
-  const [typed, setTyped] = useState('')
-  const [typedError, setTypedError] = useState<string>()
   /** Stops the camera and hands a Barcode to the caller, as a detection does. */
   const finishRef = useRef<(barcode: core.Barcode) => void>(() => {})
   const onScanRef = useRef(onScan)
@@ -132,33 +136,42 @@ function CameraReader({
       </div>
       <p class="scan-hint">Point the camera at a barcode</p>
       {typing ? (
-        <form
-          class="scan-typed"
-          onSubmit={(event) => {
-            event.preventDefault()
-            const value = typed.trim()
-            if (core.isBarcode(value)) finishRef.current(value)
-            else setTypedError('Not a barcode')
-          }}
-        >
-          <TextField
-            autoFocus
-            label="Barcode"
-            inputMode="numeric"
-            value={typed}
-            error={typedError}
-            onInput={(event) => {
-              setTyped(event.currentTarget.value)
-              setTypedError(undefined)
-            }}
-          />
-          <Button type="submit">Use barcode</Button>
-        </form>
+        <TypedBarcodeForm onBarcode={(barcode) => finishRef.current(barcode)} />
       ) : (
         <Button variant="text" onClick={() => setTyping(true)}>
           Type the barcode
         </Button>
       )}
     </>
+  )
+}
+
+/** A field for typing a Barcode, handed to `onBarcode` once it is valid. */
+function TypedBarcodeForm({ onBarcode }: { onBarcode: (barcode: core.Barcode) => void }) {
+  const [typed, setTyped] = useState('')
+  const [typedError, setTypedError] = useState<string>()
+  return (
+    <form
+      class="scan-typed"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const value = typed.trim()
+        if (core.isBarcode(value)) onBarcode(value)
+        else setTypedError('Not a barcode')
+      }}
+    >
+      <TextField
+        autoFocus
+        label="Barcode"
+        inputMode="numeric"
+        value={typed}
+        error={typedError}
+        onInput={(event) => {
+          setTyped(event.currentTarget.value)
+          setTypedError(undefined)
+        }}
+      />
+      <Button type="submit">Use barcode</Button>
+    </form>
   )
 }
