@@ -22,7 +22,6 @@ try {
  */
 const ports = await pickUxPorts()
 for (const [name, value] of Object.entries(ports)) process.env[name] = String(value)
-const appPort = await pickUxAppPort(process.env, ports)
 
 const emulators = spawn('node_modules/.bin/data-platform-local', [scenario], {
   stdio: ['inherit', 'pipe', 'inherit'],
@@ -43,6 +42,9 @@ await new Promise<void>((resolve) => {
     if (SEEDED.test(output)) resolve()
   })
 })
+
+/** Picked only now: the emulators and seeding take seconds, in which another checkout could take a port chosen at the start. */
+const appPort = await pickUxAppPort(process.env, ports)
 
 try {
   const server = await createServer({

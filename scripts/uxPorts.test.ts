@@ -73,25 +73,28 @@ describe('pickUxAppPort', () => {
     await expect(pickUxAppPort({ UX_APP_PORT: 'abc' })).rejects.toThrow(/UX_APP_PORT.*port/)
   })
 
-  it('takes 5183 when it is free', async (context) => {
-    if ((await hold(5183).then(() => true, () => false)) === false) return context.skip()
+  it('takes the preferred port when it is free', async () => {
+    const free = await hold(0)
     await Promise.all(held.splice(0).map((s) => new Promise((r) => s.close(r))))
 
-    expect(await pickUxAppPort({})).toBe(5183)
+    expect(await pickUxAppPort({}, {}, free)).toBe(free)
   })
 
-  it('takes a free port of its own when 5183 is held by another checkout', async () => {
-    await hold(5183).catch(() => undefined)
+  it('takes a free port of its own when the preferred port is held by another checkout', async () => {
+    const taken = await hold(0)
 
-    const chosen = await pickUxAppPort({})
+    const chosen = await pickUxAppPort({}, {}, taken)
 
-    expect(chosen).not.toBe(5183)
+    expect(chosen).not.toBe(taken)
     await expect(hold(chosen)).resolves.toBe(chosen)
   })
 
-  it('avoids the emulator ports', async () => {
-    const chosen = await pickUxAppPort({}, { DATA_PLATFORM_AUTH_PORT: port(5183) })
+  it('avoids an emulator port even when it is the preferred one', async () => {
+    const preferred = await hold(0)
+    await Promise.all(held.splice(0).map((s) => new Promise((r) => s.close(r))))
 
-    expect(chosen).not.toBe(5183)
+    const chosen = await pickUxAppPort({}, { DATA_PLATFORM_AUTH_PORT: port(preferred) }, preferred)
+
+    expect(chosen).not.toBe(preferred)
   })
 })
