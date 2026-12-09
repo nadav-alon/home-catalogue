@@ -1,12 +1,12 @@
 import { spawn } from 'node:child_process'
 import type { ScenarioName } from 'data-platform/local'
 import { createServer } from 'vite'
-import { pickUxPorts } from './uxPorts.ts'
-import { parseUxScenario, UX_HOST, UX_PORT } from './uxArgs.ts'
+import { pickUxAppPort, pickUxPorts } from './uxPorts.ts'
+import { parseUxScenario, UX_HOST } from './uxArgs.ts'
 
 /**
  * `npm run ux -- --scenario <name>`: starts the local Household for the scenario, then serves
- * the app in ux mode on {@link UX_PORT} and prints its URL once both are ready.
+ * the app in ux mode on the port {@link pickUxAppPort} picks and prints its URL once both are ready.
  */
 let scenario: ScenarioName
 try {
@@ -43,15 +43,18 @@ await new Promise<void>((resolve) => {
   })
 })
 
+/** Picked only now: the emulators and seeding take seconds, in which another checkout could take a port chosen at the start. */
+const appPort = await pickUxAppPort(process.env, ports)
+
 try {
   const server = await createServer({
     mode: 'ux',
     configLoader: 'runner',
-    server: { host: UX_HOST, port: UX_PORT, strictPort: true },
+    server: { host: UX_HOST, port: appPort, strictPort: true },
   })
   await server.listen()
   console.log(`\nemulators: Auth ${ports.DATA_PLATFORM_AUTH_PORT}, Firestore ${ports.DATA_PLATFORM_FIRESTORE_PORT}, hub ${ports.DATA_PLATFORM_HUB_PORT}`)
-  console.log(`ux ready: http://${UX_HOST}:${UX_PORT}${server.config.base}`)
+  console.log(`ux ready: http://${UX_HOST}:${appPort}${server.config.base}`)
 } catch (error) {
   emulators.kill()
   throw error

@@ -1,5 +1,6 @@
 import { createServer } from 'node:net'
 import { isPort, port, type Port } from './port.ts'
+import { UX_PORT } from './uxArgs.ts'
 
 const PORT_VARIABLES = ['DATA_PLATFORM_AUTH_PORT', 'DATA_PLATFORM_FIRESTORE_PORT', 'DATA_PLATFORM_HUB_PORT'] as const
 
@@ -32,7 +33,7 @@ function listen(wanted: number): Promise<Port | null> {
 }
 
 /** The port `env` gives for `name`, `undefined` when unset, or a throw naming the variable when it is not a port. */
-function given(env: NodeJS.ProcessEnv, name: PortVariable): Port | undefined {
+function given(env: NodeJS.ProcessEnv, name: PortVariable | typeof UX_APP_PORT_VARIABLE): Port | undefined {
   const raw = env[name]
   if (raw === undefined || raw === '') return undefined
   const value = Number(raw)
@@ -65,4 +66,21 @@ export async function pickUxPorts(env: NodeJS.ProcessEnv = process.env): Promise
     DATA_PLATFORM_FIRESTORE_PORT: await free('DATA_PLATFORM_FIRESTORE_PORT', givens[1]),
     DATA_PLATFORM_HUB_PORT: await free('DATA_PLATFORM_HUB_PORT', givens[2]),
   }
+}
+
+/** The variable that names the port the app is served on. */
+export const UX_APP_PORT_VARIABLE = 'UX_APP_PORT'
+
+/**
+ * The port the app is served on: the one `UX_APP_PORT` names, else `preferred` ({@link UX_PORT} by default) when it is free,
+ * else a free port the OS picks. Never one of `emulators`, which are not yet bound when this runs.
+ * A port the environment names is returned as is, free or not, so a clash with it fails loudly.
+ */
+export async function pickUxAppPort(env: NodeJS.ProcessEnv = process.env, emulators: Partial<UxPorts> = {}, preferred: number = UX_PORT): Promise<Port> {
+  const named = given(env, UX_APP_PORT_VARIABLE)
+  if (named !== undefined) return named
+  const avoid = new Set<number>(Object.values(emulators))
+  let candidate = avoid.has(preferred) ? null : await listen(preferred)
+  while (candidate === null || avoid.has(candidate)) candidate = await listen(0)
+  return candidate
 }

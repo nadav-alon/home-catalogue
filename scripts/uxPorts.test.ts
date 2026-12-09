@@ -1,6 +1,7 @@
 import { createServer, type Server } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
-import { pickUxPorts } from './uxPorts.ts'
+import { port } from './port.ts'
+import { pickUxAppPort, pickUxPorts } from './uxPorts.ts'
 
 const held: Server[] = []
 afterEach(() => Promise.all(held.splice(0).map((s) => new Promise((r) => s.close(r)))))
@@ -58,5 +59,42 @@ describe('pickUxPorts', () => {
     await Promise.all(held.splice(0).map((s) => new Promise((r) => s.close(r))))
 
     expect((await pickUxPorts({})).DATA_PLATFORM_HUB_PORT).toBe(4400)
+  })
+})
+
+describe('pickUxAppPort', () => {
+  it('keeps a port the environment gives, even when it is taken', async () => {
+    const taken = await hold(0)
+
+    expect(await pickUxAppPort({ UX_APP_PORT: String(taken) })).toBe(taken)
+  })
+
+  it('rejects a value that is not a port, naming the variable', async () => {
+    await expect(pickUxAppPort({ UX_APP_PORT: 'abc' })).rejects.toThrow(/UX_APP_PORT.*port/)
+  })
+
+  it('takes the preferred port when it is free', async () => {
+    const free = await hold(0)
+    await Promise.all(held.splice(0).map((s) => new Promise((r) => s.close(r))))
+
+    expect(await pickUxAppPort({}, {}, free)).toBe(free)
+  })
+
+  it('takes a free port of its own when the preferred port is held by another checkout', async () => {
+    const taken = await hold(0)
+
+    const chosen = await pickUxAppPort({}, {}, taken)
+
+    expect(chosen).not.toBe(taken)
+    await expect(hold(chosen)).resolves.toBe(chosen)
+  })
+
+  it('avoids an emulator port even when it is the preferred one', async () => {
+    const preferred = await hold(0)
+    await Promise.all(held.splice(0).map((s) => new Promise((r) => s.close(r))))
+
+    const chosen = await pickUxAppPort({}, { DATA_PLATFORM_AUTH_PORT: port(preferred) }, preferred)
+
+    expect(chosen).not.toBe(preferred)
   })
 })
