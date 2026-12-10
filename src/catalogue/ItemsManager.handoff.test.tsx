@@ -187,4 +187,25 @@ describe('closing a dialog opened by an add-Item hand-off', () => {
     close()
     await waitFor(() => expect(probe.current).toBeUndefined())
   })
+
+  it('opens with the link\'s barcode on the new Item, and no name when the link carried none', async () => {
+    await followLink(`#/items?barcode=4006381333931&return=${encodeURIComponent(savedBack)}`, `?itemId=${newId}`)
+    const dialog = screen.getByRole('dialog', { name: 'Add Item' })
+    expect(within(dialog).getByLabelText('Name')).toHaveValue('')
+    fireEvent.input(within(dialog).getByLabelText('Name'), { target: { value: 'Aspirin' } })
+    closeBySaving()
+
+    await waitFor(() => expect(createItem).toHaveBeenCalled())
+    expect(createItem.mock.calls[0]?.[1]).toMatchObject({ barcode: { value: '4006381333931' } })
+    await waitFor(() => expect(window.location.hash).toBe('#/list'))
+    expect(window.location.search).toBe(`?itemId=${newId}`)
+  })
+
+  it('opens without a barcode when the link carried an invalid one', async () => {
+    await followLink('#/items?add=Flour&barcode=nope')
+    closeBySaving()
+
+    await waitFor(() => expect(createItem).toHaveBeenCalled())
+    expect(createItem.mock.calls[0]?.[1]).toMatchObject({ barcode: undefined })
+  })
 })
