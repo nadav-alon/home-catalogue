@@ -201,6 +201,16 @@ describe('closing a dialog opened by an add-Item hand-off', () => {
     expect(window.location.search).toBe(`?itemId=${newId}`)
   })
 
+  it('keeps the link\'s name prefilled and carries its barcode onto the new Item', async () => {
+    await followLink('#/items?add=Flour&barcode=4006381333931')
+    const dialog = screen.getByRole('dialog', { name: 'Add Item' })
+    expect(within(dialog).getByLabelText('Name')).toHaveValue('Flour')
+    closeBySaving()
+
+    await waitFor(() => expect(createItem).toHaveBeenCalled())
+    expect(createItem.mock.calls[0]?.[1]).toMatchObject({ name: 'Flour', barcode: { value: '4006381333931' } })
+  })
+
   it('opens without a barcode when the link carried an invalid one', async () => {
     await followLink('#/items?add=Flour&barcode=nope')
     closeBySaving()

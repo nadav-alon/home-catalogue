@@ -173,7 +173,7 @@ export function returnUrl(value: string, origin: string): ReturnUrl {
   return value
 }
 
-/** A request, carried by the URL hash, to add an Item named `name` and then hand the user back to `returnUrl`. */
+/** A request, carried by the URL hash, to add an Item, named `name` when the link carried one and otherwise carrying only a Barcode, and then hand the user back to `returnUrl`. */
 export interface AddItemHandoff {
   /** The name to prefill; empty when the link carried none. */
   name: string
