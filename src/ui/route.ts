@@ -150,6 +150,7 @@ export function withRecipeId(hash: string, id: recipes.RecipeId | undefined): st
 
 const ADD_KEY = 'add'
 const RETURN_KEY = 'return'
+const BARCODE_KEY = 'barcode'
 const ITEM_ID_KEY = 'itemId'
 
 declare const returnUrlBrand: unique symbol
@@ -172,9 +173,12 @@ export function returnUrl(value: string, origin: string): ReturnUrl {
   return value
 }
 
-/** A request, carried by the URL hash, to add an Item named `name` and then hand the user back to `returnUrl`. */
+/** A request, carried by the URL hash, to add an Item, named `name` when the link carried one and otherwise carrying only a Barcode, and then hand the user back to `returnUrl`. */
 export interface AddItemHandoff {
+  /** The name to prefill; empty when the link carried none. */
   name: string
+  /** The Barcode the new Item carries; undefined when the link carried none, or one that is not a valid Barcode. */
+  barcode?: core.Barcode | undefined
   /** Where to go once the dialog closes; undefined when the link carried none, or one off the catalogue's origin. */
   returnUrl: ReturnUrl | undefined
 }
@@ -190,14 +194,17 @@ function resolveReturnUrl(value: string, origin: string): ReturnUrl | undefined 
 }
 
 /**
- * The add-Item hand-off an `add=<name>[&return=<url>]` query on the hash asks for; undefined when there is no name.
+ * The add-Item hand-off an `add=<name>[&barcode=<barcode>][&return=<url>]` query on the hash asks for; undefined when
+ * there is neither a name nor a valid Barcode. An invalid `barcode` is ignored.
  * A `return` URL not on `origin` is dropped, so the link cannot be used as an open redirect.
  */
 export function addItemHandoffOf(hash: string, origin: string): AddItemHandoff | undefined {
   const name = queryValueOf(hash, ADD_KEY)?.trim()
-  if (!name) return undefined
+  const scanned = queryValueOf(hash, BARCODE_KEY)?.trim()
+  const barcode = scanned !== undefined && core.isBarcode(scanned) ? scanned : undefined
+  if (!name && barcode === undefined) return undefined
   const requested = queryValueOf(hash, RETURN_KEY)
-  return { name, returnUrl: requested === undefined ? undefined : resolveReturnUrl(requested, origin) }
+  return { name: name ?? '', barcode, returnUrl: requested === undefined ? undefined : resolveReturnUrl(requested, origin) }
 }
 
 /** `url` with the new Item's id appended as its `itemId` query. */
@@ -213,5 +220,6 @@ export function withoutAddItemHandoff(hash: string): string {
   const params = new URLSearchParams(query)
   params.delete(ADD_KEY)
   params.delete(RETURN_KEY)
+  params.delete(BARCODE_KEY)
   return hashWithQuery(path, params)
 }

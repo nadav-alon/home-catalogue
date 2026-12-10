@@ -98,8 +98,8 @@ export function navigateToItems(ids: readonly core.ItemId[]): void {
 /** The add-Item hand-off the current URL hash asks for, re-read whenever the hash changes; undefined when there is none. */
 export function useAddItemHandoff(): AddItemHandoff | undefined {
   const hash = useHash()
-  const { name, returnUrl } = addItemHandoffOf(hash, window.location.origin) ?? {}
-  return useMemo(() => (name === undefined ? undefined : { name, returnUrl }), [name, returnUrl])
+  const { name, barcode, returnUrl } = addItemHandoffOf(hash, window.location.origin) ?? {}
+  return useMemo(() => (name === undefined ? undefined : { name, barcode, returnUrl }), [name, barcode, returnUrl])
 }
 
 /**

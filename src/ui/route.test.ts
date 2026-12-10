@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { catalogue, core, recipes } from 'data-platform'
-import { NO_ITEMS_FILTER, addItemHandoffOf, returnUrl, returnUrlWithItem, categoryIdOf, DEFAULT_ROUTE, hashOf, isRoute, itemIdsOf, tagIdsOf, itemsHashOf, route, recipeIdOf, routeOf, shopIdOf, withItemsFilter, withRecipeId } from './route.ts'
+import { NO_ITEMS_FILTER, addItemHandoffOf, returnUrl, returnUrlWithItem, categoryIdOf, DEFAULT_ROUTE, hashOf, isRoute, itemIdsOf, tagIdsOf, itemsHashOf, route, recipeIdOf, routeOf, shopIdOf, withItemsFilter, withRecipeId, withoutAddItemHandoff } from './route.ts'
 
 const ROUTE_HASHES = ['#/list', '#/items', '#/settings', '#/settings/shops', '#/settings/categories', '#/settings/tags'] as const
 
@@ -137,6 +137,20 @@ describe('add-Item hand-off', () => {
   it('has no hand-off without a name', () => {
     expect(addItemHandoffOf('#/items', origin)).toBeUndefined()
     expect(addItemHandoffOf('#/items?add=%20', origin)).toBeUndefined()
+  })
+
+  it('reads a valid barcode, with or without a name', () => {
+    expect(addItemHandoffOf('#/items?add=Flour&barcode=4006381333931', origin)).toEqual({ name: 'Flour', barcode: '4006381333931', returnUrl: undefined })
+    expect(addItemHandoffOf('#/items?barcode=4006381333931', origin)).toEqual({ name: '', barcode: '4006381333931', returnUrl: undefined })
+  })
+
+  it('ignores an invalid barcode, and has no hand-off when it was all the link carried', () => {
+    expect(addItemHandoffOf('#/items?add=Flour&barcode=nope', origin)).toEqual({ name: 'Flour', barcode: undefined, returnUrl: undefined })
+    expect(addItemHandoffOf('#/items?barcode=nope', origin)).toBeUndefined()
+  })
+
+  it('drops the barcode with the rest of the hand-off', () => {
+    expect(withoutAddItemHandoff('#/items?add=Flour&barcode=4006381333931&return=x&tag=a')).toBe('#/items?tag=a')
   })
 
   it('keeps the name and drops a return URL on another origin', () => {

@@ -235,8 +235,10 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
     )
   }
 
+  const carriedBarcode: CarriedBarcode | undefined =
+    dialog?.kind !== 'add' ? undefined : (dialog.barcode ?? (dialogHandoff?.barcode === undefined ? undefined : { value: dialogHandoff.barcode, movedOff: [] }))
+  const pendingBarcode = carriedBarcode?.value
   // The Item may have changed elsewhere since the dialog opened; the dialog and its save work from the current record.
-  const pendingBarcode = dialog?.kind === 'add' ? dialog.barcode?.value : undefined
   const editedItem =
     dialog !== null && dialog.kind !== 'add'
       ? (items?.find((item) => item.id === dialog.item.id) ?? dialog.item)
@@ -436,8 +438,9 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
             return
           }
           if (input.state !== undefined) {
-            const id = await createItem(db, { ...input, barcode: dialog?.kind === 'add' ? dialog.barcode : undefined })
-            if (pendingBarcode !== undefined) filterOnClose.current = id
+            const id = await createItem(db, { ...input, barcode: carriedBarcode })
+            // A hand-off hands the user back to its return URL rather than filtering the list on the new Item.
+            if (pendingBarcode !== undefined && dialogHandoff === undefined) filterOnClose.current = id
             if (dialogHandoff !== undefined) handoffSavedId.current = id
             if (dialog?.kind === 'add' && dialog.link !== undefined) void linkIngredients(dialog.link, id)
             showSnackbar({ text: `Added ${input.name}` })
