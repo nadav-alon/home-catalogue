@@ -92,9 +92,9 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
   const { records: recipes, loaded: recipesLoaded } = catalogueNow.recipes
   /** `undefined` until the Items have delivered. */
   const items = catalogueNow.items.loaded ? catalogueNow.items.records : undefined
-  // Undo outlives the render that deleted the Item, so it reads the Categories and Shops as they are when it is pressed.
   const itemsRef = useRef(items)
   itemsRef.current = items
+  // Undo outlives the render that deleted the Item, so it reads the Categories and Shops as they are when it is pressed.
   const categoriesRef = useRef(categories)
   categoriesRef.current = categories
   const shopsRef = useRef(shops)
@@ -139,18 +139,38 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
       return
     }
     if (handoffOpened.current) return
-    handoffOpened.current = true
     if (handoff.barcode === undefined) {
+      handoffOpened.current = true
       setDialog({ kind: 'add', handoff })
       return
     }
+    // The lookup reads the Items, so it waits for them: before they deliver, a live holder would be missed.
+    const loadedItems = itemsRef.current
+    if (loadedItems === undefined) return
+    handoffOpened.current = true
     // The dialog opens once the barcode's holders are known, so a save can never precede moving it off them.
     const value = handoff.barcode
-    findBarcodeHolders(db, itemsRef.current ?? [], value).then(
-      (holders) => setDialog({ kind: 'add', handoff, barcode: { value, movedOff: holders } }),
-      (err) => setError(err instanceof Error ? err.message : 'Could not look up the barcode'),
+    let cancelled = false
+    let settled = false
+    findBarcodeHolders(db, loadedItems, value).then(
+      (holders) => {
+        settled = true
+        if (!cancelled) setDialog({ kind: 'add', handoff, barcode: { value, movedOff: holders } })
+      },
+      (err) => {
+        settled = true
+        if (cancelled) return
+        setError(err instanceof Error ? err.message : 'Could not look up the barcode')
+        // Opening without the holders would leave two Items carrying the barcode, so the hand-off is dropped instead.
+        clearAddItemHandoff()
+      },
     )
-  }, [handoff])
+    return () => {
+      cancelled = true
+      // A lookup abandoned before it answered has opened nothing, so the hand-off may start again.
+      if (!settled) handoffOpened.current = false
+    }
+  }, [handoff, items !== undefined])
 
   const dialogHandoff = dialog?.kind === 'add' ? dialog.handoff : undefined
   const dialogLink = dialog?.kind === 'add' ? dialog.link : undefined

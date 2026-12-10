@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { core } from 'data-platform'
@@ -15,6 +15,9 @@ import { medicine, pharmacy } from './testFixtures.ts'
 // Everything the hand-off touches is real here — Dialog, its history entry, the router — except the data layer.
 const createItem = vi.fn()
 const findBarcodeHolders = vi.fn()
+/** Delivers the Items to the screen; `undefined` until a test holds them back and then lets them through. */
+let deliverItems: (() => void) | undefined
+let holdItems = false
 /** The order of the history pops and of leaving the app, to show a leave never precedes the pop that would cancel it. */
 const events: string[] = []
 const recordPop = () => events.push('popstate')
@@ -31,7 +34,8 @@ vi.mock('../ui/useRoute.ts', async (importOriginal) => {
 vi.mock('./items.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./items.ts')>()),
   watchItems: (_db: unknown, cb: (items: unknown[]) => void) => {
-    cb([])
+    if (holdItems) deliverItems = () => cb([])
+    else cb([])
     return vi.fn()
   },
   createItem: (db: unknown, input: unknown) => createItem(db, input),
@@ -105,6 +109,8 @@ const letStrayNavigationsLand = () => nextTask(20)
 beforeEach(() => {
   stubModalDialog()
   createItem.mockReset()
+  holdItems = false
+  deliverItems = undefined
   findBarcodeHolders.mockReset().mockResolvedValue([])
   events.length = 0
   window.addEventListener('popstate', recordPop)
@@ -234,6 +240,49 @@ describe('closing a dialog opened by an add-Item hand-off', () => {
 
     await waitFor(() => expect(createItem).toHaveBeenCalled())
     expect(createItem.mock.calls[0]?.[1]).toMatchObject({ barcode: { value: '4006381333931', movedOff: [] } })
+  })
+
+  it('drops the hand-off and reports the failure when the barcode lookup rejects', async () => {
+    findBarcodeHolders.mockRejectedValue(new Error('Lookup refused'))
+    history.replaceState(null, '', '/#/items')
+    await nextTask()
+    render(<Screen />)
+    window.location.hash = '#/items?add=Flour&barcode=4006381333931'
+
+    expect(await screen.findByText('Lookup refused')).toBeInTheDocument()
+    await waitFor(() => expect(window.location.hash).toBe('#/items'))
+    await letStrayNavigationsLand()
+    expect(screen.queryByRole('dialog', { name: 'Add Item' })).not.toBeInTheDocument()
+  })
+
+  it('opens no dialog once the screen is gone before the lookup answers', async () => {
+    let answer: (holders: unknown[]) => void = () => {}
+    findBarcodeHolders.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    history.replaceState(null, '', '/#/items')
+    await nextTask()
+    const { unmount } = render(<Screen />)
+    window.location.hash = '#/items?add=Flour&barcode=4006381333931'
+    await waitFor(() => expect(findBarcodeHolders).toHaveBeenCalled())
+    unmount()
+    answer([])
+    await letStrayNavigationsLand()
+
+    expect(screen.queryByRole('dialog', { name: 'Add Item' })).not.toBeInTheDocument()
+  })
+
+  it('looks the barcode up only once the Items have delivered', async () => {
+    holdItems = true
+    history.replaceState(null, '', '/#/items')
+    await nextTask()
+    render(<Screen />)
+    window.location.hash = '#/items?add=Flour&barcode=4006381333931'
+    await letStrayNavigationsLand()
+    expect(findBarcodeHolders).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog', { name: 'Add Item' })).not.toBeInTheDocument()
+    act(() => deliverItems?.())
+
+    expect(await screen.findByRole('dialog', { name: 'Add Item' })).toBeInTheDocument()
+    expect(findBarcodeHolders).toHaveBeenCalledTimes(1)
   })
 
   it('opens without a barcode when the link carried an invalid one', async () => {
