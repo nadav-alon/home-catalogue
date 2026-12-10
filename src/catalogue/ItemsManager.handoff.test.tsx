@@ -14,6 +14,7 @@ import { medicine, pharmacy } from './testFixtures.ts'
 
 // Everything the hand-off touches is real here — Dialog, its history entry, the router — except the data layer.
 const createItem = vi.fn()
+const findBarcodeHolders = vi.fn()
 /** The order of the history pops and of leaving the app, to show a leave never precedes the pop that would cancel it. */
 const events: string[] = []
 const recordPop = () => events.push('popstate')
@@ -34,6 +35,7 @@ vi.mock('./items.ts', async (importOriginal) => ({
     return vi.fn()
   },
   createItem: (db: unknown, input: unknown) => createItem(db, input),
+  findBarcodeHolders: (...args: unknown[]) => findBarcodeHolders(...args),
 }))
 vi.mock('./categories.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./categories.ts')>()),
@@ -103,6 +105,7 @@ const letStrayNavigationsLand = () => nextTask(20)
 beforeEach(() => {
   stubModalDialog()
   createItem.mockReset()
+  findBarcodeHolders.mockReset().mockResolvedValue([])
   events.length = 0
   window.addEventListener('popstate', recordPop)
 })
@@ -209,6 +212,28 @@ describe('closing a dialog opened by an add-Item hand-off', () => {
 
     await waitFor(() => expect(createItem).toHaveBeenCalled())
     expect(createItem.mock.calls[0]?.[1]).toMatchObject({ name: 'Flour', barcode: { value: '4006381333931' } })
+  })
+
+  it.each([
+    ['a live', 'Old tape'],
+    ['a soft-deleted', 'Deleted tape'],
+  ])('moves the link\'s barcode off %s Item that carries it', async (_kind, holderName) => {
+    const holder = { id: core.itemId('holder'), name: holderName }
+    findBarcodeHolders.mockResolvedValue([holder])
+    await followLink('#/items?add=Flour&barcode=4006381333931')
+    closeBySaving()
+
+    await waitFor(() => expect(createItem).toHaveBeenCalled())
+    expect(findBarcodeHolders).toHaveBeenCalledWith(fakeDb, [], '4006381333931')
+    expect(createItem.mock.calls[0]?.[1]).toMatchObject({ barcode: { value: '4006381333931', movedOff: [holder] } })
+  })
+
+  it('moves the barcode off nothing when no Item carries it', async () => {
+    await followLink('#/items?add=Flour&barcode=4006381333931')
+    closeBySaving()
+
+    await waitFor(() => expect(createItem).toHaveBeenCalled())
+    expect(createItem.mock.calls[0]?.[1]).toMatchObject({ barcode: { value: '4006381333931', movedOff: [] } })
   })
 
   it('opens without a barcode when the link carried an invalid one', async () => {
