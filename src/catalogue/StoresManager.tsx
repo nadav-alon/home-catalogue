@@ -263,11 +263,7 @@ export function ShopStores({ db, shop, stores }: ShopStoresProps) {
                 Aisles
               </Button>
             }
-            control={
-              <Button variant="text" aria-label={`Edit ${store.name}`} onClick={() => setEditing(store)}>
-                Edit
-              </Button>
-            }
+            onActivate={() => setEditing(store)}
           />
         ))}
         <li class="shop-stores__add">
