@@ -214,7 +214,7 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
                 <Button variant="text" onClick={close}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={exportDisabled}>
+                <Button variant="text" type="submit" disabled={exportDisabled}>
                   {status.phase === "exporting" ? "Exporting…" : "Export"}
                 </Button>
               </DialogActions>
