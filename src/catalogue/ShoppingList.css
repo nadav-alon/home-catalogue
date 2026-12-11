@@ -1,4 +1,4 @@
-/* Set apart from the State flag: a quiet tonal button in the secondary role. */
+/* An M3 assist chip: outlined, 32dp tall, with its target extended to 48dp. */
 .shopping-list__recipe-chips {
   display: flex;
   flex-wrap: wrap;
@@ -6,18 +6,32 @@
 }
 
 .shopping-list__recipe-chip {
-  display: inline-block;
-  padding: var(--md-sys-spacing-1) var(--md-sys-spacing-3);
-  border: 0;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 2rem;
+  padding-inline: var(--md-sys-spacing-4);
+  border: 1px solid var(--md-sys-color-outline);
   border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
+  background: none;
+  color: var(--md-sys-color-on-surface-variant);
   font: inherit;
   font-size: var(--md-sys-typescale-label-large-size);
   line-height: var(--md-sys-typescale-label-large-line-height);
   font-weight: var(--md-sys-typescale-label-large-weight);
   letter-spacing: var(--md-sys-typescale-label-large-tracking);
   cursor: pointer;
+}
+
+.shopping-list__recipe-chip::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 0;
+  width: 100%;
+  height: max(100%, 3rem);
+  transform: translateY(-50%);
 }
 
 /* One chip set: the Sort chip and the Recipe filter chips share a row, 8dp apart, wrapping only when they no longer fit. 8dp above, clear of the screen header, and 8dp below, clear of the scan entry that follows. */

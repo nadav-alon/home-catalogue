@@ -29,6 +29,7 @@ import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { narrowedToRecipe, recipesOnList, shoppingListGroups } from './shoppingListGroups.ts'
 import { navigate, setRecipeFilter, useRecipeFilter } from '../ui/useRoute.ts'
 import { hashOf, route } from '../ui/route.ts'
+import 'household-ui/ui/stateLayer.css'
 import './ShoppingList.css'
 import { RecipeFilter } from './RecipeFilter.tsx'
 import { chosenRecipe, recipeChipLabels, wantedRecipesByItem, type RecipeRecord, type RecipeRow } from './recipes.ts'
@@ -338,7 +339,7 @@ function RecipeChips({ recipes }: { recipes: readonly RecipeRecord[] }) {
   return (
     <div class="shopping-list__recipe-chips">
       {recipeChipLabels(recipes).map(({ key, label, filterName }) => (
-        <button key={key} type="button" class="shopping-list__recipe-chip" aria-label={filterName} onClick={() => setRecipeFilter(key)}>
+        <button key={key} type="button" class="shopping-list__recipe-chip ui-state-layer" aria-label={filterName} onClick={() => setRecipeFilter(key)}>
           {label}
         </button>
       ))}
