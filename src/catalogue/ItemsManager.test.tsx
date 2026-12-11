@@ -734,10 +734,6 @@ describe('the Item dialog layout', () => {
     expect(document.activeElement).toBe(within(screen.getByRole('dialog', { name: 'Add Item' })).getByLabelText('Category'))
   })
 
-  it('pads the top of the form body so the Name label clears the header', () => {
-    expect(declaration('src/catalogue/ItemDialog.css', '.item-form__body', 'padding-block-start')).toBe('var(--md-sys-spacing-2)')
-  })
-
   it('keeps the actions row outside the scrolling form body in its stylesheet', () => {
     const sheet = 'src/catalogue/ItemDialog.css'
 
@@ -747,6 +743,7 @@ describe('the Item dialog layout', () => {
     expect(declaration(sheet, '.item-form__body', 'overflow-y')).toBe('auto')
     expect(declaration(sheet, '.item-form__body', 'flex')).toBe('1')
     expect(declaration(sheet, '.item-form__body', 'min-height')).toBe('0')
+    expect(declaration(sheet, '.item-form__body', 'padding-block-start')).toBe('var(--md-sys-spacing-2)')
     expect(declaration(sheet, '.item-form', 'overflow-y')).toBeUndefined()
     expect(declaration(sheet, '.item-form', 'overflow')).toBeUndefined()
     openAddDialog()
