@@ -3662,6 +3662,7 @@ describe('ItemsManager Recipe filter', () => {
     await pressRecipe('First aid')
 
     fireEvent.click(recipeChip('First aid'))
+    expect(window.location.hash).toContain('recipe=first-aid')
     const items = within(screen.getByRole('menu', { name: 'Recipes' })).getAllByRole('menuitemradio')
     expect(items.map((item) => item.textContent)).toEqual(['None', 'First aid', 'Clean up'])
     expect(items[1]).toHaveAttribute('aria-checked', 'true')
