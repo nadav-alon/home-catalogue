@@ -1,4 +1,6 @@
 import type { core } from 'data-platform'
+import { Button } from 'household-ui/ui/Button.tsx'
+import { reloadToUpdate } from 'household-ui/ui/updates.ts'
 import { HOUSEHOLD_SETUP_DOC_URL } from '../links.ts'
 import './PlatformBanner.css'
 
@@ -17,6 +19,9 @@ export function PlatformBanner({ check }: PlatformBannerProps) {
       return (
         <div role="alert" class="platform-banner">
           <p>This app is out of date for your household's platform. Reload to get the latest version.</p>
+          <Button variant="tonal" onClick={reloadToUpdate}>
+            Reload
+          </Button>
         </div>
       )
     case 'outdated':

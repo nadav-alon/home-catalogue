@@ -16,3 +16,7 @@
 .platform-banner a {
   color: inherit;
 }
+
+.platform-banner button {
+  margin-top: var(--md-sys-spacing-4);
+}
