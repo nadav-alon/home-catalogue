@@ -1,7 +1,3 @@
-.add-device-qr-code {
-  margin-block-end: var(--md-sys-spacing-4);
-}
-
 .add-device-qr-code__qr {
   margin-block: var(--md-sys-spacing-4);
 }

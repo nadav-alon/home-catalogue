@@ -42,9 +42,7 @@ export function SettingsScreen({ db, config, email, onResetConfig, onSignOut }: 
       <li class="settings-screen__shop-picker">
         <RecipeIngredientShopPicker db={db} />
       </li>
-      <li>
-        <AddDeviceQrCode config={config} />
-      </li>
+      <AddDeviceQrCode config={config} />
       <ResetDeviceRow onResetConfig={onResetConfig} />
       <ListRow
         headline="Sign out"
