@@ -185,6 +185,12 @@ describe('ShopsManager', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  it('labels the FAB "Add Shop" in visible text', () => {
+    renderWithShops([pharmacy])
+
+    expect(screen.getByRole('button', { name: 'Add Shop' })).toHaveTextContent('Add Shop')
+  })
+
   it('cancels Add Shop without creating a Shop', async () => {
     renderWithShops([])
     fireEvent.click(screen.getByRole('button', { name: 'Add Shop' }))

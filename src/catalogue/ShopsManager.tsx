@@ -202,7 +202,7 @@ export function ShopsManager({ db }: ShopsManagerProps) {
           </li>
         ))}
       </ul>
-      <Fab symbol={AddIcon} label="Add Shop" onClick={() => setAdding(true)} />
+      <Fab extended symbol={AddIcon} label="Add Shop" onClick={() => setAdding(true)} />
       {adding && <AddShopDialog db={db} onClose={() => setAdding(false)} />}
       {opened !== null && (
         <EditShopDialog db={db} opened={opened} live={live} usage={opened === null || !categories.loaded || !items.loaded ? undefined : shopUsage(opened.id, categories.records, items.records)} onClose={() => setOpened(null)} />
