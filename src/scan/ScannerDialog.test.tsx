@@ -162,6 +162,12 @@ describe('ScannerDialog typed barcode', () => {
     return screen.getByLabelText('Barcode') as HTMLInputElement
   }
 
+  it('swaps the camera hint for one about typing once the field is shown', async () => {
+    await openTyping(() => {})
+    expect(screen.queryByText('Point the camera at a barcode')).toBeNull()
+    expect(screen.getByText('Type the number under the barcode')).toBeTruthy()
+  })
+
   it('scans a typed Barcode once and releases the camera, as a detection does', async () => {
     const onScan = vi.fn()
     const field = await openTyping(onScan)
@@ -204,5 +210,12 @@ describe('ScannerDialog layout', () => {
     expect(declaration('src/scan/ScannerDialog.css', '.ui-dialog.scan-dialog[open]', 'flex-direction')).toBe('column')
     expect(declaration('src/scan/ScannerDialog.css', '.scan-dialog .scan-preview', 'min-height')).toBe('0')
     expect(declaration('src/scan/ScannerDialog.css', '.scan-dialog .scan-preview', 'flex')).toBe('1')
+  })
+
+  it('centres the typed-barcode button on the field and runs the field to the margin', () => {
+    expect(declaration('src/scan/ScannerDialog.css', '.scan-typed', 'align-items')).toBe('flex-start')
+    expect(declaration('src/scan/ScannerDialog.css', '.scan-typed .ui-button', 'margin-top')).toBe('0.5rem')
+    expect(declaration('src/scan/ScannerDialog.css', '.scan-typed .ui-field', 'flex')).toBe('1')
+    expect(declaration('src/scan/ScannerDialog.css', '.scan-typed .ui-field', 'min-width')).toBe('0')
   })
 })
