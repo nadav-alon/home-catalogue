@@ -1061,6 +1061,15 @@ describe('leaving the Item dialog with unsaved edits', () => {
     expect(undefinedTokens).toEqual([])
   })
 
+  it("draws the Aisle and Tags suggestion list on the kit Menu's surface: extra-small corners, level 2 elevation, label-large options", () => {
+    const sheet = 'src/catalogue/SuggestField.css'
+    expect(declaration(sheet, '.suggest-field__list', 'border-radius')).toBe('var(--md-sys-shape-corner-extra-small)')
+    expect(declaration(sheet, '.suggest-field__list', 'box-shadow')).toBe('var(--md-sys-elevation-level2)')
+    expect(declaration(sheet, '.suggest-field__option', 'font-size')).toBe('var(--md-sys-typescale-label-large-size)')
+    expect(declaration(sheet, '.suggest-field__option', 'font-weight')).toBe('var(--md-sys-typescale-label-large-weight)')
+    expect(tokenUsage(sheet).undefinedTokens).toEqual([])
+  })
+
   it('puts Save last, with Delete apart from Cancel and Save', () => {
     renderWith([bandages], [medicine], [pharmacy])
     openBandages()
