@@ -701,8 +701,7 @@ describe('a scanned barcode', () => {
 
     const snackbar = await screen.findByText('Marked Bandages enough')
     expect(snackbar).toBeInTheDocument()
-    expect(screen.getByText('Added barcode to Bandages')).toHaveAttribute('role', 'status')
-    expect(snackbar).not.toBe(screen.getByText('Added barcode to Bandages'))
+    expect(screen.queryByText('Added barcode to Bandages')).not.toBeInTheDocument()
 
     setItemState.mockClear()
     fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
@@ -726,7 +725,27 @@ describe('a scanned barcode', () => {
 
     expect(await screen.findByText('Marked Bandages enough')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
-    expect(screen.getByText('Moved barcode to Bandages')).toHaveAttribute('role', 'status')
+    expect(screen.queryByText('Moved barcode to Bandages')).not.toBeInTheDocument()
+  })
+
+  it('shows the attach acknowledgement as a second snackbar once the Undo one times out', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      render(<SnackbarHost />)
+      renderWith([{ ...bandages, barcodes: undefined }], [medicine], [pharmacy])
+      scan()
+      const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
+      fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+      fireEvent.click(within(chooser).getByText('Bandages'))
+      await screen.findByText('Marked Bandages enough')
+
+      act(() => { vi.advanceTimersByTime(7000) })
+
+      expect(await screen.findByText('Added barcode to Bandages')).toBeInTheDocument()
+      expect(screen.queryByText('Marked Bandages enough')).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('only confirms the attach when the picked Item is already enough', async () => {

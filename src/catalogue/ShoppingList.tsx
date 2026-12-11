@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Firestore } from 'firebase/firestore'
 import type { core } from 'data-platform'
 import { setIngredientBought } from 'data-platform/client'
@@ -64,8 +64,9 @@ export function ShoppingList({ db }: ShoppingListProps) {
   const [itemToRestore, setItemToRestore] = useState<ItemRecord>()
   /** The Barcode a new Item carries from the start, while the Item dialog is open. */
   const [newItemBarcode, setNewItemBarcode] = useState<CarriedBarcode>()
-  /** What the last scan attached, shown beside the Undo snackbar that names only the State change; cleared by the next scan, a tick, Undo or a change of Recipe filter. */
-  const [attachNotice, setAttachNotice] = useState<string>()
+  /** What the last scan attached, waiting to be shown as a snackbar of its own once the Undo snackbar naming only the State change ends; dropped by the next scan, a tick, Undo, a change of Recipe filter or leaving the screen. */
+  const pendingAttach = useRef<{ text: string }>()
+  useEffect(() => () => { pendingAttach.current = undefined }, [])
 
   async function handleSetState(item: ItemRecord, state: core.State) {
     try {
@@ -76,12 +77,18 @@ export function ShoppingList({ db }: ShoppingListProps) {
     }
   }
 
-  function handleTick(item: ItemRecord) {
-    setAttachNotice(undefined)
+  function handleTick(item: ItemRecord, attachText?: string) {
     void handleSetState(item, 'enough')
+    const attach = attachText === undefined ? undefined : { text: attachText }
+    pendingAttach.current = attach
     showSnackbar({
       text: `Marked ${item.name} enough`,
-      action: { label: 'Undo', onAction: () => { setAttachNotice(undefined); void handleSetState(item, item.state) } },
+      action: { label: 'Undo', onAction: () => { pendingAttach.current = undefined; void handleSetState(item, item.state) } },
+      onDismiss: () => {
+        if (attach === undefined || pendingAttach.current !== attach) return
+        pendingAttach.current = undefined
+        showSnackbar({ text: attach.text })
+      },
     })
   }
 
@@ -96,6 +103,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
 
   /** Ticking a Recipe row marks its Ingredient Bought; Undo clears that. */
   function handleTickRecipeRow(row: RecipeRow) {
+    pendingAttach.current = undefined
     void handleSetBought(row, true)
     showSnackbar({
       text: `Marked ${row.name} bought`,
@@ -123,20 +131,19 @@ export function ShoppingList({ db }: ShoppingListProps) {
       if (item.state === 'enough') {
         showSnackbar({ text: attachText })
       } else {
-        handleTick(item)
-        setAttachNotice(attachText)
+        handleTick(item, attachText)
       }
     },
     onNewItem: setNewItemBarcode,
   })
 
   function handleScan(barcode: core.Barcode) {
-    setAttachNotice(undefined)
+    pendingAttach.current = undefined
     scanFlow.scan(barcode)
   }
 
   function handleRecipeFilter(id: Parameters<typeof setRecipeFilter>[0]) {
-    setAttachNotice(undefined)
+    pendingAttach.current = undefined
     setRecipeFilter(id)
   }
 
@@ -183,7 +190,6 @@ export function ShoppingList({ db }: ShoppingListProps) {
       {failedListenerError !== null && <p role="alert">{failedListenerError.message}</p>}
       {error !== null && <p role="alert">{error}</p>}
       {scanFlow.waiting && <p role="status">Items are still loading, scan again in a moment</p>}
-      {attachNotice !== undefined && <p role="status">{attachNotice}</p>}
       {items !== null && recipes !== null && groups.length === 0 &&
         (selectedRecipe !== undefined ? (
           <div class="shopping-list__empty">
