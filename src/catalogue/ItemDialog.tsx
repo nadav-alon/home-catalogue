@@ -232,6 +232,8 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     const { value } = event.currentTarget
     if (value === NEW_CATEGORY) {
       setCategoryDraft((current) => current ?? { name: '', shopId: '' })
+      // Picking "+ New Category" is the answer to "Choose a Category.", so the error goes while the prompt is open.
+      setErrors(({ categoryId: _cleared, ...rest }) => rest)
     } else {
       set('categoryId', value)
       closeCategoryPrompt()
