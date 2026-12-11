@@ -60,6 +60,25 @@ function renderWith(aisles: AisleRecord[]) {
 }
 
 describe('AislesManager', () => {
+  it('says where to make an Aisle when there are none', () => {
+    renderWith([])
+
+    expect(screen.getByText('No Aisles yet. Add one here, or from an Item’s Aisle field.')).toBeInTheDocument()
+  })
+
+  it('does not show the empty message while Aisles exist', () => {
+    renderWith([sweet])
+
+    expect(screen.queryByText(/No Aisles yet/)).toBeNull()
+  })
+
+  it('does not show the empty message before the first snapshot arrives', () => {
+    watchAisles.mockReturnValue(aislesUnsubscribe)
+    render(<AislesManager db={fakeDb} />)
+
+    expect(screen.queryByText(/No Aisles yet/)).toBeNull()
+  })
+
   it('has a back arrow in the top app bar’s leading slot that returns to Settings', () => {
     watchAisles.mockReturnValue(aislesUnsubscribe)
     window.location.hash = '#/settings/aisles'
