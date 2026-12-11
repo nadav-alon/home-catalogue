@@ -175,11 +175,10 @@ describe('arrangeAisles and moveAisle', () => {
   })
 
   it('takes the last placed Aisle back out of the order', async () => {
-    const { unplaceAisle } = await import('./stores.ts')
+    const { unplaceLastAisle } = await import('./stores.ts')
 
-    expect(unplaceAisle({ placed: [a, b], unplaced: [] }, 1)).toEqual([a.id])
-    expect(unplaceAisle({ placed: [a], unplaced: [c] }, 0)).toEqual([])
-    expect(unplaceAisle({ placed: [a, b], unplaced: [] }, 0)).toBeNull()
-    expect(unplaceAisle({ placed: [a], unplaced: [b] }, 1)).toBeNull()
+    expect(unplaceLastAisle({ placed: [a, b], unplaced: [] })).toEqual([a.id])
+    expect(unplaceLastAisle({ placed: [a], unplaced: [c] })).toEqual([])
+    expect(unplaceLastAisle({ placed: [], unplaced: [b] })).toBeNull()
   })
 })

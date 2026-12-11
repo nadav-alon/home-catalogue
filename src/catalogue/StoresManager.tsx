@@ -16,7 +16,7 @@ import ArrowDownwardIcon from '~icons/material-symbols/arrow-downward'
 import ArrowUpwardIcon from '~icons/material-symbols/arrow-upward'
 import DragIndicatorIcon from '~icons/material-symbols/drag-indicator'
 import { watchAisles, type AisleRecord } from './aisles.ts'
-import { aisleRows, arrangeAisles, createStore, moveAisle, placeAisle, renameStore, restoreStore, setAisleOrder, softDeleteStore, unplaceAisle, type ArrangedAisles, type StoreRecord } from './stores.ts'
+import { aisleRows, arrangeAisles, createStore, moveAisle, placeAisle, renameStore, restoreStore, setAisleOrder, softDeleteStore, unplaceLastAisle, type ArrangedAisles, type StoreRecord } from './stores.ts'
 import type { ShopRecord } from './shops.ts'
 import './StoresManager.css'
 
@@ -130,7 +130,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
 
   /** The order after moving the row at `from` down; the last placed row returns to the unplaced ones, instead of swapping places with the first of them. */
   function orderAfterMovingDown(from: number) {
-    return from === arranged.placed.length - 1 ? unplaceAisle(arranged, from) : moveAisle(arranged, from, from + 1)
+    return from === arranged.placed.length - 1 ? unplaceLastAisle(arranged) : moveAisle(arranged, from, from + 1)
   }
 
   const listRef = useRef<HTMLDivElement>(null)
@@ -138,7 +138,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
   const pendingFocus = useRef<{ id: catalogue.AisleId; direction: MoveDirection; layoutKey: string } | null>(null)
   const currentLayoutKey = layoutKey(arranged)
 
-  /** A moved row's buttons are re-created or re-parented, so focus returns to the pressed direction on the row's new line, to the other direction when the pressed one is now disabled, or to the closing button when both are. */
+  /** A moved row's buttons are re-created or re-parented, so focus returns to the pressed direction on the row's new line, or to the other direction when the pressed one is now disabled. */
   useEffect(() => {
     const pending = pendingFocus.current
     if (pending === null || pending.layoutKey !== currentLayoutKey) return
@@ -148,8 +148,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
       const candidate = button(direction)
       return candidate?.disabled === false ? candidate : undefined
     }
-    const closeButton = listRef.current?.parentElement?.querySelector<HTMLElement>('[data-aisle-order-close]')
-    ;(enabled(pending.direction) ?? enabled(opposite(pending.direction)) ?? closeButton)?.focus()
+    ;(enabled(pending.direction) ?? enabled(opposite(pending.direction)))?.focus()
     pendingFocus.current = null
   }, [currentLayoutKey])
 
