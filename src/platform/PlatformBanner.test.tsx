@@ -19,7 +19,7 @@ describe('PlatformBanner', () => {
   it('shows a banner linking the household setup doc when outdated', () => {
     render(<PlatformBanner check="outdated" />)
 
-    expect(screen.getByRole('alert')).toHaveTextContent('update your platform deploy')
+    expect(screen.getByRole('alert')).toHaveTextContent('Ask whoever set up this Household to update it')
     expect(screen.getByRole('link', { name: 'household setup guide' })).toHaveAttribute(
       'href',
       'https://github.com/nadav-alon/data-platform/blob/main/docs/household-setup.md',
@@ -36,7 +36,7 @@ describe('PlatformBanner', () => {
   it('shows the same banner when missing', () => {
     render(<PlatformBanner check="missing" />)
 
-    expect(screen.getByRole('alert')).toHaveTextContent('update your platform deploy')
+    expect(screen.getByRole('alert')).toHaveTextContent('Ask whoever set up this Household to update it')
   })
 })
 
