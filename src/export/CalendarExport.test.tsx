@@ -127,6 +127,12 @@ describe('CalendarExport', () => {
     expect(buttons.map((button) => button.textContent)).toEqual(['Cancel', 'Export'])
   })
 
+  it('confirms Export with a text button, like Cancel', () => {
+    renderWith([outBandages], [medicine], [pharmacy])
+
+    expect(screen.getByRole('button', { name: 'Export' })).toHaveClass('ui-button--text')
+  })
+
   it('renders the date input in the TextField style at the 56px (3.5rem) TextField height', () => {
     renderWith([outBandages], [medicine], [pharmacy])
 

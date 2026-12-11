@@ -217,6 +217,17 @@ describe('ShopsManager', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  it('confirms Add Shop and Edit Shop with text buttons', () => {
+    renderWithShops([pharmacy])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Shop' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add' })).toHaveClass('ui-button--text')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    openEditor('Pharmacy')
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' })).toHaveClass('ui-button--text')
+  })
+
   it('orders the Add Shop actions Cancel, Add', () => {
     renderWithShops([])
     fireEvent.click(screen.getByRole('button', { name: 'Add Shop' }))
@@ -723,6 +734,17 @@ describe('ShopsManager Stores', () => {
     expect(field).toHaveAccessibleDescription('A Store needs a name.')
     expect(within(screen.getByRole('dialog')).getAllByRole('alert')).toHaveLength(1)
     expect(createStore).not.toHaveBeenCalled()
+  })
+
+  it('confirms Add Store and Edit Store with text buttons', () => {
+    renderWithShops([grocery], { stores: [osherAd] })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
+    expect(within(screen.getByRole('dialog', { name: 'Add Store' })).getByRole('button', { name: 'Add' })).toHaveClass('ui-button--text')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    openStoreEditor('Osher Ad')
+    expect(within(screen.getByRole('dialog', { name: 'Edit Store' })).getByRole('button', { name: 'Save' })).toHaveClass('ui-button--text')
   })
 
   it('opens the Edit Store dialog when the Store row is tapped, leaving Aisles its own button', () => {

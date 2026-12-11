@@ -83,7 +83,7 @@ function StoreDialog({ db, shopId, store, onClose }: StoreDialogProps) {
             <Button variant="text" onClick={close}>
               Cancel
             </Button>
-            <Button type="submit">{store === undefined ? 'Add' : 'Save'}</Button>
+            <Button variant="text" type="submit">{store === undefined ? 'Add' : 'Save'}</Button>
           </DialogActions>
         </form>
       )}

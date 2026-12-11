@@ -690,6 +690,20 @@ describe('the Item dialog layout', () => {
     vi.unstubAllGlobals()
   })
 
+  it('confirms the desktop Add Item dialog with a text button', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    openAddDialog()
+    const dialog = screen.getByRole('dialog', { name: 'Add Item' })
+
+    expect(dialog).not.toHaveClass('ui-dialog--full-screen')
+    expect(within(dialog.querySelector('form') as HTMLElement).getByRole('button', { name: 'Add' })).toHaveClass('ui-button--text')
+  })
+
   it('is a full-screen dialog whose header Add submits the form below 600px', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: true,
