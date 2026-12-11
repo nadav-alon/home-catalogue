@@ -26,6 +26,7 @@ import { dialogField, addNewItem } from '../testing/addItem.ts'
 import { resetPendingPop } from 'household-ui/testing/pendingPop.ts'
 import { teardownDialogs } from 'household-ui/testing/dialog.ts'
 import StorefrontIcon from '~icons/material-symbols/storefront'
+import SellIcon from '~icons/material-symbols/sell'
 import { declaration, mediaBlock, outsideMediaBlock, tokenUsage } from '../testing/css.ts'
 import { stubModalDialog, keepEditing } from '../testing/dialog.ts'
 
@@ -3481,7 +3482,7 @@ describe('the ItemsManager filter row', () => {
     expect(screen.getByRole('button', { name: 'Recipe' }).closest('.items-manager__chips')).toBe(row)
   })
 
-  it('marks Shop chips, and only them, with an icon', () => {
+  it('marks Shop and Tag chips each with their own icon, and Category chips with none', () => {
     renderAllKinds()
 
     const chipIn = (kind: 'Category' | 'Shop' | 'Tag') => within(screen.getByRole('group', { name: kind })).getByRole('button')
@@ -3489,7 +3490,95 @@ describe('the ItemsManager filter row', () => {
     expect(storefront).not.toBeNull()
     expect(chipIn('Shop').querySelector('svg')?.innerHTML).toBe(storefront?.innerHTML)
     expect(chipIn('Category').querySelector('svg')).toBeNull()
-    expect(chipIn('Tag').querySelector('svg')).toBeNull()
+    const sell = render(<SellIcon />).container.querySelector('svg')
+    expect(sell).not.toBeNull()
+    expect(sell?.innerHTML).not.toBe(storefront?.innerHTML)
+    expect(chipIn('Tag').querySelector('svg')?.innerHTML).toBe(sell?.innerHTML)
+  })
+
+  describe('the row fades where it scrolls', () => {
+    const row = () => screen.getByRole('group', { name: 'Category' }).closest<HTMLElement>('.items-manager__chips')!
+    const measured = (scrollWidth: number, clientWidth: number) => {
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(scrollWidth)
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(clientWidth)
+    }
+    afterEach(() => vi.restoreAllMocks())
+
+    it('fades only the end while the row is at its start and overflows', () => {
+      measured(600, 300)
+      renderAllKinds()
+
+      expect(row()).not.toHaveAttribute('data-fade-start')
+      expect(row()).toHaveAttribute('data-fade-end')
+    })
+
+    it('fades both edges mid-scroll and only the start at the end', () => {
+      measured(600, 300)
+      renderAllKinds()
+
+      row().scrollLeft = 100
+      fireEvent.scroll(row())
+      expect(row()).toHaveAttribute('data-fade-start')
+      expect(row()).toHaveAttribute('data-fade-end')
+
+      row().scrollLeft = 300
+      fireEvent.scroll(row())
+      expect(row()).toHaveAttribute('data-fade-start')
+      expect(row()).not.toHaveAttribute('data-fade-end')
+    })
+
+    it('fades nothing while the row fits', () => {
+      measured(300, 300)
+      renderAllKinds()
+
+      expect(row()).not.toHaveAttribute('data-fade-start')
+      expect(row()).not.toHaveAttribute('data-fade-end')
+    })
+
+    it('re-measures when the row or its chips resize, and stops observing on unmount', () => {
+      const callbacks: Array<() => void> = []
+      const disconnect = vi.fn()
+      vi.stubGlobal('ResizeObserver', class {
+        constructor(callback: () => void) {
+          callbacks.push(callback)
+        }
+        observe() {}
+        disconnect = disconnect
+      })
+      measured(300, 300)
+      const { unmount } = renderAllKinds()
+      expect(row()).not.toHaveAttribute('data-fade-end')
+
+      measured(600, 300)
+      callbacks.forEach((callback) => callback())
+      expect(row()).toHaveAttribute('data-fade-end')
+
+      unmount()
+      expect(disconnect).toHaveBeenCalled()
+      vi.unstubAllGlobals()
+    })
+
+    it('re-measures on a window resize and not after unmount', () => {
+      measured(300, 300)
+      const { unmount } = renderAllKinds()
+      const chips = row()
+
+      measured(600, 300)
+      fireEvent(window, new Event('resize'))
+      expect(chips).toHaveAttribute('data-fade-end')
+
+      unmount()
+      chips.removeAttribute('data-fade-end')
+      fireEvent(window, new Event('resize'))
+      expect(chips).not.toHaveAttribute('data-fade-end')
+    })
+
+    it('masks the faded edges in the stylesheet, both ends where the row is mid-scroll', () => {
+      expect(declaration(sheet, '.items-manager__chips[data-fade-start]', 'mask-image')).toContain('transparent')
+      expect(declaration(sheet, '.items-manager__chips[data-fade-end]', 'mask-image')).toContain('transparent')
+      const both = declaration(sheet, '.items-manager__chips[data-fade-start][data-fade-end]', 'mask-image')
+      expect(both?.match(/transparent/g)).toHaveLength(2)
+    })
   })
 
   describe('the filter row stylesheet', () => {

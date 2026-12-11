@@ -61,6 +61,19 @@
   flex: none;
 }
 
+/* Where the phone's scrolling row hides chips past an edge, that edge fades out so the cut-off chip reads as continuing. */
+.items-manager__chips[data-fade-start] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--md-sys-spacing-8), #000);
+}
+
+.items-manager__chips[data-fade-end] {
+  mask-image: linear-gradient(to right, #000, #000 calc(100% - var(--md-sys-spacing-8)), transparent);
+}
+
+.items-manager__chips[data-fade-start][data-fade-end] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--md-sys-spacing-8), #000 calc(100% - var(--md-sys-spacing-8)), transparent);
+}
+
 /* A kind's group names its chips for assistive tech but has no box of its own. */
 .items-manager__kind-group {
   display: contents;
