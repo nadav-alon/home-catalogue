@@ -36,4 +36,5 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  padding-block-start: var(--md-sys-spacing-2);
 }

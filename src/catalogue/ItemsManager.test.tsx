@@ -743,6 +743,7 @@ describe('the Item dialog layout', () => {
     expect(declaration(sheet, '.item-form__body', 'overflow-y')).toBe('auto')
     expect(declaration(sheet, '.item-form__body', 'flex')).toBe('1')
     expect(declaration(sheet, '.item-form__body', 'min-height')).toBe('0')
+    expect(declaration(sheet, '.item-form__body', 'padding-block-start')).toBe('var(--md-sys-spacing-2)')
     expect(declaration(sheet, '.item-form', 'overflow-y')).toBeUndefined()
     expect(declaration(sheet, '.item-form', 'overflow')).toBeUndefined()
     openAddDialog()
