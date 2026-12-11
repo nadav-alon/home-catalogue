@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/preact'
 import { ScannerDialog } from './ScannerDialog.tsx'
-import { declaration } from '../testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock } from '../testing/css.ts'
 
 const track = { stop: vi.fn() }
 const stream = { getTracks: () => [track] } as unknown as MediaStream
@@ -205,6 +205,18 @@ describe('ScannerDialog variant', () => {
 })
 
 describe('ScannerDialog layout', () => {
+  it('is full-screen below 600dp only, a basic dialog from 600dp up', () => {
+    const css = 'src/scan/ScannerDialog.css'
+    expect(outsideMediaBlock(css, '(max-width: 599.98px)')).not.toMatch(/\.ui-dialog\.scan-dialog\s*{/)
+    expect(mediaBlock(css, '(max-width: 599.98px)')).toMatch(/\.ui-dialog\.scan-dialog\s*{[^}]*height:\s*100%[^}]*}/)
+    expect(mediaBlock(css, '(max-width: 599.98px)')).toMatch(/\.ui-dialog\.scan-dialog\s*{[^}]*width:\s*100%[^}]*}/)
+  })
+
+  it('sizes "Type the barcode" to its label, 8dp under the hint', () => {
+    expect(declaration('src/scan/ScannerDialog.css', '.scan-dialog > .ui-button', 'align-self')).toBe('flex-start')
+    expect(declaration('src/scan/ScannerDialog.css', '.scan-dialog > .ui-button', 'margin-top')).toBe('var(--md-sys-spacing-2)')
+  })
+
   it('stacks the camera and the Cancel row in a column, so Cancel stays on screen under the camera', () => {
     expect(declaration('src/scan/ScannerDialog.css', '.ui-dialog.scan-dialog[open]', 'display')).toBe('flex')
     expect(declaration('src/scan/ScannerDialog.css', '.ui-dialog.scan-dialog[open]', 'flex-direction')).toBe('column')
