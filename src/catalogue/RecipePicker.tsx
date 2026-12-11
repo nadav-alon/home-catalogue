@@ -1,7 +1,9 @@
 import { FilterChip } from "household-ui/ui/FilterChip.tsx";
 import { Menu } from "household-ui/ui/Menu.tsx";
+import { Icon } from "household-ui/ui/Icon.tsx";
 import "household-ui/ui/FilterChip.css";
 import "household-ui/ui/stateLayer.css";
+import ArrowDropDownIcon from "~icons/material-symbols/arrow-drop-down";
 import type { RecipeRecord } from "./recipes.ts";
 
 export interface RecipePickerProps {
@@ -43,6 +45,7 @@ export function RecipePicker({
               {...props}
             >
               Recipe
+              <Icon symbol={ArrowDropDownIcon} size="1.125rem" />
             </button>
           )}
         />

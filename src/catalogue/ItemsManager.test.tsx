@@ -3545,6 +3545,13 @@ describe('ItemsManager Recipe filter', () => {
     expect(screen.queryByRole('menu', { name: 'Recipes' })).not.toBeInTheDocument()
   })
 
+  it('draws the Recipe chip with a trailing dropdown arrow, which the filter toggles beside it lack', () => {
+    renderWithRecipes([firstAid, cleanUp])
+
+    expect(recipeChip('Recipe').querySelector('svg')).not.toBeNull()
+    expect(recipeChip('Recipe')).toHaveAttribute('aria-haspopup', 'menu')
+  })
+
   it('leaves the list un-narrowed while no Recipe is chosen', () => {
     renderWithRecipes([firstAid, cleanUp])
 
