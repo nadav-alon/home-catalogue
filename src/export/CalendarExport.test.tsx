@@ -194,6 +194,17 @@ describe('CalendarExport', () => {
     expect(exportShoppingList).not.toHaveBeenCalled()
   })
 
+  it('shows an export error between the Date field and the actions, beside the Export button', async () => {
+    exportShoppingList.mockResolvedValueOnce({ status: 'cancelled' })
+    renderWith([outBandages], [medicine], [pharmacy])
+    await submit('2026-03-05')
+
+    const alert = screen.getByRole('alert')
+    const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(follows(screen.getByLabelText('Date'), alert)).toBe(true)
+    expect(follows(alert, screen.getByRole('button', { name: 'Export' }))).toBe(true)
+  })
+
   it('clears an earlier outcome when submitting with the date cleared', async () => {
     exportShoppingList.mockResolvedValueOnce({ status: 'cancelled' })
     renderWith([outBandages], [medicine], [pharmacy])
