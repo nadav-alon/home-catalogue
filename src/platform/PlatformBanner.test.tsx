@@ -26,6 +26,14 @@ describe('PlatformBanner', () => {
     )
   })
 
+  it('opens the household setup guide in a new tab', () => {
+    render(<PlatformBanner check="outdated" />)
+
+    const link = screen.getByRole('link', { name: 'household setup guide' })
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
+  })
+
   it('tells the user to reload when the app is outdated', () => {
     render(<PlatformBanner check="appOutdated" />)
 
