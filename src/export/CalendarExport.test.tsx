@@ -194,15 +194,23 @@ describe('CalendarExport', () => {
     expect(exportShoppingList).not.toHaveBeenCalled()
   })
 
-  it('shows an export error between the Date field and the actions, beside the Export button', async () => {
-    exportShoppingList.mockResolvedValueOnce({ status: 'cancelled' })
+  const pharmacyLink = { groupName: 'Pharmacy', url: 'https://calendar.google.com/calendar/render?text=Pharmacy' }
+  it.each([
+    { outcome: 'popup-blocked', result: { status: 'popup-blocked' as const }, role: 'alert' },
+    { outcome: 'cancelled', result: { status: 'cancelled' as const }, role: 'alert' },
+    { outcome: 'exported', result: { status: 'exported' as const }, role: 'status' },
+    { outcome: 'fallback', result: { status: 'fallback' as const, links: [pharmacyLink] }, role: 'status' },
+  ])('shows the $outcome outcome in the form, directly before the actions holding the Export button', async ({ result, role }) => {
+    exportShoppingList.mockResolvedValueOnce(result)
     renderWith([outBandages], [medicine], [pharmacy])
     await submit('2026-03-05')
 
-    const alert = screen.getByRole('alert')
-    const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(follows(screen.getByLabelText('Date'), alert)).toBe(true)
-    expect(follows(alert, screen.getByRole('button', { name: 'Export' }))).toBe(true)
+    const message = screen.getByRole(role)
+    const actions = screen.getByRole('button', { name: 'Export' }).closest('.ui-dialog-actions')
+    expect(message.closest('form')).toBe(screen.getByLabelText('Date').closest('form'))
+    expect(actions?.closest('form')).toBe(message.closest('form'))
+    expect(message.nextElementSibling).toBe(actions)
+    expect(screen.getByLabelText('Date').compareDocumentPosition(message) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('clears an earlier outcome when submitting with the date cleared', async () => {
@@ -427,6 +435,7 @@ describe('CalendarExport', () => {
   it('labels the Export button "Exporting…" while the export works, then restores it', async () => {
     const { finish } = await startExportThenClose()
     fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
+    expect(screen.getByRole('button', { name: 'Exporting…' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument()
 
     await finish({ status: 'exported' })
