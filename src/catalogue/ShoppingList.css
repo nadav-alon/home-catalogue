@@ -28,6 +28,11 @@
   margin-block: var(--md-sys-spacing-2);
 }
 
+/* The alert banner sits 8dp under the chip row and 16dp clear of the first section heading, so it never reads as one block with either. */
+.shopping-list > .ui-alert-banner {
+  margin-block: var(--md-sys-spacing-2) var(--md-sys-spacing-4);
+}
+
 /* The hint under the chip keeps the chip row's 8dp rhythm instead of the browser's paragraph margins. */
 .shopping-list__sort-hint {
   margin-block: var(--md-sys-spacing-2);

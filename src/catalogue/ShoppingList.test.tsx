@@ -1869,3 +1869,10 @@ describe('ShoppingList chip row', () => {
     expect(css).toMatch(/\.shopping-list__sort\s*{[^}]*display: flex[^}]*flex-wrap: wrap[^}]*gap: var\(--md-sys-spacing-2\)/)
   })
 })
+
+describe('ShoppingList alert banner spacing', () => {
+  it('keeps 8dp above the banner and 16dp below it, before the first section heading', () => {
+    const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
+    expect(css).toMatch(/\.shopping-list > \.ui-alert-banner\s*{[^}]*margin-block: var\(--md-sys-spacing-2\) var\(--md-sys-spacing-4\)/)
+  })
+})

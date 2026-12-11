@@ -166,7 +166,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
   const renderRecipeRow = (row: RecipeRow) => <ShoppingListRecipeRow key={`${row.recipe.id}:${row.position}`} row={row} onTick={() => handleTickRecipeRow(row)} />
 
   return (
-    <section>
+    <section class="shopping-list">
       <div class="shopping-list__sort">
         <FilterChip label="Sort by aisle" selected={sortByAisle} onToggle={() => handleToggleSortByAisle(!sortByAisle)} />
         <RecipeFilter recipes={recipesOnList(allGroups, recipes ?? [], recipesByItem, selectedRecipe?.id)} selectedId={selectedRecipe?.id} onChange={handleRecipeFilter} />
