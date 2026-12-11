@@ -3,7 +3,7 @@ import type { Firestore } from 'firebase/firestore'
 import type { ComponentChildren } from 'preact'
 import { core } from 'data-platform'
 import { linkIngredientsToItem, type SeenIngredient } from 'data-platform/client'
-import { createItem, softDeleteItem, carriesAnyTag, matchesSearch, noItemsMatchSentence, isLiveReference, resolvedShopId, restoreItem, restoreItemWithEdit, setItemState, updateItem, type CarriedBarcode, type ItemRecord } from './items.ts'
+import { createItem, softDeleteItem, carriesAnyTag, matchesSearch, noItemsMatchSentence, isLiveReference, resolvedShopId, restoreItem, restoreItemWithEdit, setItemState, updateItem, findBarcodeHolders, type CarriedBarcode, type ItemRecord } from './items.ts'
 import { createCategory } from './categories.ts'
 import { createAisle, type AisleRecord } from './aisles.ts'
 import { createTag } from './tags.ts'
@@ -92,6 +92,8 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
   const { records: recipes, loaded: recipesLoaded } = catalogueNow.recipes
   /** `undefined` until the Items have delivered. */
   const items = catalogueNow.items.loaded ? catalogueNow.items.records : undefined
+  const itemsRef = useRef(items)
+  itemsRef.current = items
   // Undo outlives the render that deleted the Item, so it reads the Categories and Shops as they are when it is pressed.
   const categoriesRef = useRef(categories)
   categoriesRef.current = categories
@@ -137,9 +139,38 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
       return
     }
     if (handoffOpened.current) return
+    if (handoff.barcode === undefined) {
+      handoffOpened.current = true
+      setDialog({ kind: 'add', handoff })
+      return
+    }
+    // The lookup reads the Items, so it waits for them: before they deliver, a live holder would be missed.
+    const loadedItems = itemsRef.current
+    if (loadedItems === undefined) return
     handoffOpened.current = true
-    setDialog({ kind: 'add', handoff })
-  }, [handoff])
+    // The dialog opens once the barcode's holders are known, so a save can never precede moving it off them.
+    const value = handoff.barcode
+    let cancelled = false
+    let settled = false
+    findBarcodeHolders(db, loadedItems, value).then(
+      (holders) => {
+        settled = true
+        if (!cancelled) setDialog({ kind: 'add', handoff, barcode: { value, movedOff: holders } })
+      },
+      (err) => {
+        settled = true
+        if (cancelled) return
+        setError(err instanceof Error ? err.message : 'Could not look up the barcode')
+        // Opening without the holders would leave two Items carrying the barcode, so the hand-off is dropped instead.
+        clearAddItemHandoff()
+      },
+    )
+    return () => {
+      cancelled = true
+      // A lookup abandoned before it answered has opened nothing, so the hand-off may start again.
+      if (!settled) handoffOpened.current = false
+    }
+  }, [handoff, items !== undefined])
 
   const dialogHandoff = dialog?.kind === 'add' ? dialog.handoff : undefined
   const dialogLink = dialog?.kind === 'add' ? dialog.link : undefined
@@ -245,7 +276,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
   }
 
   const carriedBarcode: CarriedBarcode | undefined =
-    dialog?.kind !== 'add' ? undefined : (dialog.barcode ?? (dialogHandoff?.barcode === undefined ? undefined : { value: dialogHandoff.barcode, movedOff: [] }))
+    dialog?.kind !== 'add' ? undefined : dialog.barcode
   const pendingBarcode = carriedBarcode?.value
   // The Item may have changed elsewhere since the dialog opened; the dialog and its save work from the current record.
   const editedItem =
