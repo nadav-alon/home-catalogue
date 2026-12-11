@@ -5,6 +5,7 @@ import { catalogue } from 'data-platform'
 import { RecipeIngredientShopPicker } from './RecipeIngredientShopPicker.tsx'
 import { grocery, pharmacy } from '../catalogue/testFixtures.ts'
 import type { ShopRecord } from '../catalogue/shops.ts'
+import { declaration, tokenUsage } from '../testing/css.ts'
 
 const db = {} as Firestore
 const watchShops = vi.fn()
@@ -102,6 +103,19 @@ describe('RecipeIngredientShopPicker', () => {
 
     const line = screen.getByText('Items a Wanted Recipe needs go on the list under this Shop.')
     expect(picker.getAttribute('aria-describedby')?.split(' ')).toContain(line.id)
+  })
+
+  it('sets the supporting line in body-small, inset 16dp, 4dp below the field', () => {
+    const css = 'src/settings/RecipeIngredientShopPicker.css'
+    const rule = '.recipe-ingredient-shop-picker__supporting'
+
+    expect(declaration(css, rule, 'font-size')).toBe('var(--md-sys-typescale-body-small-size)')
+    expect(declaration(css, rule, 'line-height')).toBe('var(--md-sys-typescale-body-small-line-height)')
+    expect(declaration(css, rule, 'font-weight')).toBe('var(--md-sys-typescale-body-small-weight)')
+    expect(declaration(css, rule, 'letter-spacing')).toBe('var(--md-sys-typescale-body-small-tracking)')
+    expect(declaration(css, rule, 'margin')).toBe('var(--md-sys-spacing-1) 0 var(--md-sys-spacing-4)')
+    expect(declaration(css, rule, 'padding-inline')).toBe('var(--md-sys-spacing-4)')
+    expect(tokenUsage(css).undefinedTokens).toEqual([])
   })
 
   it('shows a Saved snackbar once the write succeeds', async () => {

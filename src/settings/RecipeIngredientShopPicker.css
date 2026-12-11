@@ -1,5 +1,9 @@
 .recipe-ingredient-shop-picker__supporting {
-  margin: 0 0 var(--md-sys-spacing-4);
-  font-size: var(--md-sys-typescale-label-large-size);
+  margin: var(--md-sys-spacing-1) 0 var(--md-sys-spacing-4);
+  padding-inline: var(--md-sys-spacing-4);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
+  font-weight: var(--md-sys-typescale-body-small-weight);
+  letter-spacing: var(--md-sys-typescale-body-small-tracking);
   color: var(--md-sys-color-on-surface-variant);
 }
