@@ -1,0 +1,13 @@
+/* Recipe titles are free text, so the menu is given room beyond the library's default width, and its rows more inline padding than the library's tight default.
+   Both lean on household-ui's `.ui-menu` and `.ui-menu__item` classes: a rename there drops these overrides silently. */
+.recipe-picker .ui-menu {
+  min-inline-size: 12rem;
+}
+
+.recipe-picker .ui-menu__item {
+  padding-inline-end: var(--md-sys-spacing-4);
+}
+
+.recipe-picker .ui-menu__item:not([role='menuitemradio'][aria-checked='false']) {
+  padding-inline-start: var(--md-sys-spacing-4);
+}
