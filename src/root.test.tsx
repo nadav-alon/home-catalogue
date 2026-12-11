@@ -393,7 +393,7 @@ describe('Root', () => {
 
       await screen.findByRole('navigation', { name: 'Main' })
       await vi.advanceTimersByTimeAsync(60000)
-      expect(await screen.findByRole('alert')).toHaveTextContent('update your platform deploy')
+      expect(await screen.findByRole('alert')).toHaveTextContent('Ask whoever set up this Household to update it')
       expect(readDeployedPlatform).toHaveBeenCalledTimes(2)
       expect(checkPlatform).toHaveBeenCalledTimes(1)
       expect(unhandled).not.toHaveBeenCalled()
@@ -406,7 +406,7 @@ describe('Root', () => {
 
     render(<Root />)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('update your platform deploy')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ask whoever set up this Household to update it')
   })
 
   it('shows a blocking banner once checkPlatform resolves missing', async () => {
@@ -415,7 +415,7 @@ describe('Root', () => {
 
     render(<Root />)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('update your platform deploy')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ask whoever set up this Household to update it')
   })
 })
 

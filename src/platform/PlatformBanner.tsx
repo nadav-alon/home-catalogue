@@ -29,8 +29,8 @@ export function PlatformBanner({ check }: PlatformBannerProps) {
       return (
         <div role="alert" class="platform-banner">
           <p>
-            You need to update your platform deploy. Follow the{' '}
-            <a href={HOUSEHOLD_SETUP_DOC_URL}>household setup guide</a>.
+            Ask whoever set up this Household to update it. They can follow the{' '}
+            <a href={HOUSEHOLD_SETUP_DOC_URL} target="_blank" rel="noopener noreferrer">household setup guide</a>.
           </p>
         </div>
       )
