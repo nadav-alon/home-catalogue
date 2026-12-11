@@ -6,12 +6,15 @@
   border-radius: var(--md-sys-shape-corner-large);
 }
 
-/* Beats the card layout `Dialog` switches to from 600px: the camera stays full-screen at every width. */
-.ui-dialog.scan-dialog {
-  width: 100%;
-  height: 100%;
-  max-height: none;
-  border-radius: 0;
+/* Full-screen below 600dp only (the kit's compact window); from 600dp the kit's basic dialog, up to 560dp wide, applies. */
+@media (max-width: 599.98px) {
+  /* Beats the kit's full-screen rules so the camera fills the viewport edge to edge. */
+  .ui-dialog.scan-dialog {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
 }
 
 /* Stacks the preview, hint and Cancel row, so Cancel stays on screen under the camera. */
@@ -32,6 +35,20 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* A basic dialog has no height for the preview to fill, so the video takes a 4:3 camera frame, capped so the title, hint and Cancel row stay on a short landscape viewport. */
+@media (min-width: 600px) {
+  .scan-dialog .scan-preview .scan-video {
+    aspect-ratio: 4 / 3;
+    max-height: calc(100dvh - 14rem);
+  }
+}
+
+/* The text button is as wide as its label, 8dp under the hint, not stretched across the column. */
+.scan-dialog > .ui-button {
+  align-self: center;
+  margin-top: var(--md-sys-spacing-2);
 }
 
 .scan-loading {

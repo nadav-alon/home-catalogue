@@ -28,7 +28,7 @@ const GTIN_FORMATS: BarcodeFormat[] = ['ean_8', 'upc_a', 'ean_13', 'itf']
 const DETECT_INTERVAL_MS = 150
 
 /**
- * A full-screen dialog showing the rear camera until it reads one Barcode, or until one is typed. The camera
+ * A dialog (full-screen below 600dp) showing the rear camera until it reads one Barcode, or until one is typed. The camera
  * is released when a Barcode is read, when the camera fails, or whenever the dialog closes, whichever comes
  * first. Where the browser has no BarcodeDetector there is no camera: the dialog shows only the typed field.
  */
