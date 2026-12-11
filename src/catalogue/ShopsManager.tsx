@@ -196,20 +196,13 @@ export function ShopsManager({ db }: ShopsManagerProps) {
           <li key={shop.id}>
             {/* ListRow renders its own <li>, which needs a list parent; the Shop's <li> can't be a ListRow because the Stores must nest inside it. */}
             <ul>
-              <ListRow
-                headline={shop.name}
-                control={
-                  <Button variant="text" aria-label={`Edit ${shop.name}`} onClick={() => setOpened(shop)}>
-                    Edit
-                  </Button>
-                }
-              />
+              <ListRow headline={shop.name} onActivate={() => setOpened(shop)} />
             </ul>
             <ShopStores db={db} shop={shop} stores={stores.filter((store) => store.shopId === shop.id)} />
           </li>
         ))}
       </ul>
-      <Fab symbol={AddIcon} label="Add Shop" onClick={() => setAdding(true)} />
+      <Fab extended symbol={AddIcon} label="Add Shop" onClick={() => setAdding(true)} />
       {adding && <AddShopDialog db={db} onClose={() => setAdding(false)} />}
       {opened !== null && (
         <EditShopDialog db={db} opened={opened} live={live} usage={opened === null || !categories.loaded || !items.loaded ? undefined : shopUsage(opened.id, categories.records, items.records)} onClose={() => setOpened(null)} />

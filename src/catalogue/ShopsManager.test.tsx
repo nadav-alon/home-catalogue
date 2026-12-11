@@ -142,7 +142,11 @@ function renderLive(shops: ShopRecord[], options: Parameters<typeof renderWithSh
 }
 
 function openEditor(shopName: string) {
-  fireEvent.click(screen.getByRole('button', { name: `Edit ${shopName}` }))
+  fireEvent.click(screen.getByRole('button', { name: shopName }))
+}
+
+function openStoreEditor(storeName: string) {
+  fireEvent.click(screen.getByRole('button', { name: `${storeName} Store` }))
 }
 
 describe('ShopsManager', () => {
@@ -183,6 +187,12 @@ describe('ShopsManager', () => {
 
     expect(createShop).toHaveBeenCalledWith(fakeDb, 'Hardware')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('labels the FAB "Add Shop" in visible text', () => {
+    renderWithShops([pharmacy])
+
+    expect(screen.getByRole('button', { name: 'Add Shop' })).toHaveTextContent('Add Shop')
   })
 
   it('cancels Add Shop without creating a Shop', async () => {
@@ -486,10 +496,11 @@ describe('ShopsManager', () => {
     expect(screen.getByRole('status')).not.toHaveTextContent(SHOP_DELETED_MESSAGE)
   })
 
-  it('opens the Edit Shop dialog when the row itself is tapped', () => {
+  it('opens the Edit Shop dialog when the row itself is tapped, with no separate Edit button', () => {
     renderWithShops([pharmacy])
 
-    fireEvent.click(screen.getByText('Pharmacy'))
+    expect(screen.queryByRole('button', { name: 'Edit Pharmacy' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Pharmacy' }))
 
     expect(screen.getByRole('dialog', { name: 'Edit Shop' })).toBeInTheDocument()
   })
@@ -554,7 +565,7 @@ describe('closing a Shop dialog over unsaved edits', () => {
 
   it('asks before Cancel discards a changed Shop name, and stays open when Keep editing is chosen', () => {
     renderWithShops([grocery])
-    fireEvent.click(screen.getByRole('button', { name: `Edit ${grocery.name}` }))
+    fireEvent.click(screen.getByRole('button', { name: grocery.name }))
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: 'Market' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
@@ -564,7 +575,7 @@ describe('closing a Shop dialog over unsaved edits', () => {
 
   it('closes the Edit dialog without asking while the name is as it opened', () => {
     renderWithShops([grocery])
-    fireEvent.click(screen.getByRole('button', { name: `Edit ${grocery.name}` }))
+    fireEvent.click(screen.getByRole('button', { name: grocery.name }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(screen.queryByText('Discard changes?')).toBeNull()
@@ -573,7 +584,7 @@ describe('closing a Shop dialog over unsaved edits', () => {
 
   it('discards an edited name from Cancel once Discard is chosen', () => {
     renderWithShops([grocery])
-    fireEvent.click(screen.getByRole('button', { name: `Edit ${grocery.name}` }))
+    fireEvent.click(screen.getByRole('button', { name: grocery.name }))
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: 'Market' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
@@ -714,9 +725,19 @@ describe('ShopsManager Stores', () => {
     expect(createStore).not.toHaveBeenCalled()
   })
 
+  it('opens the Edit Store dialog when the Store row is tapped, leaving Aisles its own button', () => {
+    renderWithShops([grocery], { stores: [osherAd] })
+
+    expect(screen.queryByRole('button', { name: 'Edit Osher Ad' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Order aisles of Osher Ad' })).toBeInTheDocument()
+    openStoreEditor('Osher Ad')
+
+    expect(screen.getByRole('dialog', { name: 'Edit Store' })).toBeInTheDocument()
+  })
+
   it('renames a Store', async () => {
     renderWithShops([grocery], { stores: [osherAd] })
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Osher Ad' }))
+    openStoreEditor('Osher Ad')
 
     fireEvent.input(screen.getByLabelText('Store name'), { target: { value: 'Osher Ad Dizengoff' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -727,7 +748,7 @@ describe('ShopsManager Stores', () => {
 
   it('soft-deletes a Store and restores it from the Undo', async () => {
     renderWithShops([grocery], { stores: [osherAd], withSnackbar: true })
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Osher Ad' }))
+    openStoreEditor('Osher Ad')
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(softDeleteStore).toHaveBeenCalledWith(fakeDb, osherAd)
@@ -1028,7 +1049,7 @@ describe('ShopsManager aisle order', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('New Store name'))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    openEditor('Osher Ad')
+    openStoreEditor('Osher Ad')
     expect(document.activeElement).toBe(screen.getByLabelText('Store name'))
   })
 })
