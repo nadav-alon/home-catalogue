@@ -162,33 +162,6 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
               Creates one Calendar event per Shop on this date, listing what to buy
               there.
             </p>
-            {errorMessage !== undefined && (
-              <p role="alert" class="calendar-export__error">
-                {errorMessage}
-              </p>
-            )}
-            {status.phase === "exported" && (
-              <p role="status">Exported to Calendar.</p>
-            )}
-            {status.phase === "cancelled" && (
-              <p role="alert" class="calendar-export__signin-error">
-                Google sign-in was cancelled.
-              </p>
-            )}
-            {status.phase === "fallback" && (
-              <div role="status">
-                <p>Couldn't reach Google Calendar. Add these events yourself:</p>
-                <ul>
-                  {status.links.map((link) => (
-                    <li key={link.groupName}>
-                      <a href={link.url} target="_blank" rel="noreferrer">
-                        {link.groupName}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
             {unresolvedCount > 0 && groups.length > 0 && (
               <p>
                 {pendingItems(unresolvedCount)} with no Shop to export under won't
@@ -210,12 +183,39 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
                 }}
               />
 
+              {errorMessage !== undefined && (
+                <p role="alert" class="calendar-export__error">
+                  {errorMessage}
+                </p>
+              )}
+              {status.phase === "exported" && (
+                <p role="status">Exported to Calendar.</p>
+              )}
+              {status.phase === "cancelled" && (
+                <p role="alert" class="calendar-export__signin-error">
+                  Google sign-in was cancelled.
+                </p>
+              )}
+              {status.phase === "fallback" && (
+                <div role="status">
+                  <p>Couldn't reach Google Calendar. Add these events yourself:</p>
+                  <ul>
+                    {status.links.map((link) => (
+                      <li key={link.groupName}>
+                        <a href={link.url} target="_blank" rel="noreferrer">
+                          {link.groupName}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <DialogActions>
                 <Button variant="text" onClick={close}>
                   Cancel
                 </Button>
                 <Button type="submit" disabled={exportDisabled}>
-                  Export
+                  {status.phase === "exporting" ? "Exporting…" : "Export"}
                 </Button>
               </DialogActions>
             </form>

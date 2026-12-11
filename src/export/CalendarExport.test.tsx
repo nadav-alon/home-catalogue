@@ -194,6 +194,25 @@ describe('CalendarExport', () => {
     expect(exportShoppingList).not.toHaveBeenCalled()
   })
 
+  const pharmacyLink = { groupName: 'Pharmacy', url: 'https://calendar.google.com/calendar/render?text=Pharmacy' }
+  it.each([
+    { outcome: 'popup-blocked', result: { status: 'popup-blocked' as const }, role: 'alert' },
+    { outcome: 'cancelled', result: { status: 'cancelled' as const }, role: 'alert' },
+    { outcome: 'exported', result: { status: 'exported' as const }, role: 'status' },
+    { outcome: 'fallback', result: { status: 'fallback' as const, links: [pharmacyLink] }, role: 'status' },
+  ])('shows the $outcome outcome in the form, directly before the actions holding the Export button', async ({ result, role }) => {
+    exportShoppingList.mockResolvedValueOnce(result)
+    renderWith([outBandages], [medicine], [pharmacy])
+    await submit('2026-03-05')
+
+    const message = screen.getByRole(role)
+    const actions = screen.getByRole('button', { name: 'Export' }).closest('.ui-dialog-actions')
+    expect(message.closest('form')).toBe(screen.getByLabelText('Date').closest('form'))
+    expect(actions?.closest('form')).toBe(message.closest('form'))
+    expect(message.nextElementSibling).toBe(actions)
+    expect(screen.getByLabelText('Date').compareDocumentPosition(message) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('clears an earlier outcome when submitting with the date cleared', async () => {
     exportShoppingList.mockResolvedValueOnce({ status: 'cancelled' })
     renderWith([outBandages], [medicine], [pharmacy])
@@ -381,7 +400,7 @@ describe('CalendarExport', () => {
     const { finish } = await startExportThenClose()
 
     fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
-    const exportButton = screen.getByRole('button', { name: 'Export' })
+    const exportButton = screen.getByRole('button', { name: 'Exporting…' })
     expect(exportButton).toBeDisabled()
     expect(screen.getByLabelText('Date')).toHaveValue('2026-03-05')
     fireEvent.submit(exportButton.closest('form')!)
@@ -410,7 +429,17 @@ describe('CalendarExport', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
 
     expect(screen.queryByText('Export needs a connection')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Exporting…' })).toBeDisabled()
+  })
+
+  it('labels the Export button "Exporting…" while the export works, then restores it', async () => {
+    const { finish } = await startExportThenClose()
+    fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
+    expect(screen.getByRole('button', { name: 'Exporting…' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument()
+
+    await finish({ status: 'exported' })
+    expect(screen.getByRole('button', { name: 'Export' })).toBeEnabled()
   })
 
   it('keeps a result that landed while the dialog was closed reachable after the list empties', async () => {
