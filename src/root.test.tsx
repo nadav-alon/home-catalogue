@@ -409,6 +409,15 @@ describe('Root', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('update your platform deploy')
   })
 
+  it('places the platform banner inside the content column, not above the app shell', async () => {
+    checkPlatform.mockReturnValue('outdated')
+    saveFirebaseWebConfig(validConfig)
+
+    render(<Root />)
+
+    expect((await screen.findByRole('alert')).closest('main')).not.toBeNull()
+  })
+
   it('shows a blocking banner once checkPlatform resolves missing', async () => {
     checkPlatform.mockReturnValue('missing')
     saveFirebaseWebConfig(validConfig)

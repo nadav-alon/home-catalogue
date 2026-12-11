@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact'
 import type { core } from 'data-platform'
 import type { Firestore } from 'firebase/firestore'
 import { WriteRejectionBanner } from './catalogue/WriteRejectionBanner.tsx'
@@ -27,9 +28,11 @@ export interface AppProps {
   email: AuthUser['email']
   onResetConfig: () => void | Promise<void>
   onSignOut: () => void | Promise<void>
+  /** Notices shown at the top of the content column, above the offline strip. */
+  notices?: ComponentChildren
 }
 
-export function App({ db, config, email, onResetConfig, onSignOut }: AppProps) {
+export function App({ notices, db, config, email, onResetConfig, onSignOut }: AppProps) {
   const current = useRoute()
   const itemIds = useItemIds()
   const filter = useItemsFilter()
@@ -42,6 +45,7 @@ export function App({ db, config, email, onResetConfig, onSignOut }: AppProps) {
         <TopAppBar title={titleOf(current)}>
           <main>
             <UpdateNotice />
+            {notices}
             <OfflineStrip />
             <WriteRejectionBanner />
             <Screen route={current} itemIds={itemIds} filter={filter} handoff={handoff} db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />

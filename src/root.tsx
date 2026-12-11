@@ -120,8 +120,8 @@ function Connected({ config, onReset }: { config: FirebaseWebConfig; onReset: ()
       <AuthGate client={client} onResetConfig={resetConfig}>
         {(user) => (
           <LiveCatalogueProvider db={client.db}>
-            <PlatformGuard db={client.db} />
             <App
+              notices={<PlatformGuard db={client.db} />}
               db={client.db}
               config={config}
               email={user.email}
