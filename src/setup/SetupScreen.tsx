@@ -33,7 +33,7 @@ export function SetupScreen({ onConfigured, initialError = null }: SetupScreenPr
     <CentredCard appName={appName} title="Set up">
       <p>
         Paste your household's Firebase web config below. Not set up a Household yet? Follow the{' '}
-        <a href={HOUSEHOLD_SETUP_DOC_URL}>household setup guide</a>.
+        <a href={HOUSEHOLD_SETUP_DOC_URL} target="_blank" rel="noopener noreferrer">household setup guide</a>.
       </p>
       <form class="setup-form" onSubmit={handleSubmit}>
         <TextArea
