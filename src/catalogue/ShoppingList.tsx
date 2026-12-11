@@ -167,7 +167,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
 
   return (
     <section class="shopping-list">
-      <div class="shopping-list__sort">
+      <div class="shopping-list__chips">
         <FilterChip label="Sort by aisle" selected={sortByAisle} onToggle={() => handleToggleSortByAisle(!sortByAisle)} />
         <RecipeFilter recipes={recipesOnList(allGroups, recipes ?? [], recipesByItem, selectedRecipe?.id)} selectedId={selectedRecipe?.id} onChange={handleRecipeFilter} />
       </div>

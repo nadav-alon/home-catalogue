@@ -1732,10 +1732,20 @@ describe('ShoppingList "for <Recipe>" chip style', () => {
 })
 
 describe('ShoppingList Sort by aisle chip', () => {
-  const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
 
   it('keeps 8dp above the chip and 8dp below it, before the scan entry', () => {
-    expect(css).toMatch(/\.shopping-list__sort\s*{[^}]*margin-block: var\(--md-sys-spacing-2\)/)
+    expect(declaration('src/catalogue/ShoppingList.css', '.shopping-list__chips', 'margin-block')).toBe('var(--md-sys-spacing-2)')
+  })
+
+  it('holds the Sort chip and the Recipe filter chips in one wrapping row, 8dp apart', () => {
+    const row = (property: string) => declaration('src/catalogue/ShoppingList.css', '.shopping-list__chips', property)
+    expect(row('display')).toBe('flex')
+    expect(row('flex-wrap')).toBe('wrap')
+    expect(row('gap')).toBe('var(--md-sys-spacing-2)')
+  })
+
+  it('lets the Recipe filter chips be direct items of that row', () => {
+    expect(declaration('src/catalogue/ShoppingList.css', '.shopping-list__chips .recipe-filter', 'display')).toBe('contents')
   })
 
   it('is a pressed-state button, not a native checkbox', () => {
@@ -1862,17 +1872,8 @@ describe('ShoppingList reading the live catalogue', () => {
   })
 })
 
-describe('ShoppingList chip row', () => {
-  const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
-
-  it('holds the Sort chip and the Recipe filter chips in one wrapping row, 8dp apart', () => {
-    expect(css).toMatch(/\.shopping-list__sort\s*{[^}]*display: flex[^}]*flex-wrap: wrap[^}]*gap: var\(--md-sys-spacing-2\)/)
-  })
-})
-
 describe('ShoppingList alert banner spacing', () => {
   it('keeps 8dp above the banner and 16dp below it, before the first section heading', () => {
-    const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
-    expect(css).toMatch(/\.shopping-list > \.ui-alert-banner\s*{[^}]*margin-block: var\(--md-sys-spacing-2\) var\(--md-sys-spacing-4\)/)
+    expect(declaration('src/catalogue/ShoppingList.css', '.shopping-list > .ui-alert-banner', 'margin-block')).toBe('var(--md-sys-spacing-2) var(--md-sys-spacing-4)')
   })
 })
