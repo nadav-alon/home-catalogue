@@ -142,7 +142,7 @@ function renderLive(shops: ShopRecord[], options: Parameters<typeof renderWithSh
 }
 
 function openEditor(shopName: string) {
-  fireEvent.click(screen.getByRole('button', { name: `Edit ${shopName}` }))
+  fireEvent.click(screen.getByRole('button', { name: shopName }))
 }
 
 describe('ShopsManager', () => {
@@ -486,10 +486,11 @@ describe('ShopsManager', () => {
     expect(screen.getByRole('status')).not.toHaveTextContent(SHOP_DELETED_MESSAGE)
   })
 
-  it('opens the Edit Shop dialog when the row itself is tapped', () => {
+  it('opens the Edit Shop dialog when the row itself is tapped, with no separate Edit button', () => {
     renderWithShops([pharmacy])
 
-    fireEvent.click(screen.getByText('Pharmacy'))
+    expect(screen.queryByRole('button', { name: 'Edit Pharmacy' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Pharmacy' }))
 
     expect(screen.getByRole('dialog', { name: 'Edit Shop' })).toBeInTheDocument()
   })
@@ -554,7 +555,7 @@ describe('closing a Shop dialog over unsaved edits', () => {
 
   it('asks before Cancel discards a changed Shop name, and stays open when Keep editing is chosen', () => {
     renderWithShops([grocery])
-    fireEvent.click(screen.getByRole('button', { name: `Edit ${grocery.name}` }))
+    fireEvent.click(screen.getByRole('button', { name: grocery.name }))
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: 'Market' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
@@ -564,7 +565,7 @@ describe('closing a Shop dialog over unsaved edits', () => {
 
   it('closes the Edit dialog without asking while the name is as it opened', () => {
     renderWithShops([grocery])
-    fireEvent.click(screen.getByRole('button', { name: `Edit ${grocery.name}` }))
+    fireEvent.click(screen.getByRole('button', { name: grocery.name }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(screen.queryByText('Discard changes?')).toBeNull()
@@ -573,7 +574,7 @@ describe('closing a Shop dialog over unsaved edits', () => {
 
   it('discards an edited name from Cancel once Discard is chosen', () => {
     renderWithShops([grocery])
-    fireEvent.click(screen.getByRole('button', { name: `Edit ${grocery.name}` }))
+    fireEvent.click(screen.getByRole('button', { name: grocery.name }))
     fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: 'Market' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
@@ -1028,7 +1029,7 @@ describe('ShopsManager aisle order', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('New Store name'))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    openEditor('Osher Ad')
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Osher Ad' }))
     expect(document.activeElement).toBe(screen.getByLabelText('Store name'))
   })
 })
