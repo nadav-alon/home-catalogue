@@ -9,7 +9,7 @@ export interface PlatformBannerProps {
   check: core.PlatformCheck | null
 }
 
-/** Nothing for `ok` (or while unresolved); a blocking banner for `outdated` or `missing` (the deploy is behind) and for `appOutdated` (this app is behind the deploy). */
+/** Nothing for `ok` (or while unresolved); a notice strip for `outdated` or `missing` (the deploy is behind) and for `appOutdated` (this app is behind the deploy). */
 export function PlatformBanner({ check }: PlatformBannerProps) {
   switch (check) {
     case null:

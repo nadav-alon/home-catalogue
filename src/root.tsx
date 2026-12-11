@@ -120,8 +120,8 @@ function Connected({ config, onReset }: { config: FirebaseWebConfig; onReset: ()
       <AuthGate client={client} onResetConfig={resetConfig}>
         {(user) => (
           <LiveCatalogueProvider db={client.db}>
-            <PlatformGuard db={client.db} />
             <App
+              platformGuard={<PlatformGuard db={client.db} />}
               db={client.db}
               config={config}
               email={user.email}
@@ -139,7 +139,7 @@ function Connected({ config, onReset }: { config: FirebaseWebConfig; onReset: ()
 const PLATFORM_READ_RETRY_MS = 5000
 const PLATFORM_READ_RETRY_MAX_MS = 60000
 
-/** Reads `meta/platform` once the household member is signed in, and blocks with a banner if it's outdated, the app is outdated, or it's missing. A failed read leaves the check unresolved, with no banner, and is retried until it succeeds. */
+/** Reads `meta/platform` once the household member is signed in, and shows a notice strip if it's outdated, the app is outdated, or it's missing. A failed read leaves the check unresolved, with no banner, and is retried until it succeeds. */
 function PlatformGuard({ db }: { db: FirebaseClient['db'] }) {
   const [platformCheck, setPlatformCheck] = useState<core.PlatformCheck | null>(null)
 

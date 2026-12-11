@@ -86,7 +86,7 @@ const fakeDb = { name: 'fake-db' } as unknown as Firestore
 function AppOnLiveCatalogue() {
   return (
     <LiveCatalogueProvider db={fakeDb}>
-      <App db={fakeDb} config={config} email={email} onResetConfig={vi.fn()} onSignOut={vi.fn()} />
+      <App platformGuard={null} db={fakeDb} config={config} email={email} onResetConfig={vi.fn()} onSignOut={vi.fn()} />
     </LiveCatalogueProvider>
   )
 }
@@ -161,6 +161,16 @@ describe('App', () => {
     expect(notice).toHaveClass('ui-alert-banner')
     expect(declaration('src/app.css', '.app-content main .ui-alert-banner + .offline-strip:not(:empty)', 'margin-block-start')).toBe('var(--md-sys-spacing-2)')
     expect(tokenValue('--md-sys-spacing-2')).toBe('0.5rem')
+  })
+
+  it('stands the update notice 8dp above the platform banner when both show', () => {
+    stubServiceWorker()
+    registerUpdates()
+    render(<AppOnLiveCatalogue />)
+
+    act(() => announceNewBuild())
+
+    expect(declaration('src/app.css', '.app-content main .ui-alert-banner + .platform-banner', 'margin-block-start')).toBe('var(--md-sys-spacing-2)')
   })
 
   it('leaves a lone update notice where it is: the empty offline strip beside it does not take the 8dp rule', () => {

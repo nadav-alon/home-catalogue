@@ -28,3 +28,8 @@
 .app-content main .ui-alert-banner + .offline-strip:not(:empty) {
   margin-block-start: var(--md-sys-spacing-2);
 }
+
+/* The update notice and the platform banner, when both show, stand 8dp apart too. */
+.app-content main .ui-alert-banner + .platform-banner {
+  margin-block-start: var(--md-sys-spacing-2);
+}
