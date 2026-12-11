@@ -725,6 +725,17 @@ describe('ShopsManager Stores', () => {
     expect(createStore).not.toHaveBeenCalled()
   })
 
+  it('confirms Add Store and Edit Store with text buttons', () => {
+    renderWithShops([grocery], { stores: [osherAd] })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Store to Grocery' }))
+    expect(within(screen.getByRole('dialog', { name: 'Add Store' })).getByRole('button', { name: 'Add' })).toHaveClass('ui-button--text')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    openStoreEditor('Osher Ad')
+    expect(within(screen.getByRole('dialog', { name: 'Edit Store' })).getByRole('button', { name: 'Save' })).toHaveClass('ui-button--text')
+  })
+
   it('opens the Edit Store dialog when the Store row is tapped, leaving Aisles its own button', () => {
     renderWithShops([grocery], { stores: [osherAd] })
 
