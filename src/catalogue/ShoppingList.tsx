@@ -66,7 +66,8 @@ export function ShoppingList({ db }: ShoppingListProps) {
   const [newItemBarcode, setNewItemBarcode] = useState<CarriedBarcode>()
   /** What the last scan attached, waiting to be shown as a snackbar of its own once the Undo snackbar naming only the State change ends; dropped by the next scan, a tick, Undo, a change of Recipe filter or leaving the screen. */
   const pendingAttach = useRef<{ text: string }>()
-  useEffect(() => () => { pendingAttach.current = undefined }, [])
+  function dropPendingAttach() { pendingAttach.current = undefined }
+  useEffect(() => dropPendingAttach, [])
 
   async function handleSetState(item: ItemRecord, state: core.State) {
     try {
@@ -79,14 +80,15 @@ export function ShoppingList({ db }: ShoppingListProps) {
 
   function handleTick(item: ItemRecord, attachText?: string) {
     void handleSetState(item, 'enough')
+    // An object, not the bare text: `pendingAttach.current !== attach` is an identity check, so two attaches with the same text stay distinct.
     const attach = attachText === undefined ? undefined : { text: attachText }
     pendingAttach.current = attach
     showSnackbar({
       text: `Marked ${item.name} enough`,
-      action: { label: 'Undo', onAction: () => { pendingAttach.current = undefined; void handleSetState(item, item.state) } },
+      action: { label: 'Undo', onAction: () => { dropPendingAttach(); void handleSetState(item, item.state) } },
       onDismiss: () => {
         if (attach === undefined || pendingAttach.current !== attach) return
-        pendingAttach.current = undefined
+        dropPendingAttach()
         showSnackbar({ text: attach.text })
       },
     })
@@ -103,7 +105,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
 
   /** Ticking a Recipe row marks its Ingredient Bought; Undo clears that. */
   function handleTickRecipeRow(row: RecipeRow) {
-    pendingAttach.current = undefined
+    dropPendingAttach()
     void handleSetBought(row, true)
     showSnackbar({
       text: `Marked ${row.name} bought`,
@@ -138,12 +140,12 @@ export function ShoppingList({ db }: ShoppingListProps) {
   })
 
   function handleScan(barcode: core.Barcode) {
-    pendingAttach.current = undefined
+    dropPendingAttach()
     scanFlow.scan(barcode)
   }
 
   function handleRecipeFilter(id: Parameters<typeof setRecipeFilter>[0]) {
-    pendingAttach.current = undefined
+    dropPendingAttach()
     setRecipeFilter(id)
   }
 

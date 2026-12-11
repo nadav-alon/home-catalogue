@@ -711,6 +711,26 @@ describe('a scanned barcode', () => {
     expect(screen.queryByText('Added barcode to Bandages')).not.toBeInTheDocument()
   })
 
+  it('never shows the attach acknowledgement once Undo was pressed', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      render(<SnackbarHost />)
+      renderWith([{ ...bandages, barcodes: undefined }], [medicine], [pharmacy])
+      scan()
+      const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
+      fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+      fireEvent.click(within(chooser).getByText('Bandages'))
+      fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+
+      act(() => { vi.advanceTimersByTime(7000) })
+      await act(async () => { await Promise.resolve() })
+
+      expect(screen.queryByText('Added barcode to Bandages')).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('says the barcode moved beside the Undo snackbar when the picked Item is not enough', async () => {
     render(<SnackbarHost />)
     const unscanned: ItemRecord = { ...bandages, barcodes: undefined }
@@ -726,6 +746,27 @@ describe('a scanned barcode', () => {
     expect(await screen.findByText('Marked Bandages enough')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
     expect(screen.queryByText('Moved barcode to Bandages')).not.toBeInTheDocument()
+  })
+
+  it('shows the moved acknowledgement once the Undo snackbar times out', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      findBarcodeHolders.mockResolvedValue([{ id: core.itemId('old'), name: 'Old' }])
+      render(<SnackbarHost />)
+      renderWith([{ ...bandages, barcodes: undefined }], [medicine], [pharmacy])
+      scan()
+      const chooser = await screen.findByRole('dialog', { name: 'Unknown barcode' })
+      fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+      fireEvent.click(within(chooser).getByText('Bandages'))
+      fireEvent.click(within(chooser).getByRole('button', { name: 'Move' }))
+      await screen.findByText('Marked Bandages enough')
+
+      act(() => { vi.advanceTimersByTime(7000) })
+
+      expect(await screen.findByText('Moved barcode to Bandages')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('shows the attach acknowledgement as a second snackbar once the Undo one times out', async () => {
