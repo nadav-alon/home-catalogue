@@ -38,3 +38,23 @@
   overflow-y: auto;
   padding-block-start: var(--md-sys-spacing-2);
 }
+
+.item-form__barcodes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* A list item's control sits at the trailing edge. */
+.item-form__barcode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-2);
+}
+
+/* A long barcode wraps rather than pushing the icon out of the dialog. */
+.item-form__barcode-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

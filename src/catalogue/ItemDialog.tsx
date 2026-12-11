@@ -528,10 +528,10 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
             <div id="item-barcodes-heading">
               <SectionHeading level={3}>Barcodes</SectionHeading>
             </div>
-            <ul>
+            <ul className="item-form__barcodes">
               {keptBarcodes.map((barcode) => (
-                <li key={barcode}>
-                  {barcode}
+                <li key={barcode} className="item-form__barcode">
+                  <span className="item-form__barcode-value">{barcode}</span>
                   <IconButton
                     symbol={CloseIcon}
                     label={`Remove barcode ${barcode}`}
