@@ -205,4 +205,9 @@ describe('ScannerDialog layout', () => {
     expect(declaration('src/scan/ScannerDialog.css', '.scan-dialog .scan-preview', 'min-height')).toBe('0')
     expect(declaration('src/scan/ScannerDialog.css', '.scan-dialog .scan-preview', 'flex')).toBe('1')
   })
+
+  it('centres the typed-barcode button on the field and runs the field to the margin', () => {
+    expect(declaration('src/scan/ScannerDialog.css', '.scan-typed', 'align-items')).toBe('center')
+    expect(declaration('src/scan/ScannerDialog.css', '.scan-typed .ui-field', 'flex')).toBe('1')
+  })
 })
