@@ -131,3 +131,13 @@ export function placeAisle({ placed, unplaced }: ArrangedAisles, from: number): 
   if (moved === undefined) return null
   return [...placed.filter((aisle) => aisle !== moved), moved].map((aisle) => aisle.id)
 }
+
+/**
+ * The aisle order to save after the last placed Aisle is taken back out, so it returns to the
+ * unplaced ones; null when nothing is placed. Only the last placed row can leave, since the
+ * unplaced Aisles follow the placed ones directly.
+ */
+export function unplaceLastAisle({ placed }: ArrangedAisles): catalogue.AisleId[] | null {
+  if (placed.length === 0) return null
+  return placed.slice(0, -1).map((aisle) => aisle.id)
+}

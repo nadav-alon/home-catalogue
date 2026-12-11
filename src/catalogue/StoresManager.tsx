@@ -16,7 +16,7 @@ import ArrowDownwardIcon from '~icons/material-symbols/arrow-downward'
 import ArrowUpwardIcon from '~icons/material-symbols/arrow-upward'
 import DragIndicatorIcon from '~icons/material-symbols/drag-indicator'
 import { watchAisles, type AisleRecord } from './aisles.ts'
-import { aisleRows, arrangeAisles, createStore, moveAisle, placeAisle, renameStore, restoreStore, setAisleOrder, softDeleteStore, type ArrangedAisles, type StoreRecord } from './stores.ts'
+import { aisleRows, arrangeAisles, createStore, moveAisle, placeAisle, renameStore, restoreStore, setAisleOrder, softDeleteStore, unplaceLastAisle, type ArrangedAisles, type StoreRecord } from './stores.ts'
 import type { ShopRecord } from './shops.ts'
 import './StoresManager.css'
 
@@ -103,7 +103,7 @@ interface AisleOrderDialogProps {
 
 /**
  * Lists every live Aisle in the Store's order under an "In order" heading, the ones the order has
- * not reached last under a "Not yet placed" heading with a line on how to place them. A row moves by dragging or by its move up and move down buttons; every
+ * not reached last under a "Not yet placed" heading with a line on how to place them. A row moves by dragging or by its move up and move down buttons, and the last placed one is taken back out by moving it down; every
  * move saves the order at once, so the dialog has nothing to confirm.
  */
 function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
@@ -128,12 +128,17 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
     return from === arranged.placed.length ? placeAisle(arranged, from) : moveAisle(arranged, from, from - 1)
   }
 
+  /** The order after moving the row at `from` down; the last placed row returns to the unplaced ones, instead of swapping places with the first of them. */
+  function orderAfterMovingDown(from: number) {
+    return from === arranged.placed.length - 1 ? unplaceLastAisle(arranged) : moveAisle(arranged, from, from + 1)
+  }
+
   const listRef = useRef<HTMLDivElement>(null)
   /** The move button just pressed, and the layout key its save produces, to refocus once that layout arrives. */
   const pendingFocus = useRef<{ id: catalogue.AisleId; direction: MoveDirection; layoutKey: string } | null>(null)
   const currentLayoutKey = layoutKey(arranged)
 
-  /** A moved row's buttons are re-created or re-parented, so focus returns to the pressed direction on the row's new line, to the other direction when the pressed one is now disabled, or to the closing button when both are. */
+  /** A moved row's buttons are re-created or re-parented, so focus returns to the pressed direction on the row's new line, or to the other direction when the pressed one is now disabled. */
   useEffect(() => {
     const pending = pendingFocus.current
     if (pending === null || pending.layoutKey !== currentLayoutKey) return
@@ -143,8 +148,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
       const candidate = button(direction)
       return candidate?.disabled === false ? candidate : undefined
     }
-    const closeButton = listRef.current?.parentElement?.querySelector<HTMLElement>('[data-aisle-order-close]')
-    ;(enabled(pending.direction) ?? enabled(opposite(pending.direction)) ?? closeButton)?.focus()
+    ;(enabled(pending.direction) ?? enabled(opposite(pending.direction)))?.focus()
     pendingFocus.current = null
   }, [currentLayoutKey])
 
@@ -193,7 +197,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
         <span class="aisle-order-row__name">{aisle.name}</span>
         <div class="aisle-order-row__moves">
           <IconButton symbol={ArrowUpwardIcon} label={`Move ${aisle.name} up`} disabled={index === 0 && !unplaced} onClick={() => move(aisle.id, 'up', orderAfterMovingUp(index))} />
-          <IconButton symbol={ArrowDownwardIcon} label={`Move ${aisle.name} down`} disabled={index === rows.length - 1} onClick={() => move(aisle.id, 'down', moveAisle(arranged, index, index + 1))} />
+          <IconButton symbol={ArrowDownwardIcon} label={`Move ${aisle.name} down`} disabled={unplaced && index === rows.length - 1} onClick={() => move(aisle.id, 'down', orderAfterMovingDown(index))} />
         </div>
       </li>
     )
