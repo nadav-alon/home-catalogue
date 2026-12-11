@@ -120,12 +120,14 @@ describe('SettingsScreen', () => {
     expectResetOnlyAfterConfirm(screen.getByRole('button', { name: 'Reset Firebase configuration' }), onResetConfig)
   })
 
-  it('keeps Show QR code the only tonal button, and renders Sign out as a text button', () => {
+  it('keeps Show QR code the only tonal button, and makes the whole Sign out row its target', () => {
     render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
     const tonal = screen.getAllByRole('button').filter((button) => button.classList.contains('ui-button--tonal'))
     expect(tonal).toEqual([screen.getByRole('button', { name: 'Show QR code' })])
-    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveClass('ui-button--text')
+    const signOut = screen.getByRole('button', { name: /^Sign out/ })
+    expect(signOut).toHaveClass('ui-list-row__activate')
+    expect(signOut).toHaveTextContent('Signed in as owner@example.com')
   })
 
   it('stands the Shop for Recipe Ingredients field 16dp below the Members row', () => {
@@ -152,7 +154,7 @@ describe('SettingsScreen', () => {
   it('signs out', () => {
     render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Sign out/ }))
 
     expect(onSignOut).toHaveBeenCalledTimes(1)
   })

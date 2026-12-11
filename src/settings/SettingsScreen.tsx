@@ -2,7 +2,6 @@ import { AddDeviceQrCode } from '../setup/AddDeviceQrCode.tsx'
 import type { Firestore } from 'firebase/firestore'
 import type { AuthUser, FirebaseWebConfig } from 'data-platform/client'
 import { RecipeIngredientShopPicker } from './RecipeIngredientShopPicker.tsx'
-import { Button } from 'household-ui/ui/Button.tsx'
 import { Icon } from 'household-ui/ui/Icon.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { hashOf, route, type Route } from '../ui/route.ts'
@@ -53,11 +52,7 @@ export function SettingsScreen({ db, config, email, onResetConfig, onSignOut }: 
       <ListRow
         headline="Sign out"
         supporting={`Signed in as ${email}`}
-        trailing={
-          <Button variant="text" onClick={() => void onSignOut()}>
-            Sign out
-          </Button>
-        }
+        onActivate={() => void onSignOut()}
       />
     </ul>
   )
