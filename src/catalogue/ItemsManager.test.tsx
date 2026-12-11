@@ -700,6 +700,7 @@ describe('the Item dialog layout', () => {
     openAddDialog()
     const dialog = screen.getByRole('dialog', { name: 'Add Item' })
 
+    expect(dialog).not.toHaveClass('ui-dialog--full-screen')
     expect(within(dialog.querySelector('form') as HTMLElement).getByRole('button', { name: 'Add' })).toHaveClass('ui-button--text')
   })
 
