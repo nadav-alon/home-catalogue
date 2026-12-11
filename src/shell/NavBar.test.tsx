@@ -7,15 +7,22 @@ import { resetHash } from '../testing/hash.ts'
 afterEach(resetHash)
 
 describe('NavBar', () => {
-  it('offers Shopping list, Items and Settings as links inside a labelled navigation landmark', () => {
+  it('offers List, Items and Settings as links inside a labelled navigation landmark', () => {
     render(<NavBar />)
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const links = [...nav.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])
     expect(links).toEqual([
-      ['Shopping list', '#/list'],
+      ['List', '#/list'],
       ['Items', '#/items'],
       ['Settings', '#/settings'],
     ])
+  })
+
+  it('names the list link by its screen title while its visible label stays short', () => {
+    render(<NavBar />)
+    const link = screen.getByRole('link', { name: 'Shopping list' })
+    expect(link).toHaveAttribute('aria-label', 'Shopping list')
+    expect(link.textContent).toBe('List')
   })
 
   it('marks the destination for the current route with aria-current', () => {
