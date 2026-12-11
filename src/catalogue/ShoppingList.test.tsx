@@ -1459,6 +1459,7 @@ describe('ShoppingList Recipe rows', () => {
     const row = within(group).getByRole('listitem')
     expect(row.querySelector('.ui-list-row__headline')?.textContent).toBe('Sriracha')
     expect(row.querySelector('.shopping-list__recipe-chip')?.textContent).toBe('for Noodles')
+    expect(row.querySelector('.shopping-list__recipe-chip')).toHaveClass('ui-state-layer')
     expect(row.textContent).not.toMatch(/running low|out/i)
     expect(screen.queryByText('You have enough of everything')).toBeNull()
   })
@@ -1779,10 +1780,22 @@ describe('ShoppingList filter by Recipe', () => {
 describe('ShoppingList "for <Recipe>" chip style', () => {
   const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
 
-  it('uses the quiet secondary roles with an 8dp gap, never tertiary, ', () => {
+  it('is an M3 assist chip: 32dp tall, 8dp corners, outlined, no fill, on a 48dp target, 8dp apart', () => {
+    const chip = (property: string) => declaration('src/catalogue/ShoppingList.css', '.shopping-list__recipe-chip', property)
     expect(css).not.toMatch(/var\(--md-sys-color-(on-)?tertiary/)
-    expect(css).toMatch(/\.shopping-list__recipe-chip\s*{[^}]*background: var\(--md-sys-color-secondary-container\)[^}]*color: var\(--md-sys-color-on-secondary-container\)/)
-    expect(css).toMatch(/\.shopping-list__recipe-chips\s*{[^}]*gap: var\(--md-sys-spacing-2\)/)
+    expect(chip('height')).toBe('2rem')
+    expect(chip('border')).toBe('1px solid var(--md-sys-color-outline)')
+    expect(chip('border-radius')).toBe('var(--md-sys-shape-corner-small)')
+    expect(chip('color')).toBe('var(--md-sys-color-on-surface-variant)')
+    expect(chip('background')).toBe('none')
+    const target = (property: string) => declaration('src/catalogue/ShoppingList.css', '.shopping-list__recipe-chip::after', property)
+    expect(target('position')).toBe('absolute')
+    expect(target('top')).toBe('50%')
+    expect(target('inset-inline-start')).toBe('0')
+    expect(target('width')).toBe('100%')
+    expect(target('height')).toBe('max(100%, 3rem)')
+    expect(target('transform')).toBe('translateY(-50%)')
+    expect(declaration('src/catalogue/ShoppingList.css', '.shopping-list__recipe-chips', 'gap')).toBe('var(--md-sys-spacing-2)')
   })
 
   it('sets the text in label-large: size, line height, weight and tracking', () => {
