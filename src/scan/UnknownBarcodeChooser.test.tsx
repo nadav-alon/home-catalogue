@@ -142,3 +142,15 @@ describe('UnknownBarcodeChooser layout', () => {
     expect(bodyActions(chooser)).toContainElement(within(chooser).getByRole('button', { name: 'Back' }))
   })
 })
+
+describe('UnknownBarcodeChooser layout', () => {
+  it('sizes the first step to its content and fixes the height only for the picker', () => {
+    const chooser = renderChooser()
+    const body = () => chooser.querySelector('.unknown-barcode-dialog__body')
+    expect(body()).not.toHaveClass('unknown-barcode-dialog__body--picking')
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
+    expect(body()).toHaveClass('unknown-barcode-dialog__body--picking')
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Back' }))
+    expect(body()).not.toHaveClass('unknown-barcode-dialog__body--picking')
+  })
+})

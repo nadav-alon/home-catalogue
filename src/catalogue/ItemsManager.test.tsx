@@ -2117,10 +2117,11 @@ describe('a scanned barcode', () => {
     expect(within(chooser).getByRole('searchbox', { name: 'Find an Item' })).toHaveValue('')
   })
 
-  it('pins the dialog body to one height and a gap under the search field in its stylesheet', () => {
+  it('fixes the height of the picker step only and leaves a gap under the search field in its stylesheet', () => {
     const css = readFileSync('src/scan/UnknownBarcodeChooser.css', 'utf8')
 
-    expect(css).toMatch(/\.unknown-barcode-dialog__body\s*{[^}]*[^-]height:\s*\d/)
+    expect(css).toMatch(/\.unknown-barcode-dialog__body--picking\s*{[^}]*[^-]height:\s*\d/)
+    expect(css).not.toMatch(/\.unknown-barcode-dialog__body\s*{[^}]*[^-]height:/)
     expect(css).toMatch(/\.unknown-barcode-dialog__search\s*{[^}]*margin-block-end:\s*var\(--md-sys-spacing-4\)/)
     expect(css).toMatch(/\.unknown-barcode-dialog__list\s*{[^}]*overflow-y:\s*auto/)
   })

@@ -85,7 +85,7 @@ function UnknownBarcodeChoice({
   }, [picking, moving])
   const matches = items.filter((item) => matchesName(item, search))
   return (
-    <div class="unknown-barcode-dialog__body" ref={stepRef}>
+    <div class={`unknown-barcode-dialog__body${picking && moving === undefined ? ' unknown-barcode-dialog__body--picking' : ''}`} ref={stepRef}>
       {moving !== undefined ? (
         <>
         <p class="unknown-barcode-dialog__moving">
