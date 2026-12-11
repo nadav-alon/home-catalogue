@@ -217,6 +217,17 @@ describe('ShopsManager', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  it('confirms Add Shop and Edit Shop with text buttons', () => {
+    renderWithShops([pharmacy])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Shop' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add' })).toHaveClass('ui-button--text')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    openEditor('Pharmacy')
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' })).toHaveClass('ui-button--text')
+  })
+
   it('orders the Add Shop actions Cancel, Add', () => {
     renderWithShops([])
     fireEvent.click(screen.getByRole('button', { name: 'Add Shop' }))
