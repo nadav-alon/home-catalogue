@@ -3526,9 +3526,10 @@ describe('ItemsManager Recipe filter', () => {
     fireEvent.click(recipeChip('Recipe'))
     await act(() => untilHashChange(() => fireEvent.click(within(screen.getByRole('menu', { name: 'Recipes' })).getByRole('menuitem', { name }))))
   }
-  /** Taps the chip of the chosen Recipe, which clears the filter. */
+  /** Opens the menu from the chip of the chosen Recipe and taps its "None" entry, which clears the filter. */
   async function clearRecipe(name: string) {
-    await act(() => untilHashChange(() => fireEvent.click(recipeChip(name))))
+    fireEvent.click(recipeChip(name))
+    await act(() => untilHashChange(() => fireEvent.click(within(screen.getByRole('menu', { name: 'Recipes' })).getByRole('menuitemradio', { name: 'None' }))))
   }
 
   it('renders no Recipe chip while there are no Recipes', () => {
@@ -3646,7 +3647,7 @@ describe('ItemsManager Recipe filter', () => {
     expect(screen.queryByText('Bandages')).not.toBeInTheDocument()
   })
 
-  it('restores the list when the chosen Recipe chip is tapped again', async () => {
+  it('restores the list when None is chosen from the menu the chosen Recipe chip opens', async () => {
     renderWithRecipes([firstAid])
     await pressRecipe('First aid')
 
@@ -3654,6 +3655,22 @@ describe('ItemsManager Recipe filter', () => {
 
     expect(screen.getByText('Dish soap')).toBeInTheDocument()
     expect(screen.getByText('Tape')).toBeInTheDocument()
+  })
+
+  it('reopens the menu from the chosen chip with None on top, the chosen Recipe checked, and switches Recipe in one pick', async () => {
+    renderWithRecipes([firstAid, cleanUp])
+    await pressRecipe('First aid')
+
+    fireEvent.click(recipeChip('First aid'))
+    const items = within(screen.getByRole('menu', { name: 'Recipes' })).getAllByRole('menuitemradio')
+    expect(items.map((item) => item.textContent)).toEqual(['None', 'First aid', 'Clean up'])
+    expect(items[1]).toHaveAttribute('aria-checked', 'true')
+    expect(items[2]).toHaveAttribute('aria-checked', 'false')
+    await act(() => untilHashChange(() => fireEvent.click(items[2]!)))
+
+    expect(window.location.hash).toContain('recipe=clean-up')
+    expect(screen.getByRole('button', { name: 'Clean up', pressed: true })).toBeInTheDocument()
+    expect(screen.queryByText('Bandages')).not.toBeInTheDocument()
   })
 
   it('stops filtering once the chosen Recipe is deleted', async () => {
