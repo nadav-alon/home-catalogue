@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
+import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import './WriteRejectionBanner.css'
 import { dismissWriteRejection, watchWriteRejections, type WriteRejection } from './writeRejections.ts'
 
@@ -11,11 +12,12 @@ export function WriteRejectionBanner() {
   return (
     <>
       {rejections.map(({ id, message }) => (
-        <div key={id} role="alert" class="write-rejection-banner">
-          <p>{message}</p>
-          <button type="button" onClick={() => dismissWriteRejection(id)}>
-            Dismiss
-          </button>
+        <div key={id} class="write-rejection-banner">
+          <AlertBanner
+            tone="urgent"
+            message={message}
+            action={{ label: 'Dismiss', onAction: () => dismissWriteRejection(id) }}
+          />
         </div>
       ))}
     </>
