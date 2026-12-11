@@ -767,15 +767,6 @@ describe('the Item dialog layout', () => {
   })
 })
 
-describe('the Barcodes list in Edit Item', () => {
-  it('puts each remove icon in the trailing slot, after a value that takes the slack', () => {
-    const sheet = 'src/catalogue/ItemDialog.css'
-
-    expect(declaration(sheet, '.item-form__barcode', 'display')).toBe('flex')
-    expect(declaration(sheet, '.item-form__barcode-value', 'flex')).toBe('1')
-  })
-})
-
 describe('editing an Item', () => {
   const waterproofBandages: ItemRecord = { ...bandages, brandNote: 'the waterproof ones', shopId: grocery.id }
 
@@ -956,6 +947,23 @@ describe('editing an Item', () => {
 
     const list = within(screen.getByRole('region', { name: 'Barcodes' })).getByRole('list')
     expect(within(list).getAllByRole('listitem').map((row) => row.textContent)).toEqual(['12345678', '1234567890123'])
+  })
+
+  it('puts each remove button last in its row, after the value, in the classes the sheet styles', () => {
+    renderWith([bandagesWithBarcodes], [medicine], [pharmacy])
+
+    openRow('Bandages')
+
+    const rows = within(screen.getByRole('region', { name: 'Barcodes' })).getAllByRole('listitem')
+    expect(rows).toHaveLength(2)
+    for (const row of rows) {
+      expect(row).toHaveClass('item-form__barcode')
+      expect(row.firstElementChild).toHaveClass('item-form__barcode-value')
+      expect(row.lastElementChild).toBe(within(row).getByRole('button', { name: /^Remove barcode / }))
+    }
+    const sheet = 'src/catalogue/ItemDialog.css'
+    expect(declaration(sheet, '.item-form__barcode', 'justify-content')).toBe('space-between')
+    expect(declaration(sheet, '.item-form__barcode-value', 'min-width')).toBe('0')
   })
 
   it('removes a barcode on save, leaving the others', async () => {

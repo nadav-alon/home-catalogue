@@ -45,13 +45,16 @@
   padding: 0;
 }
 
-/* A list item's control sits at the trailing edge: the value takes the row's slack. */
+/* A list item's control sits at the trailing edge. */
 .item-form__barcode {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--md-sys-spacing-2);
 }
 
+/* A long barcode wraps rather than pushing the icon out of the dialog. */
 .item-form__barcode-value {
-  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
