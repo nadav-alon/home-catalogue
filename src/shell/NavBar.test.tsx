@@ -18,11 +18,18 @@ describe('NavBar', () => {
     ])
   })
 
+  it('names the list link by its screen title while its visible label stays short', () => {
+    render(<NavBar />)
+    const link = screen.getByRole('link', { name: 'Shopping list' })
+    expect(link).toHaveAttribute('aria-label', 'Shopping list')
+    expect(link.textContent).toBe('List')
+  })
+
   it('marks the destination for the current route with aria-current', () => {
     window.location.hash = '#/items'
     render(<NavBar />)
     expect(screen.getByRole('link', { name: 'Items' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'List' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'Shopping list' })).not.toHaveAttribute('aria-current')
   })
 
   it('keeps Settings active on its sub-routes', () => {
@@ -33,7 +40,7 @@ describe('NavBar', () => {
 
   it('navigates via the router when a destination is tapped, and follows the route', async () => {
     render(<NavBar />)
-    expect(screen.getByRole('link', { name: 'List' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Shopping list' })).toHaveAttribute('aria-current', 'page')
     fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
     expect(window.location.hash).toBe('#/settings')
     await waitFor(() => expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page'))
