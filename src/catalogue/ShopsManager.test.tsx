@@ -916,11 +916,10 @@ describe('ShopsManager aisle order', () => {
       expect(dialog.getByRole('button', { name: 'Move Dairy down' })).toHaveFocus()
     })
 
-    it('moves to the up button when the row lands at the bottom', () => {
+    it('stays on the down button when the row lands last among the placed ones', () => {
       const dialog = pressAndSave([dairy.id, produce.id, bakery.id], 'Move Produce down', [dairy.id, bakery.id, produce.id])
 
-      expect(dialog.getByRole('button', { name: 'Move Produce down' })).toBeDisabled()
-      expect(dialog.getByRole('button', { name: 'Move Produce up' })).toHaveFocus()
+      expect(dialog.getByRole('button', { name: 'Move Produce down' })).toHaveFocus()
     })
 
     /** Opens the order dialog, presses `button`, then delivers the Store with the order that press saved. */
@@ -939,7 +938,7 @@ describe('ShopsManager aisle order', () => {
       expect(dialog.getByRole('button', { name: 'Move Produce up' })).toHaveFocus()
     })
 
-    it("moves to the closing button when both of the row's buttons become disabled", () => {
+    it('moves to the down button when a lone Aisle is placed and its up button becomes disabled', () => {
       const dialog = openOrder({ ...osherAd, aisleOrder: [] }, [bakery])
       const pressed = dialog.getByRole('button', { name: 'Move Bakery up' })
       pressed.focus()
@@ -947,8 +946,7 @@ describe('ShopsManager aisle order', () => {
       act(() => pushStores([{ ...osherAd, aisleOrder: [bakery.id] }]))
 
       expect(dialog.getByRole('button', { name: 'Move Bakery up' })).toBeDisabled()
-      expect(dialog.getByRole('button', { name: 'Move Bakery down' })).toBeDisabled()
-      expect(dialog.getByRole('button', { name: 'Done' })).toHaveFocus()
+      expect(dialog.getByRole('button', { name: 'Move Bakery down' })).toHaveFocus()
     })
 
     it('stays on the moved row when placing the first unplaced Aisle among placed ones', () => {
@@ -994,11 +992,28 @@ describe('ShopsManager aisle order', () => {
     expect(setAisleOrder).toHaveBeenLastCalledWith(fakeDb, expect.anything(), [dairy.id, bakery.id])
   })
 
-  it('disables moving the first row up and the last row down', () => {
-    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
+  it('disables moving the first placed row up and the last unplaced row down', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id] }, [bakery, dairy])
 
     expect(dialog.getByRole('button', { name: 'Move Dairy up' })).toBeDisabled()
     expect(dialog.getByRole('button', { name: 'Move Bakery down' })).toBeDisabled()
+  })
+
+  it('takes the last placed Aisle back out when it is moved down', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Move Bakery down' }))
+
+    expect(setAisleOrder).toHaveBeenLastCalledWith(fakeDb, expect.anything(), [dairy.id])
+  })
+
+  it('takes the only placed Aisle back out when every Aisle is placed', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [bakery.id] }, [bakery])
+
+    expect(dialog.getByRole('button', { name: 'Move Bakery down' })).toBeEnabled()
+    fireEvent.click(dialog.getByRole('button', { name: 'Move Bakery down' }))
+
+    expect(setAisleOrder).toHaveBeenLastCalledWith(fakeDb, expect.anything(), [])
   })
 
   it('keeps the orders of two Stores of one Shop apart', () => {

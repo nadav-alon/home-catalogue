@@ -16,7 +16,7 @@ import ArrowDownwardIcon from '~icons/material-symbols/arrow-downward'
 import ArrowUpwardIcon from '~icons/material-symbols/arrow-upward'
 import DragIndicatorIcon from '~icons/material-symbols/drag-indicator'
 import { watchAisles, type AisleRecord } from './aisles.ts'
-import { aisleRows, arrangeAisles, createStore, moveAisle, placeAisle, renameStore, restoreStore, setAisleOrder, softDeleteStore, type ArrangedAisles, type StoreRecord } from './stores.ts'
+import { aisleRows, arrangeAisles, createStore, moveAisle, placeAisle, renameStore, restoreStore, setAisleOrder, softDeleteStore, unplaceAisle, type ArrangedAisles, type StoreRecord } from './stores.ts'
 import type { ShopRecord } from './shops.ts'
 import './StoresManager.css'
 
@@ -103,7 +103,7 @@ interface AisleOrderDialogProps {
 
 /**
  * Lists every live Aisle in the Store's order under an "In order" heading, the ones the order has
- * not reached last under a "Not yet placed" heading with a line on how to place them. A row moves by dragging or by its move up and move down buttons; every
+ * not reached last under a "Not yet placed" heading with a line on how to place them. A row moves by dragging or by its move up and move down buttons, and the last placed one is taken back out by moving it down; every
  * move saves the order at once, so the dialog has nothing to confirm.
  */
 function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
@@ -126,6 +126,11 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
   /** The order after moving the row at `from` up; the first unplaced row goes to the end of the placed ones, instead of before the last of them. */
   function orderAfterMovingUp(from: number) {
     return from === arranged.placed.length ? placeAisle(arranged, from) : moveAisle(arranged, from, from - 1)
+  }
+
+  /** The order after moving the row at `from` down; the last placed row returns to the unplaced ones, instead of swapping places with the first of them. */
+  function orderAfterMovingDown(from: number) {
+    return from === arranged.placed.length - 1 ? unplaceAisle(arranged, from) : moveAisle(arranged, from, from + 1)
   }
 
   const listRef = useRef<HTMLDivElement>(null)
@@ -193,7 +198,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
         <span class="aisle-order-row__name">{aisle.name}</span>
         <div class="aisle-order-row__moves">
           <IconButton symbol={ArrowUpwardIcon} label={`Move ${aisle.name} up`} disabled={index === 0 && !unplaced} onClick={() => move(aisle.id, 'up', orderAfterMovingUp(index))} />
-          <IconButton symbol={ArrowDownwardIcon} label={`Move ${aisle.name} down`} disabled={index === rows.length - 1} onClick={() => move(aisle.id, 'down', moveAisle(arranged, index, index + 1))} />
+          <IconButton symbol={ArrowDownwardIcon} label={`Move ${aisle.name} down`} disabled={unplaced && index === rows.length - 1} onClick={() => move(aisle.id, 'down', orderAfterMovingDown(index))} />
         </div>
       </li>
     )
