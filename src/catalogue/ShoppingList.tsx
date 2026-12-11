@@ -166,9 +166,10 @@ export function ShoppingList({ db }: ShoppingListProps) {
   const renderRecipeRow = (row: RecipeRow) => <ShoppingListRecipeRow key={`${row.recipe.id}:${row.position}`} row={row} onTick={() => handleTickRecipeRow(row)} />
 
   return (
-    <section>
-      <div class="shopping-list__sort">
+    <section class="shopping-list">
+      <div class="shopping-list__chips">
         <FilterChip label="Sort by aisle" selected={sortByAisle} onToggle={() => handleToggleSortByAisle(!sortByAisle)} />
+        <RecipeFilter recipes={recipesOnList(allGroups, recipes ?? [], recipesByItem, selectedRecipe?.id)} selectedId={selectedRecipe?.id} onChange={handleRecipeFilter} />
       </div>
       {sortByAisle && noStorePlacesAnAisle && (
         <p class="shopping-list__sort-hint">
@@ -176,7 +177,6 @@ export function ShoppingList({ db }: ShoppingListProps) {
         </p>
       )}
       <ScanEntry onScan={handleScan} />
-      <RecipeFilter recipes={recipesOnList(allGroups, recipes ?? [], recipesByItem, selectedRecipe?.id)} selectedId={selectedRecipe?.id} onChange={handleRecipeFilter} />
       <AlertBanner items={items ?? []} />
       {/* Export ignores the Recipe filter. */}
       <CalendarExport groups={allGroups} recipesByItem={recipesByItem} />

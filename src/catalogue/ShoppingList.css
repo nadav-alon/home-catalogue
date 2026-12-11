@@ -20,9 +20,22 @@
   cursor: pointer;
 }
 
-/* 8dp above the chip, clear of the screen header, and 8dp below it, clear of the scan entry that follows. */
-.shopping-list__sort {
+/* One chip set: the Sort chip and the Recipe filter chips share a row, 8dp apart, wrapping only when they no longer fit. 8dp above, clear of the screen header, and 8dp below, clear of the scan entry that follows. */
+.shopping-list__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-sys-spacing-2);
   margin-block: var(--md-sys-spacing-2);
+}
+
+/* The Recipe filter's own flex box dissolves, so its chips are direct items of the row and wrap with the Sort chip rather than as a block of their own. */
+.shopping-list__chips .recipe-filter {
+  display: contents;
+}
+
+/* The alert banner sits 8dp under the chip row and 16dp clear of the first section heading, so it never reads as one block with either. */
+.shopping-list > .ui-alert-banner {
+  margin-block: var(--md-sys-spacing-2) var(--md-sys-spacing-4);
 }
 
 /* The hint under the chip keeps the chip row's 8dp rhythm instead of the browser's paragraph margins. */

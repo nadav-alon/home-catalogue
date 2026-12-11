@@ -1657,6 +1657,15 @@ describe('ShoppingList filter by Recipe', () => {
       expect(chips()).toEqual(['Party', 'Wash'])
     })
 
+    it('shares the Sort by aisle chip\'s row', () => {
+      window.location.hash = '#/list'
+      recipes = fakeRecipes([party, wash])
+      renderWith([candles, soap], [cleaning], [grocery, pharmacy])
+
+      const row = screen.getByRole('button', { name: 'Sort by aisle' }).parentElement
+      expect(row).toContainElement(screen.getByRole('group', { name: 'Filter by Recipe' }))
+    })
+
     it('drops a chip once the last Item for its Recipe is ticked', () => {
       window.location.hash = '#/list'
       recipes = fakeRecipes([party, washOnlySoap])
@@ -1723,10 +1732,20 @@ describe('ShoppingList "for <Recipe>" chip style', () => {
 })
 
 describe('ShoppingList Sort by aisle chip', () => {
-  const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
 
   it('keeps 8dp above the chip and 8dp below it, before the scan entry', () => {
-    expect(css).toMatch(/\.shopping-list__sort\s*{[^}]*margin-block: var\(--md-sys-spacing-2\)/)
+    expect(declaration('src/catalogue/ShoppingList.css', '.shopping-list__chips', 'margin-block')).toBe('var(--md-sys-spacing-2)')
+  })
+
+  it('holds the Sort chip and the Recipe filter chips in one wrapping row, 8dp apart', () => {
+    const row = (property: string) => declaration('src/catalogue/ShoppingList.css', '.shopping-list__chips', property)
+    expect(row('display')).toBe('flex')
+    expect(row('flex-wrap')).toBe('wrap')
+    expect(row('gap')).toBe('var(--md-sys-spacing-2)')
+  })
+
+  it('lets the Recipe filter chips be direct items of that row', () => {
+    expect(declaration('src/catalogue/ShoppingList.css', '.shopping-list__chips .recipe-filter', 'display')).toBe('contents')
   })
 
   it('is a pressed-state button, not a native checkbox', () => {
@@ -1850,5 +1869,11 @@ describe('ShoppingList reading the live catalogue', () => {
     rerender(<Routes route="list" />)
     expect(opened()).toEqual(openedByLiveCatalogue)
     expect(screen.queryByText('Bandages')).toBeInTheDocument()
+  })
+})
+
+describe('ShoppingList alert banner spacing', () => {
+  it('keeps 8dp above the banner and 16dp below it, before the first section heading', () => {
+    expect(declaration('src/catalogue/ShoppingList.css', '.shopping-list > .ui-alert-banner', 'margin-block')).toBe('var(--md-sys-spacing-2) var(--md-sys-spacing-4)')
   })
 })
