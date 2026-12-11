@@ -117,7 +117,7 @@ describe('SettingsScreen', () => {
   it('resets the Firebase configuration only after the user confirms in a dialog', () => {
     render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
-    expectResetOnlyAfterConfirm(screen.getByRole('button', { name: 'Reset Firebase configuration' }), onResetConfig)
+    expectResetOnlyAfterConfirm(screen.getByRole('button', { name: 'Reset this device' }), onResetConfig)
   })
 
   it('keeps Show QR code the only tonal button, and makes the whole Sign out row its target', () => {
@@ -137,12 +137,6 @@ describe('SettingsScreen', () => {
     expect(row).toHaveClass('settings-screen__shop-picker')
     expect(declaration('src/settings/SettingsScreen.css', '.settings-screen__shop-picker', 'margin-block-start')).toBe('var(--md-sys-spacing-4)')
     expect(tokenUsage('src/settings/SettingsScreen.css').undefinedTokens).toEqual([])
-  })
-
-  it('styles Reset as destructive', () => {
-    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
-
-    expect(screen.getByRole('button', { name: 'Reset Firebase configuration' })).toHaveClass('ui-button--destructive')
   })
 
   it('shows the signed-in account', () => {

@@ -6,7 +6,7 @@ import { Icon } from 'household-ui/ui/Icon.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { hashOf, route, type Route } from '../ui/route.ts'
 import { navigate } from '../ui/useRoute.ts'
-import { ResetConfigButton } from '../setup/ResetConfigButton.tsx'
+import { ResetDeviceRow } from '../setup/ResetConfigButton.tsx'
 import { titleOf } from '../shell/titles.ts'
 import ChevronRightIcon from '~icons/material-symbols/chevron-right'
 import './SettingsScreen.css'
@@ -45,10 +45,7 @@ export function SettingsScreen({ db, config, email, onResetConfig, onSignOut }: 
       <li>
         <AddDeviceQrCode config={config} />
       </li>
-      <ListRow
-        headline="Reset Firebase configuration"
-        trailing={<ResetConfigButton onResetConfig={onResetConfig} />}
-      />
+      <ResetDeviceRow onResetConfig={onResetConfig} />
       <ListRow
         headline="Sign out"
         supporting={`Signed in as ${email}`}
