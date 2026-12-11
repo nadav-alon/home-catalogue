@@ -409,13 +409,20 @@ describe('Root', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('update your platform deploy')
   })
 
-  it('places the platform banner inside the content column, not above the app shell', async () => {
-    checkPlatform.mockReturnValue('outdated')
+  it.each(['outdated', 'missing', 'appOutdated'] as const)('places the %s platform banner in the content column, above the offline strip and below the app bar', async (check) => {
+    checkPlatform.mockReturnValue(check)
     saveFirebaseWebConfig(validConfig)
 
     render(<Root />)
 
-    expect((await screen.findByRole('alert')).closest('main')).not.toBeNull()
+    const banner = await screen.findByRole('alert')
+    const main = screen.getByRole('main')
+    const strip = main.querySelector('.offline-strip')
+    expect(banner.parentElement).toBe(main)
+    expect(strip).not.toBeNull()
+    expect(banner.compareDocumentPosition(strip as Element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(banner.closest('header')).toBeNull()
+    expect(banner.closest('nav')).toBeNull()
   })
 
   it('shows a blocking banner once checkPlatform resolves missing', async () => {

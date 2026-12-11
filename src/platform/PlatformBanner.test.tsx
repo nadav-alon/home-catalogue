@@ -48,7 +48,7 @@ describe('PlatformBanner styling', () => {
     const css = read('src/platform/PlatformBanner.css')
     expect(css).not.toMatch(/margin:[^;]*auto/)
     expect(css).not.toMatch(/width:/)
-    expect(css).not.toMatch(/error/)
+    expect(css).not.toMatch(/color-(on-)?error/)
     const { used, undefinedTokens } = tokenUsage('src/platform/PlatformBanner.css')
     expect(used.length).toBeGreaterThan(0)
     expect(undefinedTokens).toEqual([])

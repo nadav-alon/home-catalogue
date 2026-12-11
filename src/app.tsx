@@ -28,11 +28,11 @@ export interface AppProps {
   email: AuthUser['email']
   onResetConfig: () => void | Promise<void>
   onSignOut: () => void | Promise<void>
-  /** Notices shown at the top of the content column, above the offline strip. */
-  notices?: ComponentChildren
+  /** The platform guard, shown at the top of the content column, above the offline strip. It is passed in because it lives in `root.tsx`, which imports `App`. */
+  platformGuard: ComponentChildren
 }
 
-export function App({ notices, db, config, email, onResetConfig, onSignOut }: AppProps) {
+export function App({ platformGuard, db, config, email, onResetConfig, onSignOut }: AppProps) {
   const current = useRoute()
   const itemIds = useItemIds()
   const filter = useItemsFilter()
@@ -45,7 +45,7 @@ export function App({ notices, db, config, email, onResetConfig, onSignOut }: Ap
         <TopAppBar title={titleOf(current)}>
           <main>
             <UpdateNotice />
-            {notices}
+            {platformGuard}
             <OfflineStrip />
             <WriteRejectionBanner />
             <Screen route={current} itemIds={itemIds} filter={filter} handoff={handoff} db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />
@@ -68,7 +68,7 @@ function Screen({
   email,
   onResetConfig,
   onSignOut,
-}: { route: Route; itemIds: readonly core.ItemId[]; filter: ItemsFilter; handoff: AddItemHandoff | undefined } & AppProps) {
+}: { route: Route; itemIds: readonly core.ItemId[]; filter: ItemsFilter; handoff: AddItemHandoff | undefined } & Omit<AppProps, 'platformGuard'>) {
   switch (current) {
     case '/list':
       return <ShoppingList db={db} />
