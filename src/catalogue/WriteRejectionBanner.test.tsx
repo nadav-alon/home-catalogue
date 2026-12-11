@@ -1,12 +1,8 @@
-import { fileURLToPath } from 'node:url'
 import { act, fireEvent, render, screen } from '@testing-library/preact'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WriteRejectionBanner } from './WriteRejectionBanner.tsx'
-import { declaration, defined, read, tokenUsage } from '../testing/css.ts'
+import { declaration, defined } from '../testing/css.ts'
 import { reportWriteRejection, resetWriteRejections } from './writeRejections.ts'
-
-const css = read('src/catalogue/WriteRejectionBanner.css')
-const kitAlertBannerCss = read(fileURLToPath(import.meta.resolve('household-ui/ui/AlertBanner.css')))
 
 afterEach(() => {
   resetWriteRejections()
@@ -50,23 +46,6 @@ describe('WriteRejectionBanner', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Could not save new Category')
   })
 
-  it('is styled only from defined tokens, which cover light and dark, and no hard-coded colour', () => {
-    const { used, undefinedTokens } = tokenUsage('src/catalogue/WriteRejectionBanner.css')
-    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgb|hsl/i)
-    expect(used).toEqual(
-      expect.arrayContaining(['--md-sys-color-error-container', '--md-sys-color-on-error-container']),
-    )
-    expect(undefinedTokens).toEqual([])
-  })
-
-  it("gives the notice's text and Dismiss button the kit AlertBanner's inset", () => {
-    const inset = (sheet: string, selector: string) =>
-      sheet.match(new RegExp(`\\.${selector}\\s*{[^}]*?padding:\\s*([^;]+);`))?.[1]
-
-    expect(inset(css, 'write-rejection-banner')).toBeDefined()
-    expect(inset(css, 'write-rejection-banner')).toBe(inset(kitAlertBannerCss, 'ui-alert-banner'))
-  })
-
   it('spaces each notice from whatever stacks beneath it, using a spacing token', () => {
     const gap = declaration('src/catalogue/WriteRejectionBanner.css', '.write-rejection-banner', 'margin-block-end')
     const token = gap?.match(/^var\((--md-sys-spacing-\d+)\)$/)?.[1]
@@ -75,13 +54,14 @@ describe('WriteRejectionBanner', () => {
     expect(defined.has(token!)).toBe(true)
   })
 
-  it('styles the notice from the stylesheet, with no inline style', () => {
+  it("renders through the kit's error-toned AlertBanner with a text-button Dismiss", () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     render(<WriteRejectionBanner />)
     act(() => reportWriteRejection('new Shop', new Error('x')))
 
     const alert = screen.getByRole('alert')
-    expect(alert).toHaveClass('write-rejection-banner')
+    expect(alert).toHaveClass('ui-alert-banner', 'ui-alert-banner--urgent')
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toHaveClass('ui-button--text')
     expect(alert).not.toHaveAttribute('style')
   })
 })
