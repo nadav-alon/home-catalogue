@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { describe, expect, it, vi } from 'vitest'
-import { read, tokenUsage } from '../testing/css.ts'
+import { declaration, read, tokenUsage } from '../testing/css.ts'
 import { PlatformBanner } from './PlatformBanner.tsx'
 
 describe('PlatformBanner', () => {
@@ -80,5 +80,19 @@ describe('PlatformBanner styling', () => {
     const { used, undefinedTokens } = tokenUsage('src/platform/PlatformBanner.css')
     expect(used.length).toBeGreaterThan(0)
     expect(undefinedTokens).toEqual([])
+  })
+
+  it('sets its text in body-medium', () => {
+    const typography = [
+      ['font-size', 'size'],
+      ['line-height', 'line-height'],
+      ['font-weight', 'weight'],
+      ['letter-spacing', 'tracking'],
+    ]
+    for (const [property, token] of typography) {
+      expect(declaration('src/platform/PlatformBanner.css', '.platform-banner p', property)).toBe(
+        `var(--md-sys-typescale-body-medium-${token})`,
+      )
+    }
   })
 })
