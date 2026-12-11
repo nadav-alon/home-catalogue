@@ -145,6 +145,10 @@ function openEditor(shopName: string) {
   fireEvent.click(screen.getByRole('button', { name: shopName }))
 }
 
+function openStoreEditor(storeName: string) {
+  fireEvent.click(screen.getByRole('button', { name: `${storeName} Store` }))
+}
+
 describe('ShopsManager', () => {
   it('leaves the title to the top app bar, with no heading of its own', () => {
     renderWithShops([])
@@ -726,14 +730,14 @@ describe('ShopsManager Stores', () => {
 
     expect(screen.queryByRole('button', { name: 'Edit Osher Ad' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Order aisles of Osher Ad' })).toBeInTheDocument()
-    fireEvent.click(screen.getByText('Osher Ad'))
+    openStoreEditor('Osher Ad')
 
     expect(screen.getByRole('dialog', { name: 'Edit Store' })).toBeInTheDocument()
   })
 
   it('renames a Store', async () => {
     renderWithShops([grocery], { stores: [osherAd] })
-    fireEvent.click(screen.getByRole('button', { name: 'Osher Ad Store' }))
+    openStoreEditor('Osher Ad')
 
     fireEvent.input(screen.getByLabelText('Store name'), { target: { value: 'Osher Ad Dizengoff' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -744,7 +748,7 @@ describe('ShopsManager Stores', () => {
 
   it('soft-deletes a Store and restores it from the Undo', async () => {
     renderWithShops([grocery], { stores: [osherAd], withSnackbar: true })
-    fireEvent.click(screen.getByRole('button', { name: 'Osher Ad Store' }))
+    openStoreEditor('Osher Ad')
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(softDeleteStore).toHaveBeenCalledWith(fakeDb, osherAd)
@@ -1045,7 +1049,7 @@ describe('ShopsManager aisle order', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('New Store name'))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Osher Ad Store' }))
+    openStoreEditor('Osher Ad')
     expect(document.activeElement).toBe(screen.getByLabelText('Store name'))
   })
 })
