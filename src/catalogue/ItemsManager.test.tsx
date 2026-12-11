@@ -2907,6 +2907,27 @@ describe('ItemsManager Category and Shop filter', () => {
   })
 })
 
+describe('the Aisle and Tags suggestion list stylesheet', () => {
+  const sheet = 'src/catalogue/SuggestField.css'
+  const option = '.suggest-field__option'
+
+  it("draws the list on the kit Menu's surface: extra-small corners, level 2 elevation, block padding, text colour", () => {
+    expect(declaration(sheet, '.suggest-field__list', 'border-radius')).toBe('var(--md-sys-shape-corner-extra-small)')
+    expect(declaration(sheet, '.suggest-field__list', 'box-shadow')).toBe('var(--md-sys-elevation-level2)')
+    expect(declaration(sheet, '.suggest-field__list', 'padding-block')).toBe('var(--md-sys-spacing-2)')
+    expect(declaration(sheet, '.suggest-field__list', 'color')).toBe('var(--md-sys-color-on-surface)')
+    expect(tokenUsage(sheet).undefinedTokens).toEqual([])
+  })
+
+  it("sizes the options like the kit Menu's items: 3rem high, spacing-3 inline padding, label-large type", () => {
+    expect(declaration(sheet, option, 'height')).toBe('3rem')
+    expect(declaration(sheet, option, 'padding-inline')).toBe('var(--md-sys-spacing-3)')
+    for (const [prop, part] of [['font-size', 'size'], ['line-height', 'line-height'], ['font-weight', 'weight'], ['letter-spacing', 'tracking']]) {
+      expect(declaration(sheet, option, prop)).toBe(`var(--md-sys-typescale-label-large-${part})`)
+    }
+  })
+})
+
 describe('Tags in the Item dialog', () => {
   const cooking: TagRecord = { id: catalogue.tagId('cooking'), name: 'cooking' }
 

@@ -18,11 +18,12 @@
 
 .suggest-field__list {
   margin: 0;
-  padding: 0;
+  padding-block: var(--md-sys-spacing-2);
   list-style: none;
+  color: var(--md-sys-color-on-surface);
   background: var(--md-sys-color-surface-container);
-  border-radius: var(--md-sys-shape-corner-medium, 0.75rem);
-  box-shadow: var(--md-sys-elevation-2, 0 1px 3px rgb(0 0 0 / 0.3));
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  box-shadow: var(--md-sys-elevation-level2);
 }
 
 .suggest-field__option--active {
@@ -30,6 +31,14 @@
 }
 
 .suggest-field__option {
-  padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4);
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 3rem;
+  padding-inline: var(--md-sys-spacing-3);
   cursor: pointer;
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
 }
