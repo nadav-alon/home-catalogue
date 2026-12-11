@@ -104,7 +104,7 @@ A record that has been soft-deleted. An Item comes back through Undo, or by scan
 barcodes; a Category or Shop comes back only through Undo. A deleted Store is hidden, and so are the Stores of a deleted Shop, which stay. A deleted Tag or Aisle is hidden from every list, and its id stays on the Items that carried it.
 
 **Undo**:
-The snackbar action that restores a record just deleted, or reverts a Shopping list tick to the
+The snackbar action that restores a record just deleted, or reverts a Shopping list tick, or a State change on an Items row, to the
 Item's previous State (`running low` or `out`; a scan of an Item already `enough` changes nothing, so offers none). After an attach through the chooser it reverts the State only, not the attach. For a delete it is one way to restore, since
 scanning a deleted Item's barcode restores it too. Refused, and the failure reported, when the record's
 Category or Shop is a Deleted record.
