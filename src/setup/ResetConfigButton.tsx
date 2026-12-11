@@ -12,14 +12,12 @@ export interface ResetTrigger {
 export interface ResetConfigButtonProps {
   /** Forgets the stored Firebase configuration; called once the user has confirmed. */
   onResetConfig: () => void | Promise<void>
-  /** The trigger's visible text and accessible name; defaults to a plain "Reset". */
-  trigger?: ResetTrigger
+  /** The trigger's visible text and accessible name. */
+  trigger: ResetTrigger
 }
 
-const defaultTrigger: ResetTrigger = { label: 'Reset', accessibleName: 'Reset Firebase configuration' }
-
 /** Asks to confirm in a dialog, then resets the Firebase configuration on this device. */
-export function ResetConfigButton({ onResetConfig, trigger = defaultTrigger }: ResetConfigButtonProps) {
+export function ResetConfigButton({ onResetConfig, trigger }: ResetConfigButtonProps) {
   const [confirming, setConfirming] = useState(false)
   return (
     <>
