@@ -767,6 +767,15 @@ describe('the Item dialog layout', () => {
   })
 })
 
+describe('the Barcodes list in Edit Item', () => {
+  it('puts each remove icon in the trailing slot, after a value that takes the slack', () => {
+    const sheet = 'src/catalogue/ItemDialog.css'
+
+    expect(declaration(sheet, '.item-form__barcode', 'display')).toBe('flex')
+    expect(declaration(sheet, '.item-form__barcode-value', 'flex')).toBe('1')
+  })
+})
+
 describe('editing an Item', () => {
   const waterproofBandages: ItemRecord = { ...bandages, brandNote: 'the waterproof ones', shopId: grocery.id }
 

@@ -38,3 +38,20 @@
   overflow-y: auto;
   padding-block-start: var(--md-sys-spacing-2);
 }
+
+.item-form__barcodes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* A list item's control sits at the trailing edge: the value takes the row's slack. */
+.item-form__barcode {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-2);
+}
+
+.item-form__barcode-value {
+  flex: 1;
+}
