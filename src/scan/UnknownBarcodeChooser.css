@@ -40,13 +40,15 @@
 .unknown-barcode-dialog__list {
   flex: 1;
   min-height: 0;
-  margin: 0;
+  /* The rows' state layers bleed 16dp past their text; the list reaches out by that much and pads back, so the row text lines up with the dialog's text and the search bar's edge without the scroll container clipping the layers. */
+  margin: 0 calc(-1 * var(--md-sys-spacing-4));
   padding: 0 var(--md-sys-spacing-4);
   overflow-y: auto;
 }
 
-/* A long list of holders scrolls inside the fixed-height body instead of spilling over the actions row. */
+/* The Move step hugs its content, so a long list of holders is bounded here and scrolls instead of pushing the actions row out of the dialog. */
 .unknown-barcode-dialog__moving {
   min-height: 0;
+  max-height: 50vh;
   overflow-y: auto;
 }

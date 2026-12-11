@@ -129,9 +129,10 @@ describe('UnknownBarcodeChooser step one', () => {
 })
 
 describe('UnknownBarcodeChooser layout', () => {
+  const body = (chooser: HTMLElement) => chooser.querySelector('.unknown-barcode-dialog__body')
   const bodyActions = (chooser: HTMLElement) => chooser.querySelector('.unknown-barcode-dialog__body > .ui-dialog-actions')
 
-  it("renders every step's actions row as a direct child of the fixed-height body, Back and Move included", () => {
+  it("renders every step's actions row as a direct child of the step's body, Back and Move included", () => {
     const chooser = renderChooser([{ id: core.itemId('other'), name: 'Other' }])
     expect(bodyActions(chooser)).toContainElement(within(chooser).getByRole('button', { name: 'Cancel' }))
     fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
@@ -141,16 +142,13 @@ describe('UnknownBarcodeChooser layout', () => {
     fireEvent.click(within(chooser).getByRole('button', { name: 'Cancel' }))
     expect(bodyActions(chooser)).toContainElement(within(chooser).getByRole('button', { name: 'Back' }))
   })
-})
 
-describe('UnknownBarcodeChooser layout', () => {
   it('sizes the first step to its content and fixes the height only for the picker', () => {
     const chooser = renderChooser()
-    const body = () => chooser.querySelector('.unknown-barcode-dialog__body')
-    expect(body()).not.toHaveClass('unknown-barcode-dialog__body--picking')
+    expect(body(chooser)).not.toHaveClass('unknown-barcode-dialog__body--picking')
     fireEvent.click(within(chooser).getByRole('button', { name: 'Add to existing Item' }))
-    expect(body()).toHaveClass('unknown-barcode-dialog__body--picking')
+    expect(body(chooser)).toHaveClass('unknown-barcode-dialog__body--picking')
     fireEvent.click(within(chooser).getByRole('button', { name: 'Back' }))
-    expect(body()).not.toHaveClass('unknown-barcode-dialog__body--picking')
+    expect(body(chooser)).not.toHaveClass('unknown-barcode-dialog__body--picking')
   })
 })
