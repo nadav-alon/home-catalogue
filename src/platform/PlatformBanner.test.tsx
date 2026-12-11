@@ -69,15 +69,17 @@ describe('PlatformBanner', () => {
 })
 
 describe('PlatformBanner styling', () => {
+  const sheet = 'src/platform/PlatformBanner.css'
+
   it('is a compact strip in the content column, not in error colouring, styled only from defined tokens', () => {
     render(<PlatformBanner check="outdated" />)
 
     expect(screen.getByRole('alert')).toHaveClass('platform-banner')
-    const css = read('src/platform/PlatformBanner.css')
+    const css = read(sheet)
     expect(css).not.toMatch(/margin:[^;]*auto/)
     expect(css).not.toMatch(/width:/)
     expect(css).not.toMatch(/color-(on-)?error/)
-    const { used, undefinedTokens } = tokenUsage('src/platform/PlatformBanner.css')
+    const { used, undefinedTokens } = tokenUsage(sheet)
     expect(used.length).toBeGreaterThan(0)
     expect(undefinedTokens).toEqual([])
   })
@@ -90,7 +92,7 @@ describe('PlatformBanner styling', () => {
       ['letter-spacing', 'tracking'],
     ]
     for (const [property, token] of typography) {
-      expect(declaration('src/platform/PlatformBanner.css', '.platform-banner p', property)).toBe(
+      expect(declaration(sheet, '.platform-banner p', property)).toBe(
         `var(--md-sys-typescale-body-medium-${token})`,
       )
     }
