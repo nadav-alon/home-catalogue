@@ -134,7 +134,7 @@ function CameraReader({
         <video ref={videoRef} class="scan-video" muted playsInline />
         {!playing && <p class="scan-loading">Starting the camera…</p>}
       </div>
-      <p class="scan-hint">Point the camera at a barcode</p>
+      <p class="scan-hint">{typing ? 'Type the number under the barcode' : 'Point the camera at a barcode'}</p>
       {typing ? (
         <TypedBarcodeForm onBarcode={(barcode) => finishRef.current(barcode)} />
       ) : (

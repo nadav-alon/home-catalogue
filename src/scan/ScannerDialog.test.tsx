@@ -162,6 +162,12 @@ describe('ScannerDialog typed barcode', () => {
     return screen.getByLabelText('Barcode') as HTMLInputElement
   }
 
+  it('swaps the camera hint for one about typing once the field is shown', async () => {
+    await openTyping(() => {})
+    expect(screen.queryByText('Point the camera at a barcode')).toBeNull()
+    expect(screen.getByText('Type the number under the barcode')).toBeTruthy()
+  })
+
   it('scans a typed Barcode once and releases the camera, as a detection does', async () => {
     const onScan = vi.fn()
     const field = await openTyping(onScan)
