@@ -76,7 +76,9 @@ export interface AislesManagerProps {
 
 /** The Aisles sub-page of Settings: every live Aisle, used by an Item or not. */
 export function AislesManager({ db }: AislesManagerProps) {
-  const [aisles, setAisles] = useState<AisleRecord[]>([])
+  // null until the first snapshot arrives, so the empty message does not flash before Aisles load.
+  const [loadedAisles, setLoadedAisles] = useState<AisleRecord[] | null>(null)
+  const aisles = loadedAisles ?? []
   // Undo outlives the render that deleted the Aisle, so it reads the Aisles as they are when it is pressed.
   const aislesRef = useRef(aisles)
   aislesRef.current = aisles
@@ -85,7 +87,7 @@ export function AislesManager({ db }: AislesManagerProps) {
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => watchAisles(db, setAisles), [db])
+  useEffect(() => watchAisles(db, setLoadedAisles), [db])
 
   function openEdit(aisle: AisleRecord) {
     setName(aisle.name)
@@ -126,6 +128,7 @@ export function AislesManager({ db }: AislesManagerProps) {
       <TopAppBarNavigation>
         <IconButton symbol={ArrowBackIcon} label="Back to Settings" onClick={() => navigate(SETTINGS)} />
       </TopAppBarNavigation>
+      {loadedAisles?.length === 0 && <p>No Aisles yet. Add one here, or from an Item’s Aisle field.</p>}
       <ul>
         {aisles.map((aisle) => (
           <ListRow
