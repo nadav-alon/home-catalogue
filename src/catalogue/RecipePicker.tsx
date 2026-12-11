@@ -5,6 +5,7 @@ import "household-ui/ui/stateLayer.css";
 import ArrowDropDownIcon from "~icons/material-symbols/arrow-drop-down";
 import CheckIcon from "~icons/material-symbols/check";
 import type { RecipeRecord } from "./recipes.ts";
+import "./RecipePicker.css";
 
 export interface RecipePickerProps {
   recipes: readonly RecipeRecord[];

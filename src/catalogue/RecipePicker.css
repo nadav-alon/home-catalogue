@@ -1,0 +1,4 @@
+/* Recipe titles are free text, so the menu is given room beyond the library's default width. */
+.recipe-picker .ui-menu {
+  min-inline-size: 12rem;
+}
