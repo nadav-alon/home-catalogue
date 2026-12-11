@@ -37,16 +37,17 @@
   object-fit: cover;
 }
 
-/* A basic dialog has no height for the preview to fill, so the video takes a 4:3 camera frame. */
+/* A basic dialog has no height for the preview to fill, so the video takes a 4:3 camera frame, capped so the title, hint and Cancel row stay on a short landscape viewport. */
 @media (min-width: 600px) {
   .scan-dialog .scan-preview .scan-video {
     aspect-ratio: 4 / 3;
+    max-height: calc(100dvh - 14rem);
   }
 }
 
 /* The text button is as wide as its label, 8dp under the hint, not stretched across the column. */
 .scan-dialog > .ui-button {
-  align-self: flex-start;
+  align-self: center;
   margin-top: var(--md-sys-spacing-2);
 }
 
