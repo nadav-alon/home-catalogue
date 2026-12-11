@@ -1244,6 +1244,19 @@ describe("changing an Item's State", () => {
     expect(setItemState).toHaveBeenCalledWith(fakeDb, bandages, 'running low')
   })
 
+  it('acknowledges a State change with an Undo snackbar that restores the previous State', () => {
+    renderWith([bandages], [medicine], [pharmacy])
+    render(<SnackbarHost />)
+
+    const group = screen.getByRole('group', { name: 'State for Bandages' })
+    fireEvent.click(within(group).getByRole('button', { name: 'running low' }))
+
+    expect(screen.getByRole('status')).toHaveTextContent('Marked Bandages running low')
+    setItemState.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(setItemState).toHaveBeenCalledWith(fakeDb, bandages, bandages.state)
+  })
+
   it("marks the Item's current State as pressed", () => {
     renderWith([bandages], [medicine], [pharmacy])
 
