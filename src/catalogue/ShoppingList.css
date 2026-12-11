@@ -1,10 +1,10 @@
-/* An M3 assist chip: outlined, 32dp tall, with its target extended to 48dp. */
 .shopping-list__recipe-chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--md-sys-spacing-2);
 }
 
+/* An M3 assist chip: outlined, 32dp tall, with its target extended to 48dp. */
 .shopping-list__recipe-chip {
   position: relative;
   display: inline-flex;
@@ -24,6 +24,7 @@
   cursor: pointer;
 }
 
+/* An invisible overlay centred on the chip: the touch target is 48dp while the chip stays 32dp, as household-ui's FilterChip does. */
 .shopping-list__recipe-chip::after {
   content: '';
   position: absolute;
