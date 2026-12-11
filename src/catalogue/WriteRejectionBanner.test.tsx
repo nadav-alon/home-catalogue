@@ -4,7 +4,6 @@ import { WriteRejectionBanner } from './WriteRejectionBanner.tsx'
 import { declaration, defined } from '../testing/css.ts'
 import { reportWriteRejection, resetWriteRejections } from './writeRejections.ts'
 
-
 afterEach(() => {
   resetWriteRejections()
   vi.restoreAllMocks()
