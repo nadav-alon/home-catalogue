@@ -641,6 +641,18 @@ describe('adding an Item', () => {
     expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('An Item needs a name.')
   })
 
+  it('clears the Category error when "+ New Category" is picked, without saving again', () => {
+    renderWith([], [medicine], [pharmacy])
+    openDialog()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(dialogField('Category')).toHaveAccessibleDescription('Choose a Category.')
+    choose(dialogField('Category'), '+new')
+
+    expect(dialogField('Category')).toBeValid()
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('An Item needs a name.')
+  })
+
   it('clears the Necessity error once a Necessity is chosen, without saving again', () => {
     renderWith([], [medicine], [pharmacy])
     openDialog()
