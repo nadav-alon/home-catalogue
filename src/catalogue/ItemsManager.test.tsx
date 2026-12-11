@@ -3535,9 +3535,49 @@ describe('the ItemsManager filter row', () => {
       expect(row()).not.toHaveAttribute('data-fade-end')
     })
 
-    it('masks the faded edges in the stylesheet', () => {
+    it('re-measures when the row or its chips resize, and stops observing on unmount', () => {
+      const callbacks: Array<() => void> = []
+      const disconnect = vi.fn()
+      vi.stubGlobal('ResizeObserver', class {
+        constructor(callback: () => void) {
+          callbacks.push(callback)
+        }
+        observe() {}
+        disconnect = disconnect
+      })
+      measured(300, 300)
+      const { unmount } = renderAllKinds()
+      expect(row()).not.toHaveAttribute('data-fade-end')
+
+      measured(600, 300)
+      callbacks.forEach((callback) => callback())
+      expect(row()).toHaveAttribute('data-fade-end')
+
+      unmount()
+      expect(disconnect).toHaveBeenCalled()
+      vi.unstubAllGlobals()
+    })
+
+    it('re-measures on a window resize and not after unmount', () => {
+      measured(300, 300)
+      const { unmount } = renderAllKinds()
+      const chips = row()
+
+      measured(600, 300)
+      fireEvent(window, new Event('resize'))
+      expect(chips).toHaveAttribute('data-fade-end')
+
+      unmount()
+      chips.removeAttribute('data-fade-end')
+      fireEvent(window, new Event('resize'))
+      expect(chips).not.toHaveAttribute('data-fade-end')
+    })
+
+    it('masks the faded edges in the stylesheet, both ends where the row is mid-scroll', () => {
       expect(declaration(sheet, '.items-manager__chips[data-fade-start]', 'mask-image')).toContain('transparent')
       expect(declaration(sheet, '.items-manager__chips[data-fade-end]', 'mask-image')).toContain('transparent')
+      const both = declaration(sheet, '.items-manager__chips[data-fade-start][data-fade-end]', 'mask-image')
+      expect(both?.match(/transparent/g)).toHaveLength(2)
     })
   })
 
