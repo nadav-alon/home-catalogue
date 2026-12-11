@@ -58,4 +58,8 @@ describe('AddDeviceQrCode', () => {
     expect(declaration('src/setup/AddDeviceQrCode.css', '.add-device-qr-code__qr', 'margin-block')).toBe('var(--md-sys-spacing-4)')
     expect(tokenUsage('src/setup/AddDeviceQrCode.css').undefinedTokens).toEqual([])
   })
+
+  it('keeps 8dp between the heading and the button', () => {
+    expect(declaration('src/setup/AddDeviceQrCode.css', '.add-device-qr-code > .ui-section-heading', 'margin-block-end')).toBe('var(--md-sys-spacing-2)')
+  })
 })
