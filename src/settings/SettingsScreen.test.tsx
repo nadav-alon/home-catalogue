@@ -101,7 +101,7 @@ describe('SettingsScreen', () => {
     render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
     const members = screen.getByRole('link', { name: 'Members' })
-    const addDevice = screen.getByRole('button', { name: 'Show QR code' })
+    const addDevice = screen.getByRole('button', { name: /Add a device/ })
 
     expect(members.compareDocumentPosition(addDevice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
@@ -109,7 +109,7 @@ describe('SettingsScreen', () => {
   it('shows the QR code from Add a device', async () => {
     render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show QR code' }))
+    fireEvent.click(screen.getByRole('button', { name: /Show QR code/ }))
 
     expect((await screen.findByRole('img')).innerHTML).toContain('<svg')
   })
@@ -117,15 +117,17 @@ describe('SettingsScreen', () => {
   it('resets the Firebase configuration only after the user confirms in a dialog', () => {
     render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
-    expectResetOnlyAfterConfirm(screen.getByRole('button', { name: 'Reset Firebase configuration' }), onResetConfig)
+    expectResetOnlyAfterConfirm(screen.getByRole('button', { name: 'Reset this device' }), onResetConfig)
   })
 
-  it('keeps Show QR code the only tonal button, and renders Sign out as a text button', () => {
+  it('has no tonal button, and makes the whole Sign out row its target', () => {
     render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
     const tonal = screen.getAllByRole('button').filter((button) => button.classList.contains('ui-button--tonal'))
-    expect(tonal).toEqual([screen.getByRole('button', { name: 'Show QR code' })])
-    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveClass('ui-button--text')
+    expect(tonal).toEqual([])
+    const signOut = screen.getByRole('button', { name: /^Sign out/ })
+    expect(signOut).toHaveClass('ui-list-row__activate')
+    expect(signOut).toHaveTextContent('Signed in as owner@example.com')
   })
 
   it('stands the Shop for Recipe Ingredients field 16dp below the Members row', () => {
@@ -137,12 +139,6 @@ describe('SettingsScreen', () => {
     expect(tokenUsage('src/settings/SettingsScreen.css').undefinedTokens).toEqual([])
   })
 
-  it('styles Reset as destructive', () => {
-    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
-
-    expect(screen.getByRole('button', { name: 'Reset Firebase configuration' })).toHaveClass('ui-button--destructive')
-  })
-
   it('shows the signed-in account', () => {
     render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
@@ -152,7 +148,7 @@ describe('SettingsScreen', () => {
   it('signs out', () => {
     render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Sign out/ }))
 
     expect(onSignOut).toHaveBeenCalledTimes(1)
   })

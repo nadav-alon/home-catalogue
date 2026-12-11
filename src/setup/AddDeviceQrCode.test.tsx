@@ -14,43 +14,47 @@ const config = firebaseWebConfig({
 })
 
 describe('AddDeviceQrCode', () => {
-  it('offers an action to show the QR code, hidden until then', () => {
-    render(<AddDeviceQrCode config={config} />)
+  const renderRow = () => render(<ul><AddDeviceQrCode config={config} /></ul>)
 
-    expect(screen.getByRole('heading', { name: 'Add a device' })).toBeInTheDocument()
+  it('is a row whose whole text is the toggle, with the QR code hidden until used', () => {
+    renderRow()
+
+    const row = screen.getByRole('button', { name: /Add a device/ })
+    expect(row).toHaveClass('ui-list-row__activate')
+    expect(row).toHaveTextContent('Show QR code')
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
 
-  it('sets the heading through SectionHeading', () => {
-    render(<AddDeviceQrCode config={config} />)
+  it('shows a QR code once the row is used', async () => {
+    renderRow()
 
-    expect(screen.getByRole('heading', { name: 'Add a device', level: 2 })).toHaveClass('ui-section-heading')
-  })
-
-  it('renders the action with the Button component', () => {
-    render(<AddDeviceQrCode config={config} />)
-
-    expect(screen.getByRole('button', { name: 'Show QR code' })).toHaveClass('ui-button', 'ui-button--tonal')
-  })
-
-  it('shows a QR code once the action is used', async () => {
-    render(<AddDeviceQrCode config={config} />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Show QR code' }))
+    fireEvent.click(screen.getByRole('button', { name: /Add a device/ }))
 
     const qrCode = await screen.findByRole('img')
     expect(qrCode.innerHTML).toContain('<svg')
   })
 
-  it('puts 16dp below the section, and 16dp above and below the QR block once shown', async () => {
-    const { container } = render(<AddDeviceQrCode config={config} />)
+  it('offers Hide QR code once shown, and hides the code again', async () => {
+    renderRow()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show QR code' }))
+    fireEvent.click(screen.getByRole('button', { name: /Show QR code/ }))
+    await screen.findByRole('img')
+    expect(screen.queryByRole('button', { name: /Show QR code/ })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Hide QR code/ }))
+
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Show QR code/ })).toBeInTheDocument()
+  })
+
+  it('puts 16dp above and below the QR block once shown', async () => {
+    const { container } = renderRow()
+
+    fireEvent.click(screen.getByRole('button', { name: /Show QR code/ }))
     await screen.findByRole('img')
 
-    expect(container.querySelector('section')).toHaveClass('add-device-qr-code')
-    expect(container.querySelector('.add-device-qr-code > .add-device-qr-code__qr > .device-transfer-qr-code')).not.toBeNull()
-    expect(declaration('src/setup/AddDeviceQrCode.css', '.add-device-qr-code', 'margin-block-end')).toBe('var(--md-sys-spacing-4)')
+    expect(container.querySelector('ul > li.add-device-qr-code__qr > .device-transfer-qr-code')).not.toBeNull()
     expect(declaration('src/setup/AddDeviceQrCode.css', '.add-device-qr-code__qr', 'margin-block')).toBe('var(--md-sys-spacing-4)')
     expect(tokenUsage('src/setup/AddDeviceQrCode.css').undefinedTokens).toEqual([])
   })

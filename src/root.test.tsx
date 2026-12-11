@@ -126,7 +126,7 @@ function startOnSettings() {
 }
 
 async function resetFromSettings() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Reset Firebase configuration' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Reset this device' }))
   answerResetDialog('Reset')
 }
 
@@ -280,13 +280,13 @@ describe('Root', () => {
     saveFirebaseWebConfig(validConfig)
     const { unmount } = render(<Root />)
     await screen.findByRole('navigation', { name: 'Main' })
-    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Reset Firebase configuration' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Sign out/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reset this device' })).toBeNull()
     unmount()
 
     startOnSettings()
     render(<Root />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Sign out/ }))
 
     expect(signOut).toHaveBeenCalledWith(fakeClient.app)
   })

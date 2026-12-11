@@ -307,7 +307,7 @@ describe('App', () => {
     await goTo('#/settings')
 
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Add a device' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Add a device/ })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Shops' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Categories' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add Shop' })).toBeNull()
