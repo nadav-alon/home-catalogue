@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/preact'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/preact'
+import { describe, expect, it, vi } from 'vitest'
 import { read, tokenUsage } from '../testing/css.ts'
 import { PlatformBanner } from './PlatformBanner.tsx'
 
@@ -31,6 +31,26 @@ describe('PlatformBanner', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Reload')
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('reloads the page when the Reload button is pressed', () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload })
+    try {
+      render(<PlatformBanner check="appOutdated" />)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+
+      expect(reload).toHaveBeenCalledOnce()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('has no Reload button when the deploy is behind', () => {
+    render(<PlatformBanner check="outdated" />)
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('shows the same banner when missing', () => {

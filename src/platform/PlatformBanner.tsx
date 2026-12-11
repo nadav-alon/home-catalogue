@@ -17,6 +17,9 @@ export function PlatformBanner({ check }: PlatformBannerProps) {
       return (
         <div role="alert" class="platform-banner">
           <p>This app is out of date for your household's platform. Reload to get the latest version.</p>
+          <button type="button" onClick={() => window.location.reload()}>
+            Reload
+          </button>
         </div>
       )
     case 'outdated':
