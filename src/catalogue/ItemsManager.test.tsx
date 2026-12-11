@@ -1061,15 +1061,6 @@ describe('leaving the Item dialog with unsaved edits', () => {
     expect(undefinedTokens).toEqual([])
   })
 
-  it("draws the Aisle and Tags suggestion list on the kit Menu's surface: extra-small corners, level 2 elevation, label-large options", () => {
-    const sheet = 'src/catalogue/SuggestField.css'
-    expect(declaration(sheet, '.suggest-field__list', 'border-radius')).toBe('var(--md-sys-shape-corner-extra-small)')
-    expect(declaration(sheet, '.suggest-field__list', 'box-shadow')).toBe('var(--md-sys-elevation-level2)')
-    expect(declaration(sheet, '.suggest-field__option', 'font-size')).toBe('var(--md-sys-typescale-label-large-size)')
-    expect(declaration(sheet, '.suggest-field__option', 'font-weight')).toBe('var(--md-sys-typescale-label-large-weight)')
-    expect(tokenUsage(sheet).undefinedTokens).toEqual([])
-  })
-
   it('puts Save last, with Delete apart from Cancel and Save', () => {
     renderWith([bandages], [medicine], [pharmacy])
     openBandages()
@@ -2913,6 +2904,27 @@ describe('ItemsManager Category and Shop filter', () => {
 
     expect(screen.getByText('Bandages')).toBeInTheDocument()
     expect(screen.getByText('Dish soap')).toBeInTheDocument()
+  })
+})
+
+describe('the Aisle and Tags suggestion list stylesheet', () => {
+  const sheet = 'src/catalogue/SuggestField.css'
+  const option = '.suggest-field__option'
+
+  it("draws the list on the kit Menu's surface: extra-small corners, level 2 elevation, block padding, text colour", () => {
+    expect(declaration(sheet, '.suggest-field__list', 'border-radius')).toBe('var(--md-sys-shape-corner-extra-small)')
+    expect(declaration(sheet, '.suggest-field__list', 'box-shadow')).toBe('var(--md-sys-elevation-level2)')
+    expect(declaration(sheet, '.suggest-field__list', 'padding-block')).toBe('var(--md-sys-spacing-2)')
+    expect(declaration(sheet, '.suggest-field__list', 'color')).toBe('var(--md-sys-color-on-surface)')
+    expect(tokenUsage(sheet).undefinedTokens).toEqual([])
+  })
+
+  it("sizes the options like the kit Menu's items: 3rem high, spacing-3 inline padding, label-large type", () => {
+    expect(declaration(sheet, option, 'height')).toBe('3rem')
+    expect(declaration(sheet, option, 'padding-inline')).toBe('var(--md-sys-spacing-3)')
+    for (const [prop, part] of [['font-size', 'size'], ['line-height', 'line-height'], ['font-weight', 'weight'], ['letter-spacing', 'tracking']]) {
+      expect(declaration(sheet, option, prop)).toBe(`var(--md-sys-typescale-label-large-${part})`)
+    }
   })
 })
 
