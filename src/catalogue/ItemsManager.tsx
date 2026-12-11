@@ -219,6 +219,15 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
     }
   }
 
+  /** A State change from the row control; Undo writes the State the Item had. */
+  function handleChangeState(item: ItemRecord, state: core.State) {
+    void handleSetState(item, state)
+    showSnackbar({
+      text: `Marked ${item.name} ${state}`,
+      action: { label: 'Undo', onAction: () => void handleSetState(item, item.state) },
+    })
+  }
+
   function handleDelete(item: ItemRecord) {
     void softDeleteItem(db, item)
     showSnackbar({ text: `Deleted ${item.name}`, action: { label: 'Undo', onAction: () => void undoDelete(item) } })
@@ -408,10 +417,10 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
         </div>
       )}
       {groups.map(({ category, items: categoryItems }) => (
-        <ItemGroup key={category.id} heading={category.name} {...groupToggle(category.id)} items={categoryItems} aisles={aisles} onSetState={handleSetState} onOpen={openDialog} />
+        <ItemGroup key={category.id} heading={category.name} {...groupToggle(category.id)} items={categoryItems} aisles={aisles} onSetState={handleChangeState} onOpen={openDialog} />
       ))}
       {uncategorisedItems.length > 0 && (
-        <ItemGroup heading="Uncategorised" {...groupToggle(UNCATEGORISED)} items={uncategorisedItems} aisles={aisles} onSetState={handleSetState} onOpen={openDialog} />
+        <ItemGroup heading="Uncategorised" {...groupToggle(UNCATEGORISED)} items={uncategorisedItems} aisles={aisles} onSetState={handleChangeState} onOpen={openDialog} />
       )}
       <RestoreDeletedItemOffer {...scanFlow.offer} />
       <UnknownBarcodeChooser {...scanFlow.chooser} />
@@ -466,7 +475,7 @@ interface ItemGroupProps {
   items: ItemRecord[]
   /** The live Aisles; an Item whose Aisle is not among them shows none. */
   aisles: readonly AisleRecord[]
-  onSetState: (item: ItemRecord, state: core.State) => Promise<void>
+  onSetState: (item: ItemRecord, state: core.State) => void
   onOpen: (item: ItemRecord) => void
 }
 
@@ -510,7 +519,7 @@ function ItemGroup({ heading, collapsed, toggleDisabled, onToggle, items, aisles
                   options={core.stateSchema.options.map((state) => ({ value: state, label: state, icon: STATE_ICONS[state] }))}
                   value={item.state}
                   onChange={(state) => {
-                    if (state !== item.state) void onSetState(item, state)
+                    if (state !== item.state) onSetState(item, state)
                   }}
                 />
               }
