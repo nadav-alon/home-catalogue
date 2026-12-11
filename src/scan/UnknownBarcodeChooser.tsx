@@ -84,8 +84,10 @@ function UnknownBarcodeChoice({
     pastFirstRender.current = true
   }, [picking, moving])
   const matches = items.filter((item) => matchesName(item, search))
+  const pickerStep = picking && moving === undefined
+  const bodyClass = pickerStep ? 'unknown-barcode-dialog__body unknown-barcode-dialog__body--picking' : 'unknown-barcode-dialog__body'
   return (
-    <div class="unknown-barcode-dialog__body" ref={stepRef}>
+    <div class={bodyClass} ref={stepRef}>
       {moving !== undefined ? (
         <>
         <p class="unknown-barcode-dialog__moving">
