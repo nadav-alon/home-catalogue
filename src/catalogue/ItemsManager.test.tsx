@@ -650,6 +650,7 @@ describe('adding an Item', () => {
     choose(dialogField('Category'), '+new')
 
     expect(dialogField('Category')).toBeValid()
+    expect(screen.getByRole('button', { name: 'Create Category' })).toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('An Item needs a name.')
   })
 
