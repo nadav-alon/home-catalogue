@@ -1657,6 +1657,15 @@ describe('ShoppingList filter by Recipe', () => {
       expect(chips()).toEqual(['Party', 'Wash'])
     })
 
+    it('shares the Sort by aisle chip\'s row', () => {
+      window.location.hash = '#/list'
+      recipes = fakeRecipes([party, wash])
+      renderWith([candles, soap], [cleaning], [grocery, pharmacy])
+
+      const row = screen.getByRole('button', { name: 'Sort by aisle' }).parentElement
+      expect(row).toContainElement(screen.getByRole('group', { name: 'Filter by Recipe' }))
+    })
+
     it('drops a chip once the last Item for its Recipe is ticked', () => {
       window.location.hash = '#/list'
       recipes = fakeRecipes([party, washOnlySoap])
@@ -1850,5 +1859,13 @@ describe('ShoppingList reading the live catalogue', () => {
     rerender(<Routes route="list" />)
     expect(opened()).toEqual(openedByLiveCatalogue)
     expect(screen.queryByText('Bandages')).toBeInTheDocument()
+  })
+})
+
+describe('ShoppingList chip row', () => {
+  const css = readFileSync('src/catalogue/ShoppingList.css', 'utf8')
+
+  it('holds the Sort chip and the Recipe filter chips in one wrapping row, 8dp apart', () => {
+    expect(css).toMatch(/\.shopping-list__sort\s*{[^}]*display: flex[^}]*flex-wrap: wrap[^}]*gap: var\(--md-sys-spacing-2\)/)
   })
 })
