@@ -555,7 +555,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
         <Button variant="text" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit">{confirmLabel(item)}</Button>
+        <Button variant="text" type="submit">{confirmLabel(item)}</Button>
       </DialogActions>
     </form>
   )
