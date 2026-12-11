@@ -55,14 +55,14 @@ describe('OfflineStrip', () => {
       expect(declaration(sheet, '.offline-strip', 'margin-block-end')).toBe('var(--md-sys-spacing-3)')
     })
 
-    it('sets its text in body-medium, as the kit alert banner does', () => {
-      const typography = {
-        'font-size': 'size',
-        'line-height': 'line-height',
-        'font-weight': 'weight',
-        'letter-spacing': 'tracking',
-      }
-      for (const [property, token] of Object.entries(typography)) {
+    it('sets its text in body-medium', () => {
+      const typography = [
+        ['font-size', 'size'],
+        ['line-height', 'line-height'],
+        ['font-weight', 'weight'],
+        ['letter-spacing', 'tracking'],
+      ]
+      for (const [property, token] of typography) {
         expect(declaration(sheet, '.offline-strip p', property)).toBe(`var(--md-sys-typescale-body-medium-${token})`)
       }
     })
