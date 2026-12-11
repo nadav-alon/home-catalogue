@@ -381,7 +381,7 @@ describe('CalendarExport', () => {
     const { finish } = await startExportThenClose()
 
     fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
-    const exportButton = screen.getByRole('button', { name: 'Export' })
+    const exportButton = screen.getByRole('button', { name: 'Exporting…' })
     expect(exportButton).toBeDisabled()
     expect(screen.getByLabelText('Date')).toHaveValue('2026-03-05')
     fireEvent.submit(exportButton.closest('form')!)
@@ -410,7 +410,16 @@ describe('CalendarExport', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
 
     expect(screen.queryByText('Export needs a connection')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Exporting…' })).toBeDisabled()
+  })
+
+  it('labels the Export button "Exporting…" while the export works, then restores it', async () => {
+    const { finish } = await startExportThenClose()
+    fireEvent.click(screen.getByRole('button', { name: 'Export to Calendar' }))
+    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument()
+
+    await finish({ status: 'exported' })
+    expect(screen.getByRole('button', { name: 'Export' })).toBeEnabled()
   })
 
   it('keeps a result that landed while the dialog was closed reachable after the list empties', async () => {
