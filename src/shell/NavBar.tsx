@@ -1,6 +1,5 @@
 import { Icon, type IconSymbol } from 'household-ui/ui/Icon.tsx'
 import { hashOf, route, type Route } from '../ui/route.ts'
-import { titleOf } from './titles.ts'
 import { navigate, useRoute } from '../ui/useRoute.ts'
 import ListIcon from '~icons/material-symbols/checklist'
 import ItemsIcon from '~icons/material-symbols/inventory-2-outline'
@@ -9,13 +8,15 @@ import './NavBar.css'
 
 interface Destination {
   route: Route
+  /** Short enough for the 80dp rail to set on one line; the route's title may be longer. */
+  label: string
   symbol: IconSymbol
 }
 
 const DESTINATIONS: readonly Destination[] = [
-  { route: route('/list'), symbol: ListIcon },
-  { route: route('/items'), symbol: ItemsIcon },
-  { route: route('/settings'), symbol: SettingsIcon },
+  { route: route('/list'), label: 'List', symbol: ListIcon },
+  { route: route('/items'), label: 'Items', symbol: ItemsIcon },
+  { route: route('/settings'), label: 'Settings', symbol: SettingsIcon },
 ]
 
 /** The app's top-level destinations: a bottom bar below 600px, a left rail from 600px. */
@@ -39,7 +40,7 @@ export function NavBar() {
             <span class="shell-nav__pill">
               <Icon symbol={destination.symbol} size="1.5rem" />
             </span>
-            {titleOf(destination.route)}
+            {destination.label}
           </a>
         )
       })}

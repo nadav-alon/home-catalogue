@@ -7,12 +7,12 @@ import { resetHash } from '../testing/hash.ts'
 afterEach(resetHash)
 
 describe('NavBar', () => {
-  it('offers Shopping list, Items and Settings as links inside a labelled navigation landmark', () => {
+  it('offers List, Items and Settings as links inside a labelled navigation landmark', () => {
     render(<NavBar />)
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const links = [...nav.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])
     expect(links).toEqual([
-      ['Shopping list', '#/list'],
+      ['List', '#/list'],
       ['Items', '#/items'],
       ['Settings', '#/settings'],
     ])
@@ -22,7 +22,7 @@ describe('NavBar', () => {
     window.location.hash = '#/items'
     render(<NavBar />)
     expect(screen.getByRole('link', { name: 'Items' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Shopping list' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'List' })).not.toHaveAttribute('aria-current')
   })
 
   it('keeps Settings active on its sub-routes', () => {
@@ -33,7 +33,7 @@ describe('NavBar', () => {
 
   it('navigates via the router when a destination is tapped, and follows the route', async () => {
     render(<NavBar />)
-    expect(screen.getByRole('link', { name: 'Shopping list' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'List' })).toHaveAttribute('aria-current', 'page')
     fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
     expect(window.location.hash).toBe('#/settings')
     await waitFor(() => expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page'))

@@ -11,7 +11,7 @@ const TITLES: Record<Route, string> = {
   '/settings/members': 'Members',
 }
 
-/** The name of a route: the top app bar's title on it, and its label in the NavBar where it is a destination. */
+/** The name of a route: the top app bar's title on it, and, where it is a destination, the NavBar's full name for it. */
 export function titleOf(value: Route): string {
   return TITLES[value]
 }
