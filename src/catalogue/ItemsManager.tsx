@@ -30,6 +30,7 @@ import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
 import { Chip } from 'household-ui/ui/Chip.tsx'
 import { FilterChip } from 'household-ui/ui/FilterChip.tsx'
 import StorefrontIcon from '~icons/material-symbols/storefront'
+import SellIcon from '~icons/material-symbols/sell'
 import AddIcon from '~icons/material-symbols/add'
 import ExpandMoreIcon from '~icons/material-symbols/expand-more'
 import { Icon } from 'household-ui/ui/Icon.tsx'
@@ -412,6 +413,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
             <FilterChip
               key={tag.id}
               label={tag.name}
+              icon={SellIcon}
               selected={activeTagIds.includes(tag.id)}
               onToggle={() => onFilterChange?.({ ...activeFilter, tagIds: toggledMember(filterTagIds, tag.id) })}
             />

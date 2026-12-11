@@ -26,6 +26,7 @@ import { dialogField, addNewItem } from '../testing/addItem.ts'
 import { resetPendingPop } from 'household-ui/testing/pendingPop.ts'
 import { teardownDialogs } from 'household-ui/testing/dialog.ts'
 import StorefrontIcon from '~icons/material-symbols/storefront'
+import SellIcon from '~icons/material-symbols/sell'
 import { declaration, mediaBlock, outsideMediaBlock, tokenUsage } from '../testing/css.ts'
 import { stubModalDialog, keepEditing } from '../testing/dialog.ts'
 
@@ -3481,7 +3482,7 @@ describe('the ItemsManager filter row', () => {
     expect(screen.getByRole('button', { name: 'Recipe' }).closest('.items-manager__chips')).toBe(row)
   })
 
-  it('marks Shop chips, and only them, with an icon', () => {
+  it('marks Shop and Tag chips each with their own icon, and Category chips with none', () => {
     renderAllKinds()
 
     const chipIn = (kind: 'Category' | 'Shop' | 'Tag') => within(screen.getByRole('group', { name: kind })).getByRole('button')
@@ -3489,7 +3490,10 @@ describe('the ItemsManager filter row', () => {
     expect(storefront).not.toBeNull()
     expect(chipIn('Shop').querySelector('svg')?.innerHTML).toBe(storefront?.innerHTML)
     expect(chipIn('Category').querySelector('svg')).toBeNull()
-    expect(chipIn('Tag').querySelector('svg')).toBeNull()
+    const sell = render(<SellIcon />).container.querySelector('svg')
+    expect(sell).not.toBeNull()
+    expect(sell?.innerHTML).not.toBe(storefront?.innerHTML)
+    expect(chipIn('Tag').querySelector('svg')?.innerHTML).toBe(sell?.innerHTML)
   })
 
   describe('the filter row stylesheet', () => {
