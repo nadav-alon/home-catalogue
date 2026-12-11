@@ -15,6 +15,7 @@ import { getCollapsedGroups, saveCollapsedGroups, UNCATEGORISED, type GroupKey }
 import { chosenRecipe, unlinkedIngredientNames, unlinkedPositions, type RecipeRecord } from './recipes.ts'
 import { RecipePicker } from './RecipePicker.tsx'
 import { toggledSelection } from './selection.ts'
+import { useScrollEdges } from './useScrollEdges.ts'
 import { useCatalogue } from './liveCatalogue.tsx'
 import { NO_ITEMS_FILTER } from '../ui/route.ts'
 import type { AddItemHandoff, ItemsFilter } from '../ui/route.ts'
@@ -93,6 +94,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
   const { records: recipes, loaded: recipesLoaded } = catalogueNow.recipes
   /** `undefined` until the Items have delivered. */
   const items = catalogueNow.items.loaded ? catalogueNow.items.records : undefined
+  const chipsRef = useScrollEdges<HTMLDivElement>()
   const itemsRef = useRef(items)
   itemsRef.current = items
   // Undo outlives the render that deleted the Item, so it reads the Categories and Shops as they are when it is pressed.
@@ -385,7 +387,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
           <Chip label={`Scanned: ${scannedLabel}`} dismissLabel="Clear scanned filter" onDismiss={() => onClearFilter?.(activeFilter)} />
         )
       )}
-      <div class="items-manager__chips">
+      <div class="items-manager__chips" ref={chipsRef}>
       <FilterKindGroup kind="Category">
         {categories.map((category) => (
           <FilterChip

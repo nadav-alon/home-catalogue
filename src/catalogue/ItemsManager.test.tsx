@@ -3496,6 +3496,51 @@ describe('the ItemsManager filter row', () => {
     expect(chipIn('Tag').querySelector('svg')?.innerHTML).toBe(sell?.innerHTML)
   })
 
+  describe('the row fades where it scrolls', () => {
+    const row = () => screen.getByRole('group', { name: 'Category' }).closest<HTMLElement>('.items-manager__chips')!
+    const measured = (scrollWidth: number, clientWidth: number) => {
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(scrollWidth)
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(clientWidth)
+    }
+    afterEach(() => vi.restoreAllMocks())
+
+    it('fades only the end while the row is at its start and overflows', () => {
+      measured(600, 300)
+      renderAllKinds()
+
+      expect(row()).not.toHaveAttribute('data-fade-start')
+      expect(row()).toHaveAttribute('data-fade-end')
+    })
+
+    it('fades both edges mid-scroll and only the start at the end', () => {
+      measured(600, 300)
+      renderAllKinds()
+
+      row().scrollLeft = 100
+      fireEvent.scroll(row())
+      expect(row()).toHaveAttribute('data-fade-start')
+      expect(row()).toHaveAttribute('data-fade-end')
+
+      row().scrollLeft = 300
+      fireEvent.scroll(row())
+      expect(row()).toHaveAttribute('data-fade-start')
+      expect(row()).not.toHaveAttribute('data-fade-end')
+    })
+
+    it('fades nothing while the row fits', () => {
+      measured(300, 300)
+      renderAllKinds()
+
+      expect(row()).not.toHaveAttribute('data-fade-start')
+      expect(row()).not.toHaveAttribute('data-fade-end')
+    })
+
+    it('masks the faded edges in the stylesheet', () => {
+      expect(declaration(sheet, '.items-manager__chips[data-fade-start]', 'mask-image')).toContain('transparent')
+      expect(declaration(sheet, '.items-manager__chips[data-fade-end]', 'mask-image')).toContain('transparent')
+    })
+  })
+
   describe('the filter row stylesheet', () => {
     it('keeps the row on one horizontally scrolling line on a phone, wrapping from 600px', () => {
       const phone = outsideMediaBlock(sheet, '(min-width: 600px)')
