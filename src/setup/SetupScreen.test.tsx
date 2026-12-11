@@ -89,6 +89,14 @@ describe('SetupScreen', () => {
       'https://github.com/nadav-alon/data-platform/blob/main/docs/household-setup.md',
     )
   })
+
+  it('opens the household setup guide in a new tab', () => {
+    render(<SetupScreen onConfigured={vi.fn()} />)
+
+    const link = screen.getByRole('link', { name: 'household setup guide' })
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
+  })
 })
 
 describe('SetupScreen styling', () => {
