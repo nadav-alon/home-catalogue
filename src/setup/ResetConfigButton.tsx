@@ -34,7 +34,7 @@ export function ResetDeviceRow({ onResetConfig }: Pick<ResetConfigButtonProps, '
   const [confirming, setConfirming] = useState(false)
   return (
     <>
-      <ListRow headline="Reset this device" onActivate={() => setConfirming(true)} />
+      <ListRow headline="Reset this device" destructive onActivate={() => setConfirming(true)} />
       <ResetConfirmDialog open={confirming} onResetConfig={onResetConfig} onClose={() => setConfirming(false)} />
     </>
   )

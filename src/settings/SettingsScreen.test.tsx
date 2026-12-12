@@ -114,6 +114,14 @@ describe('SettingsScreen', () => {
     expect((await screen.findByRole('img')).innerHTML).toContain('<svg')
   })
 
+  it('styles Reset this device as a destructive row', () => {
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+
+    const row = screen.getByRole('button', { name: 'Reset this device' }).closest('.ui-list-row')
+
+    expect(row).toHaveClass('ui-list-row--destructive')
+  })
+
   it('resets the Firebase configuration only after the user confirms in a dialog', () => {
     render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 
