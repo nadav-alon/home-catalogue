@@ -15,7 +15,7 @@ import { stubModalDialog } from './testing/dialog.ts'
 import { announceNewBuild, stubServiceWorker, unstubServiceWorker } from './testing/pwa.ts'
 import { resetUpdateWatch } from 'household-ui/ui/updates.ts'
 import { registerUpdates } from './registerUpdates.ts'
-import { declaration, mediaBlock, outsideMediaBlock, read, tokenValue } from './testing/css.ts'
+import { declaration, mediaBlock, read, tokenValue } from './testing/css.ts'
 
 const email = core.email('owner@example.com')
 
@@ -428,19 +428,18 @@ describe('App', () => {
   })
 
   describe('desktop content column', () => {
-    it("opts the page into the kit's start-aligned column so the FAB follows it", () => {
-      expect(read('index.html')).toMatch(/<body[^>]*class="[^"]*\bshell-content-start\b/)
+    it("holds the top bar's title and actions to the content column", () => {
+      window.location.hash = '#/items'
+      const { container } = render(<AppOnLiveCatalogue />)
+      expect(container.querySelector('.shell-top-bar')).toHaveAttribute('data-content-width')
     })
 
-    it("starts the content column at the top app bar's title from 600px, keeping its maximum width", () => {
+    it("centres the column, as the kit's content-width top bar assumes, with no start-aligned opt-in", () => {
+      expect(read('index.html')).not.toMatch(/shell-content-start/)
       expect(declaration('src/app.css', '.app-content main', 'max-width')).toBe('var(--shell-content-width)')
-      const desktop = mediaBlock('src/app.css', '(min-width: 600px)')
-      expect(desktop).toMatch(/margin-inline-start:\s*calc\(\s*var\(--shell-column-start\)\s*-\s*var\(--shell-rail-width\)\s*\)/)
-      expect(desktop).toMatch(/padding-inline-start:\s*var\(--shell-rail-width\)/)
-      const mobile = outsideMediaBlock('src/app.css', '(min-width: 600px)')
-      expect(mobile).not.toContain('--shell-column-start')
-      expect(mobile).not.toMatch(/margin-inline-start|margin-left/)
-      expect(declaration('src/app.css', '.app-content main', 'margin')).toBe('0')
+      expect(declaration('src/app.css', '.app-content main', 'margin')).toBe('0 auto')
+      expect(read('src/app.css')).not.toContain('--shell-column-start')
+      expect(mediaBlock('src/app.css', '(min-width: 600px)')).toMatch(/padding-inline-start:\s*var\(--shell-rail-width\)/)
     })
   })
 })
