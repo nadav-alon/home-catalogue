@@ -434,6 +434,12 @@ describe('App', () => {
       expect(container.querySelector('.shell-top-bar')).toHaveAttribute('data-content-width')
     })
 
+    it('widens the column margins to 24dp from 840px, with the top bar following', () => {
+      const expanded = mediaBlock('src/app.css', '(min-width: 840px)')
+      expect(expanded).toMatch(/\.app-content main\s*\{[^}]*padding-inline:\s*var\(--md-sys-spacing-6\)/)
+      expect(expanded).toMatch(/--shell-top-bar-column-inset:[^;]*var\(--md-sys-spacing-6\)/)
+    })
+
     it("centres the column, as the kit's content-width top bar assumes, with no start-aligned opt-in", () => {
       expect(read('index.html')).not.toMatch(/shell-content-start/)
       expect(declaration('src/app.css', '.app-content main', 'max-width')).toBe('var(--shell-content-width)')

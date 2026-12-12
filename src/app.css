@@ -28,3 +28,14 @@
 .app-content main .ui-alert-banner + .platform-banner {
   margin-block-start: var(--md-sys-spacing-2);
 }
+
+/* The expanded window class uses 24dp margins: the column's inline padding grows from 16dp, and the top app bar's inset (which the kit sets from the column's 16dp) follows it so the title and actions stay on the content's edges. */
+@media (min-width: 840px) {
+  .app-content main {
+    padding-inline: var(--md-sys-spacing-6);
+  }
+
+  .shell-top-bar[data-content-width] {
+    --shell-top-bar-column-inset: calc((100% - var(--shell-content-width)) / 2 + var(--md-sys-spacing-6));
+  }
+}
