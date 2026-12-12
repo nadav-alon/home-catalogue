@@ -42,7 +42,7 @@ export function App({ platformGuard, db, config, email, onResetConfig, onSignOut
     <>
       <NavBar />
       <div class="app-content">
-        <TopAppBar title={titleOf(current)}>
+        <TopAppBar title={titleOf(current)} contentWidth>
           <main>
             <UpdateNotice />
             {platformGuard}
