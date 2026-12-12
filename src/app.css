@@ -29,7 +29,7 @@
   margin-block-start: var(--md-sys-spacing-2);
 }
 
-/* The expanded window class uses 24dp margins: the column's inline padding grows from 16dp, and the top app bar's inset (which the kit sets from the column's 16dp) follows it so the title and actions stay on the content's edges. */
+/* The expanded window class uses 24dp margins: the column's inline padding grows from 16dp, and the top app bar's inset follows it so the bar's content stays inside the column's content edges. The inset is the kit's `--shell-top-bar-column-inset` (set in its TopAppBar.css, not a documented API) with its `(100% - width) / 2` arithmetic repeated here; a kit change to either needs this override revisited. */
 @media (min-width: 840px) {
   .app-content main {
     padding-inline: var(--md-sys-spacing-6);

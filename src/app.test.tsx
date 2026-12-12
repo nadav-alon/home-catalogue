@@ -440,7 +440,7 @@ describe('App', () => {
       expect(expanded).toMatch(/--shell-top-bar-column-inset:[^;]*var\(--md-sys-spacing-6\)/)
     })
 
-    it("centres the column, as the kit's content-width top bar assumes, with no start-aligned opt-in", () => {
+    it("centres the column with `margin: 0 auto`, as the kit's content-width top bar assumes",() => {
       expect(read('index.html')).not.toMatch(/shell-content-start/)
       expect(declaration('src/app.css', '.app-content main', 'max-width')).toBe('var(--shell-content-width)')
       expect(declaration('src/app.css', '.app-content main', 'margin')).toBe('0 auto')
