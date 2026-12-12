@@ -114,6 +114,18 @@ describe('SettingsScreen', () => {
     expect((await screen.findByRole('img')).innerHTML).toContain('<svg')
   })
 
+  it('exposes Add a device as an expanded toggle controlling the QR code', async () => {
+    render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
+    const row = screen.getByRole('button', { name: /Add a device/ })
+    expect(row).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(row)
+
+    const qrCode = await screen.findByRole('img')
+    expect(row).toHaveAttribute('aria-expanded', 'true')
+    expect(qrCode.closest('li')).toHaveAttribute('id', row.getAttribute('aria-controls'))
+  })
+
   it('styles Reset this device as a destructive row', () => {
     render(<SettingsScreen db={db} config={config} email={email} onResetConfig={onResetConfig} onSignOut={onSignOut} />)
 

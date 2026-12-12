@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks'
+import { useId, useState } from 'preact/hooks'
 import { DeviceTransferQrCode } from '../firebase/DeviceTransferQrCode.tsx'
 import type { FirebaseWebConfig } from 'data-platform/client'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
@@ -14,6 +14,7 @@ export interface AddDeviceQrCodeProps {
  */
 export function AddDeviceQrCode({ config }: AddDeviceQrCodeProps) {
   const [shown, setShown] = useState(false)
+  const qrId = useId()
 
   return (
     <>
@@ -21,9 +22,11 @@ export function AddDeviceQrCode({ config }: AddDeviceQrCodeProps) {
         headline="Add a device"
         supporting={shown ? 'Hide QR code' : 'Show QR code'}
         onActivate={() => setShown(!shown)}
+        aria-expanded={shown}
+        aria-controls={shown ? qrId : undefined}
       />
       {shown && (
-        <li class="add-device-qr-code__qr">
+        <li id={qrId} class="add-device-qr-code__qr">
           <DeviceTransferQrCode config={config} label="Scan with the new device's camera to set it up" />
         </li>
       )}
